@@ -3,7 +3,7 @@ import { officialUnlocks, unlockedOfficialContent } from '../../src/games/monste
 import { missions } from '../../src/games/monster-wars/missions';
 import { freshCampaign } from '../../src/games/monster-wars/campaign';
 import { createBattle } from '../../src/games/monster-wars/battle-state';
-import { act, command } from '../../src/games/monster-wars/battle';
+import { act, command, enemyAction } from '../../src/games/monster-wars/battle';
 
 it('covers the adopted 150 unlocks and uses only the matching difficulty victory', () => {
   expect(new Set(officialUnlocks.map(row=>row[0])).size).toBe(150);
@@ -25,6 +25,7 @@ it('ends a boss move at the first crossing of the defense line', () => {
     battle.side='enemy';
     const boss=battle.units.find(u=>u.id==='boss')!;
     boss.move=true;
+    expect(enemyAction(battle)).toMatchObject({type:'move',id:'boss',pose:{at:[16,24]}});
     const next=act(battle,command(battle,{type:'move',id:'boss',pose:{at:[16,25],facing:2}}));
     expect(next).toMatchObject({result:'loss',reason:'防衛ライン突破'});
     expect(next?.units.find(u=>u.id==='boss')?.at).toEqual([16,24]);

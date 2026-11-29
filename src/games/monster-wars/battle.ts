@@ -310,6 +310,22 @@ export function enemyAction(b:Battle):Action{
   const weight=(v:Unit)=>v.model==='facility'?(preferredFacility(v)?2:0.35):1;
   const targets=opposed(b,u).filter(v=>v.model!=='facility'||preferredFacility(v)).flatMap(v=>cellsOf(v));
   const gap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>targets.map(t=>distance(c.at,t.at))));
+  const advancesToLine=missionFor(b.mission,b.rules).defenseLine?.target===u.id;
+  const southernEdge=(pose:Pose)=>Math.max(...cellsOf({...u,...pose})
+    .filter(cell=>cell.layer==='ground').map(cell=>cell.at[1]));
+  if(advancesToLine){
+    const edge=southernEdge(u);
+    let progress=0, lowestCost=Infinity, advance:Pose|undefined;
+    for(const path of paths(b,u).values()){
+      const end=path.at(-1)!;
+      const predicted=predictMove(b,u,path);
+      const gained=predicted.hp>0?southernEdge({...end,...predicted})-edge:0;
+      if(gained>0&&(gained>progress||gained===progress&&end.cost<lowestCost)){
+        progress=gained;lowestCost=end.cost;advance=end;
+      }
+    }
+    if(advance)return {type:'move',id:u.id,pose:{at:advance.at,facing:advance.facing,flightLayer:advance.flightLayer}};
+  }
   type MoveAction = Extract<Action,{type:'move'}>;
   const attacks=(s:Battle,v:Unit,m?:MoveAction,cost=0)=>{
     for(const id of v.weapons)for(const {target,plan} of legalTargets(s,v,id)){
