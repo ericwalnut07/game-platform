@@ -1,5 +1,5 @@
 {
-  "status": "proposed-step-10",
+  "status": "adopted-step-13-design",
   "coordinate": "zero-based inclusive rectangles, x right y down, d=0 north 1 east 2 south 3 west; conservative bounding rectangle on both layers for mixed bosses",
   "aliases": {
     "V": "ヴァルネック",
@@ -803,7 +803,7 @@
     {
       "m": "M34",
       "n": 28,
-      "limit": 20,
+      "limit": 24,
       "z": [
         [
           2,
@@ -3824,7 +3824,7 @@
     {
       "m": "M39",
       "n": 32,
-      "limit": 30,
+      "limit": 40,
       "z": [
         [
           2,
