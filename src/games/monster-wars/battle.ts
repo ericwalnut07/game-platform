@@ -30,6 +30,13 @@ function cancelWarning(b:Battle,v:Unit){
   delete b.warning;
   addLog(b,'予告攻撃を中断');
 }
+function checkDefenseLine(b:Battle,u:Unit){
+  const line=missionFor(b.mission,b.rules).defenseLine;
+  if(line?.target!==u.id||u.side!=='enemy'||!cellsOf(u).some(c=>c.layer==='ground'&&c.at[1]>=line.southFromY))return false;
+  b.result='loss';
+  b.reason='防衛ライン突破';
+  return true;
+}
 function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
   if(v.model==='facility'||v.hp<=0)return;
   const cell=cellsOf(v).find(c=>distance(origin,c.at)===1)?.at??v.at;
@@ -40,6 +47,7 @@ function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
     const p={at:add(v.at,dir),facing:v.facing,flightLayer:v.flightLayer};
     if(!placement(b,v.model,p,occupied(b,v.id)))break;
     v.at=p.at;cancelWarning(b,v);
+    if(checkDefenseLine(b,v))break;
   }
   if(!same(from,v.at))emit(b,{kind:'move',entity:v.id,from,to:v.at,forced:true});
 }
@@ -67,11 +75,12 @@ function move(b:Battle,u:Unit,path:Step[]){
     applyStep(b,u,s);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
     for(const at of s.destroyed)emit(b,{kind:'terrain-break',at});
+    if(checkDefenseLine(b,u))break;
     reactions(b,u);
     if(u.hp<=0)break;
   }
   u.moved=distance(start,u.at);
-  if(u.flightPending)tryLanding(b,u);
+  if(!b.result&&u.flightPending)tryLanding(b,u);
 }
 export function predictMove(b:Battle,u:Unit,path:Step[]){
   const out=structuredClone(b),v=out.units.find(v=>v.id===u.id)!;
@@ -236,7 +245,10 @@ export function act(state:Battle,command:Command):Battle|null{
         }else{
           if(active)delete b.warning;
           resolveAttack(b,u,a.weapon,plan,!active);
-          if(plan.weapon.push)for(const h of plan.hits)shift(b,u,b.units.find(v=>v.id===h.id)!,plan.weapon.push,plan.origin);
+          if(plan.weapon.push)for(const h of plan.hits){
+            shift(b,u,b.units.find(v=>v.id===h.id)!,plan.weapon.push,plan.origin);
+            if(b.result)break;
+          }
         }
         break;
       }
