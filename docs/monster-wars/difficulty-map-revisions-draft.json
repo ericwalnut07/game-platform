@@ -1,5 +1,5 @@
 {
-  "status": "proposed-step-10",
+  "status": "adopted-step-13-design",
   "source": "chapter-three-maps.json and chapter-four-maps-draft.json at 371f275; replace only enemy lists, waves and target IDs; terrain/zone/facility/round unchanged",
   "notes": [
     "E/N changed maps only; H M31/M32 baseline only, not final upper difficulty",
