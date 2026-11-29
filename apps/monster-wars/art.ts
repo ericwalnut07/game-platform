@@ -29,6 +29,14 @@ const model=(id:string,aspect:number,width:number,anchor:Sprite['anchor'],elevat
   ({battle:sprite(id,aspect,width,anchor,elevation),portrait:file(id)});
 
 const units:Partial<Record<string,ModelArt>>={
+  R11:{portrait:file('R11-SE'),facings:{
+    SE:sprite('R11-SE',1,1.65,[.50,.62],.75),NE:sprite('R11-NE',1,1.65,[.50,.62],.75),
+    SW:sprite('R11-SW',1,1.65,[.50,.62],.75),NW:sprite('R11-NW',1,1.65,[.50,.62],.75),
+  }},
+  R12:{portrait:file('R12-SE'),facings:{
+    SE:sprite('R12-SE',1,2.55,[.50,.78]),NE:sprite('R12-NE',1,2.55,[.50,.78]),
+    SW:sprite('R12-SW',1,2.55,[.50,.78]),NW:sprite('R12-NW',1,2.55,[.50,.78]),
+  }},
   infantry:{battle:{src:infantryBoard,aspect:160/153,width:1.31,anchor:[.50,.78]},portrait:infantryBook},
   tank:{portrait:tankBook,facings:{NE:sprite('tank-NE',220/186,1.56,[0.48, 0.75]),SE:sprite('tank-SE',220/203,1.56,[0.48, 0.73]),SW:sprite('tank-SW',220/206,1.56,[0.52, 0.73]),NW:sprite('tank-NW',220/186,1.56,[0.52, 0.76])}},
   helicopter:{battle:{src:helicopterBoard,aspect:192/123,width:1.90,anchor:[.53,.60],elevation:.75},portrait:helicopterBook},
