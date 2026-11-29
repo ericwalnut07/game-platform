@@ -1,0 +1,366 @@
+{
+  "R01": {
+    "name": "ソルド",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        240,
+        372
+      ],
+      "NE": [
+        274,
+        372
+      ]
+    }
+  },
+  "R02": {
+    "name": "アームソルド",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        267,
+        372
+      ],
+      "NE": [
+        333,
+        372
+      ]
+    }
+  },
+  "R03": {
+    "name": "ラピド",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        333,
+        372
+      ],
+      "NE": [
+        334,
+        372
+      ]
+    }
+  },
+  "R04": {
+    "name": "バスティオン",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        263,
+        372
+      ],
+      "NE": [
+        347,
+        372
+      ]
+    }
+  },
+  "R05": {
+    "name": "バレスト",
+    "enemy": true,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        259
+      ],
+      "NE": [
+        372,
+        270
+      ]
+    }
+  },
+  "R10": {
+    "name": "エアソルド",
+    "enemy": true,
+    "width": 1.55,
+    "air": true,
+    "facings": {
+      "SE": [
+        324,
+        372
+      ],
+      "NE": [
+        372,
+        371
+      ]
+    }
+  },
+  "R06": {
+    "name": "パルサー",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        367,
+        372
+      ],
+      "NE": [
+        349,
+        372
+      ]
+    }
+  },
+  "R07": {
+    "name": "リペアード",
+    "enemy": true,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        321,
+        372
+      ],
+      "NE": [
+        336,
+        372
+      ]
+    }
+  },
+  "R15": {
+    "name": "コマンダリオン",
+    "enemy": true,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        336,
+        372
+      ],
+      "NE": [
+        336,
+        372
+      ]
+    }
+  },
+  "K30": {
+    "name": "ミュコラス",
+    "enemy": true,
+    "width": 2.3,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        283
+      ],
+      "NE": [
+        372,
+        318
+      ]
+    }
+  },
+  "K31": {
+    "name": "ブラストガル",
+    "enemy": true,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        231
+      ],
+      "NE": [
+        372,
+        246
+      ]
+    }
+  },
+  "R18": {
+    "name": "ティタノイド",
+    "enemy": true,
+    "width": 3.05,
+    "air": false,
+    "facings": {
+      "SE": [
+        350,
+        372
+      ],
+      "NE": [
+        338,
+        372
+      ]
+    }
+  },
+  "special-ops-infantry": {
+    "name": "特殊作戦歩兵",
+    "enemy": false,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        352
+      ],
+      "NE": [
+        372,
+        366
+      ]
+    }
+  },
+  "fire-support-apc": {
+    "name": "火力支援装甲車",
+    "enemy": false,
+    "width": 1.32,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        312
+      ],
+      "NE": [
+        372,
+        326
+      ]
+    }
+  },
+  "mobile-tank": {
+    "name": "機動戦車",
+    "enemy": false,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        217
+      ],
+      "NE": [
+        372,
+        235
+      ]
+    }
+  },
+  "em-tank": {
+    "name": "電磁戦車",
+    "enemy": false,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        338
+      ],
+      "NE": [
+        372,
+        293
+      ]
+    }
+  },
+  "multiple-rocket-launcher": {
+    "name": "多連装ロケット砲",
+    "enemy": false,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        348
+      ],
+      "NE": [
+        372,
+        313
+      ]
+    }
+  },
+  "long-range-aa": {
+    "name": "長距離対空車",
+    "enemy": false,
+    "width": 1.82,
+    "air": false,
+    "facings": {
+      "SE": [
+        372,
+        300
+      ],
+      "NE": [
+        372,
+        302
+      ]
+    }
+  },
+  "heavy-attack-helicopter": {
+    "name": "重攻撃ヘリ",
+    "enemy": false,
+    "width": 1.55,
+    "air": true,
+    "facings": {
+      "SE": [
+        372,
+        318
+      ],
+      "NE": [
+        372,
+        268
+      ]
+    }
+  },
+  "interceptor": {
+    "name": "迎撃戦闘機",
+    "enemy": false,
+    "width": 1.55,
+    "air": true,
+    "facings": {
+      "SE": [
+        372,
+        328
+      ],
+      "NE": [
+        372,
+        293
+      ]
+    }
+  },
+  "multirole-fighter": {
+    "name": "多用途戦闘機",
+    "enemy": false,
+    "width": 1.55,
+    "air": true,
+    "facings": {
+      "SE": [
+        372,
+        320
+      ],
+      "NE": [
+        372,
+        244
+      ]
+    }
+  },
+  "heavy-bomber": {
+    "name": "重爆撃機",
+    "enemy": false,
+    "width": 1.82,
+    "air": true,
+    "facings": {
+      "SE": [
+        372,
+        268
+      ],
+      "NE": [
+        372,
+        221
+      ]
+    }
+  },
+  "support-drone": {
+    "name": "支援ドローン",
+    "enemy": false,
+    "width": 1.55,
+    "air": true,
+    "facings": {
+      "SE": [
+        372,
+        248
+      ]
+    }
+  }
+}
