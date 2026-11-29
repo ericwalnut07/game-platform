@@ -5,6 +5,8 @@ import helicopterBoard from './art/helicopter-board.webp?inline';
 import helicopterBook from './art/helicopter-book.webp?inline';
 import gardonBook from './art/K06-book.webp?inline';
 import balgandBook from './art/K21-book.webp?inline';
+import chapterThreeArt from './art/chapter-three.json';
+import { models } from '../../src/games/monster-wars/catalog';
 import { screenFacing, screenY } from './projection';
 import type { Direction } from '../../src/games/monster-wars/types';
 
@@ -60,7 +62,16 @@ export const objectArt:Partial<Record<DisplayTerrain|'facility',Sprite>>={
   facility:sprite('object_defense_facility',256/238,2.46,[0.5,0.78]),
 };
 
-export const portrait=(id:string)=>units[id]?.portrait;
+const chapterThree:Record<string,{name:string;enemy:boolean;width:number;air:boolean;facings:Partial<Record<ScreenFacing, number[]>>}>=chapterThreeArt;
+function chapterThreeKey(id:string){
+  if(chapterThree[id]?.enemy)return id;
+  const name=models[id]?.name;
+  return name&&Object.keys(chapterThree).find(key=>!chapterThree[key]!.enemy&&chapterThree[key]!.name===name);
+}
+export const portrait=(id:string)=>{
+  const key=chapterThreeKey(id);
+  return units[id]?.portrait??(key?file('ch3-'+key+'-SE'):undefined);
+};
 type ScreenFacing=ReturnType<typeof screenFacing>;
 type ImagePoint=readonly [number,number];
 
@@ -77,7 +88,20 @@ export function battleSprite(id:string,facing:Direction){
   const art=units[id],direction=screenFacing(facing);
   const variant=art?.facings?.[direction];
   if(variant)return {key:id+'-'+direction,sprite:variant};
-  return art?.battle?{key:id,sprite:art.battle}:undefined;
+  if(art?.battle)return {key:id,sprite:art.battle};
+  const key=chapterThreeKey(id), chapterArt=key?chapterThree[key]:undefined;
+  if(!key||!chapterArt)return undefined;
+  const preferred=direction==='NE'||direction==='NW'?'NE':'SE';
+  const available=chapterArt.facings[preferred]?preferred:'SE';
+  const dimensions=chapterArt.facings[available];
+  if(!dimensions)return undefined;
+  const name='ch3-'+key+'-'+available;
+  return {key:name,sprite:chapterThreeSprite(name,dimensions,chapterArt)};
+
+}
+
+function chapterThreeSprite(name:string, dimensions:number[], art:{width:number;air:boolean}){
+  return sprite(name,dimensions[0]!/dimensions[1]!,art.width,[.5,art.air ? .61 : .78],art.air ? .75 : 0);
 }
 
 // Normalized positions on the four complete K21 drawings, independent of hit cells.
@@ -98,6 +122,10 @@ export function installArt(){
   styles.textContent=[
     ...Object.values(groundArt).filter((name,i,all)=>i===all.indexOf(name)).map(name=>'.ground-'+name+'::before{background-image:url("'+file('terrain_'+name)+'")}'),
     ...Object.entries(objectArt).map(([id,art])=>rule('object-'+id,art)),
+    ...Object.entries(chapterThree).flatMap(([key,art])=>Object.entries(art.facings).map(([direction,dimensions])=>{
+      const name='ch3-'+key+'-'+direction;
+      return rule(name,chapterThreeSprite(name,dimensions,art));
+    })),
     ...Object.entries(units).flatMap(([id,art])=>art?[
       ...(art.battle?[rule(id,art.battle)]:[]),
       ...Object.entries(art.facings??{}).map(([direction,sprite])=>rule(id+'-'+direction,sprite)),
