@@ -41,5 +41,6 @@ export type Mission = {
   facilitySpawnDistance?:number;
   bossModel?:string;
   defeatTargets?:[string, ...string[]];
+  defenseLine?: {target:string; southFromY:number};
   requiredDefenders?:string[]; enemies: Placement[]; waves: Spawn[]; goal: 'clear' | 'defend' | 'boss'; briefing: string;
 };
