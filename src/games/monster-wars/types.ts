@@ -1,3 +1,4 @@
+export type GenesionForm = 'bio-dominant' | 'mechanical-dominant' | 'complete-fusion' | 'bio-rampage' | 'mechanical-rampage' | 'fusion-collapse';
 export type RulesVersion = 1|2|3;
 export type Cell = [x: number, y: number];
 export type Rectangle = [left:number, top:number, right:number, bottom:number];

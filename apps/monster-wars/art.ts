@@ -6,7 +6,9 @@ import helicopterBook from './art/helicopter-book.webp?inline';
 import gardonBook from './art/K06-book.webp?inline';
 import balgandBook from './art/K21-book.webp?inline';
 import { screenFacing, screenY } from './projection';
-import type { Direction } from '../../src/games/monster-wars/types';
+import { chapterFiveModelArt, genesionArtAspects } from './chapter-five-art';
+import { models } from '../../src/games/monster-wars/catalog';
+import type { Direction, GenesionForm } from '../../src/games/monster-wars/types';
 
 type Sprite = {
   src:string;
@@ -56,6 +58,30 @@ const units:Partial<Record<string,ModelArt>>={
   K11:{...model('K11',352/267,2.6,[0.5,0.77]),facings:{NE:sprite('K11-NE',300/241,2.6,[0.54, 0.75]),SE:sprite('K11-SE',300/232,2.6,[0.52, 0.75]),SW:sprite('K11-SW',300/226,2.6,[0.46, 0.77]),NW:sprite('K11-NW',300/218,2.6,[0.45, 0.76])}},
 };
 
+const directionalModel=(id:string,seAspect:number,neAspect:number,width:number,elevation:number):ModelArt=>{
+  const anchor:Sprite['anchor']=[.50,elevation ? .62 : .78];
+  return {portrait:file(id+'-SE'),facings:{
+    SE:sprite(id+'-SE',seAspect,width,anchor,elevation),NE:sprite(id+'-NE',neAspect,width,anchor,elevation),
+    SW:sprite(id+'-SW',seAspect,width,anchor,elevation),NW:sprite(id+'-NW',neAspect,width,anchor,elevation),
+  }};
+};
+
+const modelArtKeys=new Map<string,string>();
+for(const [name,id,seAspect,neAspect,width,elevation] of chapterFiveModelArt){
+  units[id]=directionalModel(id,seAspect,neAspect,width,elevation);
+  modelArtKeys.set(name,id);
+}
+modelArtKeys.set('ジェネシオン','B04');
+for(const [form,[seAspect,neAspect]] of Object.entries(genesionArtAspects)){
+  const id='B04-'+form;
+  units[id]=directionalModel(id,seAspect,neAspect,4.65,0);
+}
+
+function modelArtKey(id:string,form:GenesionForm='bio-dominant'){
+  const key=modelArtKeys.get(models[id]?.name??id)??id;
+  return key==='B04'?'B04-'+form:key;
+}
+
 export type DisplayTerrain='plain'|'road'|'forest'|'rubble'|'building'|'mountain'|'water'|'defensive_position';
 export const groundArt:Record<DisplayTerrain,string>={
   plain:'plain',road:'road',forest:'forest',rubble:'rubble',building:'plain',mountain:'mountain',water:'water',defensive_position:'plain',
@@ -68,7 +94,7 @@ export const objectArt:Partial<Record<DisplayTerrain|'facility',Sprite>>={
   facility:sprite('object_defense_facility',256/238,2.46,[0.5,0.78]),
 };
 
-export const portrait=(id:string)=>units[id]?.portrait;
+export const portrait=(id:string)=>units[modelArtKey(id)]?.portrait;
 type ScreenFacing=ReturnType<typeof screenFacing>;
 type ImagePoint=readonly [number,number];
 
@@ -81,10 +107,10 @@ export function watchSprite(key:string,sprite:Sprite){
   void image.decode().then(()=>document.documentElement.classList.add('art-ready-'+key),()=>{});
 }
 
-export function battleSprite(id:string,facing:Direction){
-  const art=units[id],direction=screenFacing(facing);
+export function battleSprite(id:string,facing:Direction,form?:GenesionForm){
+  const key=modelArtKey(id,form),art=units[key],direction=screenFacing(facing);
   const variant=art?.facings?.[direction];
-  if(variant)return {key:id+'-'+direction,sprite:variant};
+  if(variant)return {key:key+'-'+direction,sprite:variant};
   return art?.battle?{key:id,sprite:art.battle}:undefined;
 }
 

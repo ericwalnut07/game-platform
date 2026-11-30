@@ -28,7 +28,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       list.push({unit:u,layer:c.layer});marks.set(key,list);
     }
 
-    const image=battleSprite(u.model,u.facing);
+    const image=battleSprite(u.model,u.facing,u.genesionForm);
     const art=u.model==='facility'?'object-facility':image?.key;
     const occupied=footprint.filter(c=>c.layer===model.layer).map(c=>c.at);
     const x=center(occupied.map(c=>c[0])),y=center(occupied.map(c=>c[1]));

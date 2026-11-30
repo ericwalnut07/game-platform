@@ -4,7 +4,7 @@ import { weaponFor, modelFor } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { recommended, missionFor, missionTerrain } from './missions';
-import type { Cell, Difficulty, Layer, Metric, Placement, Pose, Rectangle, RulesVersion, Side, Terrain } from './types';
+import type { Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RulesVersion, Side, Terrain } from './types';
 
 export type SupportEffect={source:string;amount:number;part?:string};
 export type TimedStatus={source:string;remaining:number;eligible:number};
@@ -13,6 +13,7 @@ export type Unit = Pose & {
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; ranks:number[]; shellBreak?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean;
+  genesionForm?:GenesionForm;
   commands?:SupportEffect[]; analyses?:SupportEffect[]; freeze?:TimedStatus; suppression?:TimedStatus; flightBlock?:TimedStatus; timedChill?:TimedStatus; freezeImmune?:number; flightBlockImmune?:number; flightPending?:boolean; flightSwitched?:boolean; moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; allies?:string[]; part?:string };
