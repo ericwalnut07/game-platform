@@ -26,7 +26,7 @@ export function unitCenter(u:Unit,size:number){
   return project(coord(0),coord(1),size);
 }
 export function spritePoint(u:Unit,size:number,point:Point):Point|undefined{
-  const art=battleSprite(u.model,u.facing)?.sprite??(u.model==='facility'?objectArt.facility:undefined);
+  const art=battleSprite(u.model,u.facing,u.genesionForm)?.sprite??(u.model==='facility'?objectArt.facility:undefined);
   if(!art)return;
   const [x,y]=unitCenter(u,size);
   return [x+(point[0]-art.anchor[0])*art.width,
