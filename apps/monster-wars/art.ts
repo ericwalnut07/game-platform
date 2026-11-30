@@ -1,3 +1,5 @@
+import { chapterFourModelArt } from './chapter-four-art';
+import { models } from '../../src/games/monster-wars/catalog';
 import infantryBoard from './art/infantry-board.webp?inline';
 import infantryBook from './art/infantry-book.webp?inline';
 import tankBook from './art/tank-book.webp?inline';
@@ -68,7 +70,17 @@ export const objectArt:Partial<Record<DisplayTerrain|'facility',Sprite>>={
   facility:sprite('object_defense_facility',256/238,2.46,[0.5,0.78]),
 };
 
-export const portrait=(id:string)=>units[id]?.portrait;
+const chapterFourArtKeys=new Map<string,string>();
+for(const [name,id,se,ne,width,elevation] of chapterFourModelArt){
+  const anchor:Sprite['anchor']=[.5,elevation ? .62 : .78];
+  chapterFourArtKeys.set(name,id);
+  units[id]={portrait:file(id+'-SE'),facings:{
+    SE:sprite(id+'-SE',se,width,anchor,elevation),NE:sprite(id+'-NE',ne,width,anchor,elevation),
+    SW:sprite(id+'-SW',se,width,anchor,elevation),NW:sprite(id+'-NW',ne,width,anchor,elevation),
+  }};
+}
+const artKey=(id:string)=>chapterFourArtKeys.get(models[id]?.name??id)??id;
+export const portrait=(id:string)=>units[artKey(id)]?.portrait;
 type ScreenFacing=ReturnType<typeof screenFacing>;
 type ImagePoint=readonly [number,number];
 
@@ -82,9 +94,9 @@ export function watchSprite(key:string,sprite:Sprite){
 }
 
 export function battleSprite(id:string,facing:Direction){
-  const art=units[id],direction=screenFacing(facing);
+  const key=artKey(id),art=units[key],direction=screenFacing(facing);
   const variant=art?.facings?.[direction];
-  if(variant)return {key:id+'-'+direction,sprite:variant};
+  if(variant)return {key:key+'-'+direction,sprite:variant};
   return art?.battle?{key:id,sprite:art.battle}:undefined;
 }
 
