@@ -28,3 +28,5 @@
 
 ## Hard全40面座標の正式採用（2026-12-01）
 [hard-map-validation.md](hard-map-validation.md) と hard-maps-chapter-1〜5-draft.json を採用済みHard配置正本とする。全41戦場、座標無変更。draft名は参照互換のため維持。実装先 #228。静的検査済み、実Core・攻略バランス未検証。
+
+2026-12-01: K08/K13/K22武装詳細追補をユーザー採用。[第二章敵設計](chapter-two-enemies.md)末尾を参照。実装・実戦未検証。
