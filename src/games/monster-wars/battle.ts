@@ -1,7 +1,7 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, type Plan } from './attack';
 import { addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
-import { add, cellsOf, distance, inside, inRect, movePaths, occupied, placement, poseKey, same, vector, type Step } from './grid';
+import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
 
@@ -14,9 +14,9 @@ export type Action =
   | { type:'auto'; finish:boolean }
   | { type:'end' } | { type:'retreat' };
 export type Command = { battleId:number; revision:number; action:Action };
-export const movement=(u:Unit)=>Math.max(1,modelFor(u.model).move+Number(u.equipment.includes('P17'))-(u.chill?(u.model==='K21'?1:2):0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+export const movement=(u:Unit)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):modelFor(u.model).move)+Number(u.equipment.includes('P17'))-(u.chill?(u.model==='K21'?1:2):0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u),u.discount);
+  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u));
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -39,7 +39,7 @@ function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
   const fallback=vector[u.facing],dir=(Math.abs(delta[0])+Math.abs(delta[1])===1)?delta:fallback;
   const from=v.at;
   for(let i=0;i<n;i++){
-    const p={at:add(v.at,dir),facing:v.facing};
+    const p={at:add(v.at,dir),facing:v.facing,flightLayer:v.flightLayer};
     if(!placement(b,v.model,p,occupied(b,v.id)))break;
     v.at=p.at;cancelWarning(b,v);
     if(checkDefenseLine(b,v))break;
@@ -48,6 +48,7 @@ function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
 }
 function applyStep(b:Battle,u:Unit,s:Step){
   u.at=s.at;u.facing=s.facing;u.discount=s.free;
+  if(s.flightLayer!==undefined)u.flightLayer=s.flightLayer;
   for(const [x,y] of s.destroyed)b.terrain[y*b.size+x]='rubble';
 }
 function reactions(b:Battle,u:Unit){
@@ -61,10 +62,10 @@ function reactions(b:Battle,u:Unit){
   }
 }
 function move(b:Battle,u:Unit,path:Step[]){
-  const start=u.at;
+  const start=u.at,budget=movement(u);
   u.move=false;u.usedMovement=true;
   for(const s of path){
-    if(s.cost>movement(u))break;
+    if(s.cost>(modelFor(u.model).airMove?budget:movement(u))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
     const from=u.at;
     applyStep(b,u,s);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
@@ -74,6 +75,7 @@ function move(b:Battle,u:Unit,path:Step[]){
     if(u.hp<=0)break;
   }
   u.moved=distance(start,u.at);
+  if(tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
 }
 export function predictMove(b:Battle,u:Unit,path:Step[]){
   const out=structuredClone(b),v=out.units.find(v=>v.id===u.id)!;
@@ -133,6 +135,7 @@ function startSide(b:Battle,side:Side){
   for(const u of b.units){
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=ready;u.main=ready;
+    if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
       const rate=modelFor(u.model).regeneration??0;
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)/100));
@@ -312,7 +315,7 @@ export function enemyAction(b:Battle):Action{
         progress=gained;lowestCost=end.cost;advance=end;
       }
     }
-    if(advance)return {type:'move',id:u.id,pose:{at:advance.at,facing:advance.facing}};
+    if(advance)return {type:'move',id:u.id,pose:{at:advance.at,facing:advance.facing,flightLayer:advance.flightLayer}};
   }
   type MoveAction = Extract<Action,{type:'move'}>;
   const attacks=(s:Battle,v:Unit,m?:MoveAction,cost=0)=>{
@@ -329,7 +332,7 @@ export function enemyAction(b:Battle):Action{
   };
   if(u.main)attacks(b,u);
   for(const path of paths(b,u).values()){
-    const last=path.at(-1)!,pose={at:last.at,facing:last.facing},action={type:'move',id:u.id,pose} as const;
+    const last=path.at(-1)!,pose={at:last.at,facing:last.facing,flightLayer:last.flightLayer},action={type:'move',id:u.id,pose} as const;
     const {board,moved:fake}=projectedPosition(b,u,path);
     const remaining=gap(fake);
     const forward=u.facing!==pose.facing&&modelFor(u.model).facing&&targets.some(t=>{
@@ -350,7 +353,7 @@ export function enemyAction(b:Battle):Action{
 
 function projectedPosition(b:Battle,u:Unit,path:Step[]):{board:Battle; moved:Unit}{
   const last=path.at(-1)!;
-  const moved:Unit={...u,at:last.at,facing:last.facing,usedMovement:true,moved:distance(u.at,last.at)};
+  const moved:Unit={...u,at:last.at,facing:last.facing,flightLayer:last.flightLayer,usedMovement:true,moved:distance(u.at,last.at)};
   const terrain=[...b.terrain];
   for(const step of path)for(const [x,y] of step.destroyed)terrain[y*b.size+x]='rubble';
   return {board:{...b,terrain,units:b.units.map(v=>v===u?moved:v)},moved};
@@ -463,7 +466,7 @@ export function autoAction(b:Battle):Action{
       const guardSpacing=guard&&gap(moved,guard)<=1?5:0;
       const cover=['forest','rubble'].includes(board.terrain[last.at[1]*board.size+last.at[0]]??'')&&['infantry','sniper'].includes(u.model)?2:0;
       const cost=last.cost*0.6+risk+guardSpacing-cover;
-      const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing}} as const;
+      const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}} as const;
       offer((u.main?position*5:0)-cost,step);
       if(u.main)attacks(board,moved,step,cost+3+(guard?distanceScore(moved)*2:0));
     }

@@ -1,6 +1,6 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
-import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, vector } from './grid';
+import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 export type Hit = { id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
@@ -20,8 +20,9 @@ const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?
 export function canArm(b:Battle,u:Unit,id:string){
   if(!u.weapons.includes(id)||u.hp<=0||u.ammo[id]===0||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
-  return !w.corePending&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
+const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
 function origins(u:Unit,w:Weapon){
   if(w.originCell){
     const {at,layer}=w.originCell;
@@ -29,9 +30,9 @@ function origins(u:Unit,w:Weapon){
   }
   if(w.origin&&w.origin!=='front'){
     const part=modelFor(u.model).parts?.find(p=>p.id===w.origin);
-    return partCells(u,w.origin).map(at=>({at,layer:part!.layer}));
+    return partCells(u,w.origin).map(at=>({at,layer:partLayer(u,part!)}));
   }
-  const cells=cellsOf(u).filter(c=>c.layer===modelFor(u.model).layer);
+  const cells=cellsOf(u).filter(c=>c.layer===(u.flightLayer??modelFor(u.model).layer));
   const v=vector[u.facing],front=Math.max(...cells.map(c=>dot(c.at,v)));
   return w.origin==='front'?cells.filter(c=>dot(c.at,v)===front):cells;
 }
@@ -161,7 +162,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       const key=m.at.join(',');
       body.set(key,Math.max(body.get(key)??0,amount));
       for(const part of modelFor(v.model).parts??[]){
-        if(part.layer!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
+        if(partLayer(v,part)!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
         const values=partValues.get(part.id)??new Map<string,number>();
         values.set(key,Math.max(values.get(key)??0,hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction,part.id)));
         partValues.set(part.id,values);
@@ -203,9 +204,10 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     for(const [part,damage] of Object.entries(h.parts)){
       const reduction=Math.min(v.parts[part]??0,damage);
       v.parts[part]=(v.parts[part]??0)-reduction;
-      if(reduction)emit(b,{kind:'damage',target:v.id,amount:reduction,part,at:h.at,layer:modelFor(v.model).parts!.find(p=>p.id===part)!.layer,broken:!v.parts[part]});
+      if(reduction)emit(b,{kind:'damage',target:v.id,amount:reduction,part,at:h.at,layer:partLayer(v,modelFor(v.model).parts!.find(p=>p.id===part)!),broken:!v.parts[part]});
       if(!v.parts[part])addLog(b,name(v)+' '+modelFor(v.model).parts!.find(p=>p.id===part)!.label+'破壊');
     }
+    if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       if(w.status==='shellBreak')v.shellBreak=3;

@@ -41,7 +41,7 @@ it('validates the registered models, fixed weapons, parts and gates',()=>{
   expect(new Set(players.map(model=>model.group)).size).toBe(15);
   expect(officialUnlocks.filter(([id,kind])=>!resolveOfficialReward(id,kind))).toEqual([]);
   const hardEnemies=new Set([...hardStages.values()].flatMap(stage=>[...stage.e,...stage.w].map(e=>e.k)));
-  expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual(['K15']);
+  expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual([]);
 });
 
 it('resolves adopted Easy gear while preventing unsupported effects at sortie',()=>{

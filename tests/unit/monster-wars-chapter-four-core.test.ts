@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { effectiveAffinity, effectiveDefense, planAttack } from '../../src/games/monster-wars/attack';
-import { act, command } from '../../src/games/monster-wars/battle';
+import { act, command, paths } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign } from '../../src/games/monster-wars/campaign';
 import { models, weapons } from '../../src/games/monster-wars/catalog';
-import { cellsOf, movePaths, occupied, placement, poseKey } from '../../src/games/monster-wars/grid';
+import { cellsOf, movePaths, occupied, placement, poseKey, tryForcedLanding } from '../../src/games/monster-wars/grid';
 
 it.each([['K03',75], ['K12',50], ['K22',75]] as const)('uses the adopted electric affinity for %s', (model, expected) => {
   const b = createBattle(freshCampaign(), 'MVP01', 'normal');
@@ -115,4 +115,26 @@ it('uses the K22 rotated head and rear air arc and keeps rock available after he
   }finally{
     ids.forEach((id,i)=>{weapons[id]!.corePending=pending[i];});
   }
+});
+
+it('uses the starting movement budget for flight and preserves occupancy when a wing is broken',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const wing=unit({id:'wing',model:'K15',at:[5,5],facing:0},'enemy',1,100);
+  b.units=[wing];
+  wing.move=true;
+  const takeoff=paths(b,wing).get('5,5:0:air')!;
+  expect(takeoff.at(-1)?.cost).toBe(2);
+  expect(paths(b,wing).get('5,3:0:air')).toBeUndefined();
+  wing.flightLayer='air';
+  expect(paths(b,wing).get('5,1:0')?.at(-1)?.cost).toBe(6);
+  wing.parts.wingL=0;
+  b.terrain[5*b.size+5]='building';
+  expect(tryForcedLanding(b,wing)).toBe(false);
+  expect(cellsOf(wing).map(c=>c.layer)).toEqual(Array(4).fill('air'));
+  expect(paths(b,wing).has('5,5:0')).toBe(false);
+  b.terrain[5*b.size+5]='plain';
+  expect(tryForcedLanding(b,wing)).toBe(true);
+  expect(cellsOf(wing).map(c=>c.layer)).toEqual(Array(4).fill('ground'));
+  expect(paths(b,wing).has('5,5:0:air')).toBe(false);
 });

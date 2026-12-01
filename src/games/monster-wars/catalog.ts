@@ -24,6 +24,8 @@ export const weapons: Record<string, Weapon> = {
   balflareHeatShot: gun('熱弾','heat',130,1,2,4,ground,{corePending:'演出接続'}),
   balflareFlame: gun('火炎放射','heat',100,1,1,2,ground,{shape:'cone',status:'burn',cooldown:3,corePending:'演出接続'}),
   regelStrike: gun('再生怪獣打撃','impact',150,1,1,1,ground,{origin:'front',corePending:'再生抑制・演出'}),
+  wingRay: gun('光線','beam',150,1,2,5,both,{corePending:'演出接続'}),
+  wingBlade: gun('翼刃','impact',180,1,1,2,ground,{sourceLayer:'air',shape:'cone',cooldown:3,corePending:'演出接続'}),
   frozelCold: gun('通常冷撃','cold',120,1,1,3,both,{origin:'front',groundSight:true,corePending:'演出接続'}),
   frozelLine: gun('特殊冷撃','cold',140,1,2,4,both,{origin:'front',directed:'cardinal',groundSight:true,shape:'line',status:'chill',cooldown:3,corePending:'演出接続'}),
   destronStrike: gun('破砕打撃','impact',180,1,1,2,ground,{...front,facility:true,corePending:'演出接続'}),
@@ -560,6 +562,13 @@ export const models: Record<string, Model> = {
   }),
   K13: model('デストロン','怪獣',[1600,120,25,3,0],['destronStrike','destronSweep'],{
     size:2,facing:true,corePending:'施設優先AI・演出接続',
+  }),
+  K15: model('ヴァルウィング','怪獣',[1400,100,20,3,0],['wingRay','wingBlade'],{
+    size:2,facing:true,airMove:6,flightParts:['wingL','wingR'],corePending:'専用AI・演出接続',
+    parts:[
+      {id:'wingL',label:'左翼',layer:'ground',followsFlight:true,cells:[[0,0],[0,1]],hp:400},
+      {id:'wingR',label:'右翼',layer:'ground',followsFlight:true,cells:[[1,0],[1,1]],hp:400},
+    ],
   }),
   K14: model('スカイラ','怪獣',[400,75,10,3,0],['skyraWing','skyraDive'],{
     size:'long',facing:true,airMove:7,affinity:{gun:125,cold:125},corePending:'飛行切替・同層判定・専用AI',
