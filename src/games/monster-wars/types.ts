@@ -9,13 +9,13 @@ export type Attribute = 'gun' | 'shell' | 'blast' | 'heat' | 'cold' | 'electric'
 export type Terrain = 'plain' | 'road' | 'forest' | 'rubble' | 'building';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Side = 'player' | 'enemy';
-export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply' | 'multiHit' | 'movedFour' | 'damageTaken' | 'longRangeDamage' | 'airKills' | 'airDamage' | 'blastDamage' | 'partDamage' | 'commandBonusDamage' | 'commandTargets' | 'commandedDamage';
+export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply' | 'multiHit' | 'movedFour' | 'damageTaken' | 'longRangeDamage' | 'airKills' | 'airDamage' | 'blastDamage' | 'partDamage' | 'commandBonusDamage' | 'commandTargets' | 'commandedDamage' | 'flankDamage' | 'movedThree' | 'robotElectric' | 'longRangeAir' | 'selectedDamage' | 'largeBlast' | 'effectiveSupport' | 'aaReactionDamage' | 'airPartBodyDamage' | 'analysedDamage' | 'analysisBonus' | 'analysisCount' | 'barrierReduction' | 'blastCells' | 'blockedMovement' | 'effectiveBarrier' | 'effectiveBind' | 'effectiveChill' | 'effectiveChillFreeze' | 'effectiveDisruption' | 'effectiveMovement' | 'fortReduction' | 'fortUses' | 'multiEntityDamage' | 'piercingDamage' | 'weakenedDamage';
 export type Pose = { at: Cell; facing: Direction };
-export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; defense?: number; movement?: number };
+export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; airCells?:Cell[]; defense?: number; movement?: number };
 export type Merit = { metric: Metric; threshold: number; effect: string; amount: number };
 export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone';
 export type Weapon = {
-  name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command'; attribute?: Attribute;
+  name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command' | 'fortify'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
   afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal'; origin?: 'front' | string;
@@ -27,7 +27,7 @@ export type Model = {
   name: string; group: string; hp: number; atk: number; def: number; move: number; cost: number;
   size: Size; layer: Layer; facing?: boolean; weapons: string[]; slots?: [number, number];
   merits?: Merit[]; affinity?: Partial<Record<Attribute,number>>; defense?: number;
-  corePending?:string; hardActions?:number; regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
+  corePending?:string; hardActions?:number; airMove?:number; regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
 };
 export type Equipment = { name: string; cost: number; description: string; corePending?:boolean };
 export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; equipmentTargets?: Partial<Record<'P24'|'P28',string>> };

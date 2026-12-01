@@ -1,4 +1,4 @@
-import { compatible, duplicateRates, equipment, models, unlocks, weaponFor, modelFor, equipmentFor, weapons } from './catalog';
+import { compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, loadoutItemCost } from './catalog';
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
@@ -37,7 +37,7 @@ export function allocate(c:Campaign,group:string,requested:number):Campaign {
 }
 export const meritLevel = (amount:number,threshold:number) => [1,3,6,10,15].filter(n=>amount>=n*threshold).length;
 export const meritRanks = (c:Campaign,id:string) => (modelFor(id).merits??[]).map(m=>meritLevel(c.merits[id]?.[m.metric]??0,m.threshold));
-export function rosterCosts(roster:RosterEntry[]){
+export function rosterCosts(roster:RosterEntry[],edition?:Campaign['edition']){
   const groups:Record<string,number>={},copies:Record<string,number>={};
   const entries=roster.map((entry,index)=>({entry,index})).sort((a,b)=>
     modelFor(b.entry.model).cost-modelFor(a.entry.model).cost||a.entry.model.localeCompare(b.entry.model)||a.index-b.index);
@@ -45,13 +45,13 @@ export function rosterCosts(roster:RosterEntry[]){
     const m=modelFor(entry.model),group=groups[m.group]??0,copy=copies[entry.model]??0,[g,k]=duplicateRates[m.group]??[0,0];
     const adjusted=Math.ceil(m.cost*(100+g*group+k*copy)/100);
     groups[m.group]=group+1;copies[entry.model]=copy+1;
-    const weapon=entry.weapons.reduce((s,id)=>s+(weaponFor(entry.model,id).cost??0),0);
-    const gear=entry.equipment.reduce((s,id)=>s+equipmentFor(id).cost,0);
+    const weapon=entry.weapons.reduce((s,id)=>s+loadoutItemCost(id,edition),0);
+    const gear=entry.equipment.reduce((s,id)=>s+loadoutItemCost(id,edition),0);
     return {index,base:m.cost,duplicate:adjusted-m.cost,weapon,gear,total:adjusted+weapon+gear};
   });
   return costs.sort((a,b)=>a.index-b.index);
 }
-export const rosterCost=(roster:RosterEntry[])=>rosterCosts(roster).reduce((sum,c)=>sum+c.total,0);
+export const rosterCost=(roster:RosterEntry[],edition?:Campaign['edition'])=>rosterCosts(roster,edition).reduce((sum,c)=>sum+c.total,0);
 export const key=(id:string,d:Difficulty)=>d+':'+id;
 export const campaignMissionIds = (c:Campaign):readonly [string,...string[]] => c.edition==='official'?playableOfficialIds:missionIds;
 export function available(c:Campaign,id:string,d:OfficialDifficulty){
@@ -80,7 +80,7 @@ export function sortieError(c:Campaign, id:string, d:Difficulty){
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
   if(c.roster.some(e=>!rosterEntryReady(e)))return '未接続のモデル・武装・追加装備が編成されています';
   const cap=c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
-  return rosterCost(c.roster)>cap?'編成COSTが上限を超えています':'';
+  return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }
 export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>):Campaign {
   if(battle in c.receipts||((c.edition==='official'||isOfficialMissionId(id))&&!available(c,id,d)))return c;

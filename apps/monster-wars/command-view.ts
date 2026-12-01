@@ -1,5 +1,5 @@
 import { campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
-import { equipment, equipmentFor, models, modelFor, weaponFor } from '../../src/games/monster-wars/catalog';
+import { equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
 import { ceiling, debrief, missionFor, missionTerrain, recommended } from '../../src/games/monster-wars/missions';
@@ -55,21 +55,21 @@ function gearSlots(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',max:
     return '<label>'+(which==='weapons'?'武装':'追加装備')+' '+(i+1)+'<select data-change="gear" data-kind="'+which+'" data-index="'+i+'"><option value="">なし</option>'+
       allowed.map(id=>{
         const item=which==='equipment'?equipmentFor(id):weaponFor(entry.model,id);
-        return '<option value="'+esc(id)+'"'+(entry[which][i]===id?' selected':'')+'>'+esc(item.name)+' ＋'+item.cost+'</option>';
+        return '<option value="'+esc(id)+'"'+(entry[which][i]===id?' selected':'')+'>'+esc(item.name)+' ＋'+loadoutItemCost(id,c.edition)+'</option>';
       }).join('')+'</select></label>';
   }).join('');
 }
-function gearInfo(e:RosterEntry){
-  return e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+(weaponFor(e.model,id).cost??0)+'</p>').join('')+
-    e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+equipmentFor(id).cost+'</p>').join('');
+function gearInfo(e:RosterEntry,edition?:Campaign['edition']){
+  return e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
+    e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('');
 }
 export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string){
-  const m=missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster),gate=sortieError(c,id,d),costs=rosterCosts(c.roster);
+  const m=missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d),costs=rosterCosts(c.roster,c.edition);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
   const filter='<label class="model-filter">兵種 <select data-change="model-group"><option value="">すべて</option>'+
     groups(c).map(g=>'<option'+(group===g?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>';
   const candidates=c.open.filter(model=>models[model]?.slots&&(!group||modelFor(model).group===group)).map(model=>{
-    const def=modelFor(model),delta=rosterCost([...c.roster,emptyEntry(model)])-cost;
+    const def=modelFor(model),delta=rosterCost([...c.roster,emptyEntry(model)],c.edition)-cost;
     return '<article class="formation-row">'+image(model)+'<div><strong>'+esc(def.name)+'</strong><small>'+esc(def.group)+' Lv'+level(c.levels[def.group]??0)+
       ' ／ 基本 '+def.cost+' ／ '+c.roster.filter(e=>e.model===model).length+'隊</small></div>'+
       btn('追加 ＋'+delta,'add',model)+'</article>';
@@ -81,7 +81,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   let inspection='<p class="muted">編成の部隊を選択してください。</p>';
   if(entry&&original){
     const def=modelFor(entry.model),l=level(c.levels[def.group]??0);
-    const edited=c.roster.map((e,i)=>i===index?entry:e),afterCost=rosterCost(edited);
+    const edited=c.roster.map((e,i)=>i===index?entry:e),afterCost=rosterCost(edited,c.edition);
     const before=preview(c,original,index,l),after=preview(c,entry,index,l,edited);
     const uses=Object.keys({...before.capacity,...after.capacity}).map(weapon=>
       '<p>'+esc(weaponFor(entry.model,weapon).name)+' 使用回数 '+(before.capacity[weapon]??'–')+' → '+(after.capacity[weapon]??'–')+'</p>').join('');
@@ -91,9 +91,9 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
       '</h3><p>'+stats(before)+'</p></div></div>'+
       '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+'</div>'+
       (edit?'<section class="gear-comparison"><h3>装備変更の比較</h3><p>変更後 '+stats(after)+'</p><p>編成COST '+cost+' → '+afterCost+
-      ' ／ 残り '+(cap-afterCost)+'</p>'+uses+'<div class="gear-diff"><div><h3>現在</h3>'+ (gearInfo(original)||'<p>標準装備</p>')+
-      '</div><div><h3>候補</h3>'+(gearInfo(entry)||'<p>標準装備</p>')+'</div></div></section>':'')+
-      '<details><summary>武装・功績の詳細</summary>'+def.weapons.map(id=>'<p>'+weaponInfo(entry.model,id)+'</p>').join('')+gearInfo(original)+
+      ' ／ 残り '+(cap-afterCost)+'</p>'+uses+'<div class="gear-diff"><div><h3>現在</h3>'+ (gearInfo(original,c.edition)||'<p>標準装備</p>')+
+      '</div><div><h3>候補</h3>'+(gearInfo(entry,c.edition)||'<p>標準装備</p>')+'</div></div></section>':'')+
+      '<details><summary>武装・功績の詳細</summary>'+def.weapons.map(id=>'<p>'+weaponInfo(entry.model,id)+'</p>').join('')+gearInfo(original,c.edition)+
       (def.merits??[]).map((merit,i)=>{
         const score=c.merits[entry.model]?.[merit.metric]??0,target=[1,3,6,10,15][ranks[i]??0];
         return '<p>'+esc(meritCondition(merit))+' ／ Lv'+ranks[i]+' ／ '+score+(target?' / '+target*merit.threshold:'（最大）')+'</p>';
@@ -134,7 +134,7 @@ export function favoritesView(c:Campaign,id:string,d:Difficulty){
     const gate=f&&!error?sortieError({...c,roster:f.roster},id,d):error;
     return '<article class="favorite-slot" data-slot="'+slot+'"><h3>'+slot+'枠目'+(f?' ・ '+esc(f.name):' ・ 未登録')+'</h3>'+
       '<label>編成名<input type="text" maxlength="'+favoriteNameLimit+'" value="'+esc(f?.name??'')+'" autocomplete="off" placeholder="編成'+slot+'"></label>'+
-      (f?'<p>'+f.roster.length+'隊'+(error?'':' ／ COST '+rosterCost(f.roster))+' ／ '+(gate?esc(gate):'出撃可能')+'</p>'+
+      (f?'<p>'+f.roster.length+'隊'+(error?'':' ／ COST '+rosterCost(f.roster,c.edition))+' ／ '+(gate?esc(gate):'出撃可能')+'</p>'+
       '<details><summary>編成内容</summary>'+f.roster.map(e=>'<p>'+esc(models[e.model]?.name??e.model)+' ／ '+(error?esc([...e.weapons,...e.equipment].join('・')):gearNames(e))+'</p>').join('')+'</details>':'')+
       '<div class="actions">'+(f?btn('呼び出し','favorite-load',String(slot),!!error)+btn('名前変更','favorite-rename',String(slot))+btn('削除','favorite-delete',String(slot)):'')+
       btn(f?'現在の編成で上書き':'現在の編成を登録','favorite-save',String(slot))+'</div></article>';

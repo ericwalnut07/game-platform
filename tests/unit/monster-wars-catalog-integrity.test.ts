@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { equipment, models, weapons } from '../../src/games/monster-wars/catalog';
+import { equipment, loadoutItemCost, models, weapons } from '../../src/games/monster-wars/catalog';
 import { missionIdsOfficial, officialEquipmentIds, officialWeaponIds } from '../../src/games/monster-wars/official-ids';
 import { officialUnlocks, resolveOfficialReward, unlockedOfficialContent } from '../../src/games/monster-wars/official-unlocks';
-import { freshCampaign, rosterEntryReady } from '../../src/games/monster-wars/campaign';
+import { freshCampaign, rosterCosts, rosterEntryReady } from '../../src/games/monster-wars/campaign';
+import { genesionForms } from '../../src/games/monster-wars/genesion-forms';
+import { hardStages, resolveHardEnemy } from '../../src/games/monster-wars/hard-missions';
 import { createBattle } from '../../src/games/monster-wars/battle-state';
 
 it('registers all selection and equipment IDs and validates their definitions',()=>{
@@ -31,17 +34,46 @@ it('validates the registered models, fixed weapons, parts and gates',()=>{
     expect(new Set(model.parts?.map(part=>part.id)).size,id).toBe(model.parts?.length??0);
   }
   expect(new Set(officialUnlocks.map(([name,type])=>type+':'+name)).size).toBe(150);
-  expect(officialUnlocks.filter(([id,kind])=>!resolveOfficialReward(id,kind)).every(([,kind])=>kind==='model')).toBe(true);
+  const players=Object.values(models).filter(model=>model.slots);
+  expect(players).toHaveLength(60);
+  expect(new Set(players.map(model=>model.group)).size).toBe(15);
+  expect(officialUnlocks.filter(([id,kind])=>!resolveOfficialReward(id,kind))).toEqual([]);
+  const hardEnemies=new Set([...hardStages.values()].flatMap(stage=>[...stage.e,...stage.w].map(e=>e.k)));
+  expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual(['K08','K13','K15']);
 });
 
 it('resolves adopted Easy gear while preventing unsupported effects at sortie',()=>{
   const owned=unlockedOfficialContent(Object.fromEntries(missionIdsOfficial.map(id=>['easy:'+id,1])));
   expect(owned.filter(id=>/^W\d+$/.test(id)).length).toBe(22);
   expect(owned.filter(id=>equipment[id]).length).toBe(14);
+  expect(owned.filter(id=>models[id]?.slots).length).toBe(40);
   const pending={model:'assault',weapons:['W02'],equipment:[]};
   expect(rosterEntryReady(pending)).toBe(false);
   const c=freshCampaign('official');
   expect(()=>createBattle({...c,open:[...c.open,'assault','W02'],roster:[pending]},'M01','easy')).toThrow('未接続');
   expect(weapons.W50).toMatchObject({kind:'flightBlock',range:[1,5],cost:4,effectRounds:2});
   expect(models.K22?.affinity?.electric).toBe(75);
+});
+
+
+it('uses the adopted costs for official loadouts while preserving trial costs',()=>{
+  const design=readFileSync('docs/monster-wars/chapter-five-compatibility.md','utf8');
+  for(const [key,ids] of [['W',officialWeaponIds],['P',officialEquipmentIds]] as const){
+    const line=design.split('
+').find(line=>line.startsWith('COST '+key))!;
+    const amounts=line.split(': ')[1]!.replace('。','').split(',').map(Number);
+    expect(ids.map(id=>loadoutItemCost(id,'official'))).toEqual(amounts);
+  }
+  const roster=[{model:'tank',weapons:['W09'],equipment:['P09']}];
+  expect(rosterCosts(roster)).toEqual([{index:0,base:20,duplicate:0,weapon:3,gear:4,total:27}]);
+  expect(rosterCosts(roster,'official')).toEqual([{index:0,base:20,duplicate:0,weapon:2,gear:3,total:25}]);
+});
+
+it('registers Genesion forms and the adopted Trigenos air occupancy',()=>{
+  expect(Object.keys(genesionForms)).toHaveLength(6);
+  expect(genesionForms['fusion-collapse']).toMatchObject({defense:20,regeneration:0,fusion:0});
+  expect(models.B04).toMatchObject({hp:7000,def:55,corePending:expect.any(String)});
+  expect(models.B04?.parts).toHaveLength(19);
+  expect(models.K23?.airCells).toEqual([[0,0],[1,0],[2,0]]);
+  expect(models.K23?.parts?.find(part=>part.id==='shell')).toMatchObject({layer:'ground',hp:1200});
 });
