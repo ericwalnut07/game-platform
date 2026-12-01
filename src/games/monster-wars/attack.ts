@@ -94,6 +94,9 @@ export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
   return Math.max(0,(u.facilityDef??m.def)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
 }
+function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
+  return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
+}
 function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Layer,reaction:boolean,part?:string){
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
   const affinity=effectiveAffinity(b,v,attr);
@@ -106,6 +109,10 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
+  if(affinity>=125&&gear.includes('P07'))bonus+=20;
+  if(w.uses!==undefined&&gear.includes('P08'))bonus+=25;
+  if(stationaryFire(u,w,reaction))bonus+=15;
+  if(gear.includes('P33')&&(v.burn||v.chill||v.shellBreak||(v.flightBlock?.through??0)>=b.round))bonus+=15;
   if(reaction&&gear.includes('P29'))bonus+=20;
   if(!reaction&&u.moved>=3&&gear.includes('P31'))bonus+=15;
   if(layer==='air'&&gear.includes('P34'))bonus+=15;
@@ -195,6 +202,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
 }
 export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const w=plan.weapon;
+  if(stationaryFire(u,w,plan.reaction))u.move=false;
   emit(b,{kind:'attack',source:u.id,weapon:id,origin:plan.origin,area:plan.area,aim:plan.aim.at,layer:plan.aim.layer,sourceLayer:plan.sourceLayer,strikes:w.kind?1:w.hits??1,reaction:plan.reaction});
   const hitEvent=plan.support;
   const ammo=u.ammo[id];

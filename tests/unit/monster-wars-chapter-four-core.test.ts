@@ -260,3 +260,48 @@ it('applies movement, interception and anti-air modifiers to the appropriate att
   attacker.equipment=['P34'];
   expect(damage()).toBeGreaterThan(normal);
 });
+
+it('applies the weakened-target bonus once and consumes movement only when static fire actually resolves',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const shooter=unit({id:'shooter',model:'tank',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K06',at:[5,3],facing:2},'enemy',1,100);
+  b.units=[shooter,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const plan=(reaction=false)=>planAttack(b,shooter,'tank',aim,{reaction})!;
+  const damage=plan().hits[0]!.damage;
+  const reaction=plan(true).hits[0]!.damage;
+  shooter.equipment=['P32'];
+  expect(plan().hits[0]!.damage).toBeGreaterThan(damage);
+  expect(plan(true).hits[0]!.damage).toBe(reaction);
+  shooter.usedMovement=true;
+  expect(plan().hits[0]!.damage).toBeLessThanOrEqual(damage);
+  shooter.usedMovement=false;
+  expect(shooter.move).toBe(true);
+  resolveAttack(b,shooter,'tank',plan());
+  expect(shooter.move).toBe(false);
+  shooter.equipment=['P33'];
+  target.chill={source:shooter.id,through:b.round};
+  const weakened=plan().hits[0]!.damage;
+  expect(weakened).toBeGreaterThan(damage);
+  target.burn={source:shooter.id,remaining:2};
+  expect(plan().hits[0]!.damage).toBe(weakened);
+});
+
+it('checks final affinity for P07 and finite ammunition for P08',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const shooter=unit({id:'shooter',model:'infantry',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K01',at:[5,3],facing:0},'enemy',1,100);
+  shooter.weapons.push('W01');
+  b.units=[shooter,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const damage=(id:string)=>planAttack(b,shooter,id,aim)!.hits[0]!.damage;
+  const rifle=damage('rifle'),finite=damage('W01');
+  expect(effectiveAffinity(b,target,'gun')).toBe(125);
+  shooter.equipment=['P07'];
+  expect(damage('rifle')).toBeGreaterThan(rifle);
+  shooter.equipment=['P08'];
+  expect(damage('rifle')).toBe(rifle);
+  expect(damage('W01')).toBeGreaterThan(finite);
+});
