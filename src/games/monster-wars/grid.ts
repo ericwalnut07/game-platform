@@ -51,7 +51,7 @@ export function tryForcedLanding(b:Board,u:Occupant & {parts:Record<string,numbe
   u.flightLayer='ground';
   return true;
 }
-export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,initialDestroyed:Cell[]=[],switchFlight=false):Map<string,Step[]>{
+export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,initialDestroyed:Cell[]=[],switchFlight=false,blockTakeoff=false):Map<string,Step[]>{
   const found=new Map<string,Step[]>(),done=new Set<string>(),used=occupied(b,u.id),m=modelFor(u.model);
   const queue:{pose:Pose; cost:number; free:boolean; turns:number; path:Step[]; destroyed:Cell[]}[]=[
     {pose:{at:u.at,facing:u.facing,flightLayer:u.flightLayer},cost:0,free:discount,turns:0,path:[],destroyed:initialDestroyed},
@@ -66,7 +66,7 @@ export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,init
     const large=m.facing&&m.size!==1&&(p.flightLayer??m.layer)==='ground';
     const steps:Pose[]=vector.filter((_,d)=>!large||d===p.facing||d===(p.facing+2)%4).map(v=>({...p,at:add(p.at,v)}));
     if(m.facing)for(const facing of dirs)if(facing!==p.facing)steps.push({...p,facing});
-    if(switchFlight&&(p.flightLayer??m.layer)===(u.flightLayer??m.layer))steps.push({...p,flightLayer:p.flightLayer==='air'?'ground':'air'});
+    if(switchFlight&&(!blockTakeoff||p.flightLayer==='air')&&(p.flightLayer??m.layer)===(u.flightLayer??m.layer))steps.push({...p,flightLayer:p.flightLayer==='air'?'ground':'air'});
     for(const next of steps){
       if(!placement(b,u.model,next,used,m.crush))continue;
       const cells=footprint(m,next).filter(mark=>mark.layer==='ground');

@@ -4,7 +4,7 @@ import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate,
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 export type Hit = { id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; support?:{id:string; amount:number; ammo?:string} };
+export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -136,6 +136,14 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   }).sort((a,z)=>distance(a.at,target.at)-distance(z.at,target.at)||a.at[1]-z.at[1]||a.at[0]-z.at[0])[0];
   if(!origin)return null;
   const visual={aim:target,sourceLayer:origin.layer,reaction:!!options.reaction};
+  if(w.kind==='flightBlock'){
+    const victim=opposed(b,u).find(v=>modelFor(v.model).airMove&&
+      (v.flightBlock?.immuneThrough??0)<b.round&&cellsOf(v).some(c=>c.layer===target.layer&&same(c.at,target.at)));
+    if(!victim)return null;
+    const first=b.round+Number(b.side!==victim.side&&victim.side==='player');
+    return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
+      flightBlock:{id:victim.id,through:first+(w.effectRounds??1)-1}};
+  }
   if(w.kind){
     const v=b.units.find(v=>v.side===u.side&&v.id!==u.id&&v.hp>0&&cellsOf(v).some(m=>m.layer===target.layer&&same(m.at,target.at)));
     if(!v)return null;
@@ -179,6 +187,12 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const ammo=u.ammo[id];
   if(consume&&ammo!==undefined)u.ammo[id]=ammo-1;
   if(w.cooldown)u.cooldown[id]=b.round+w.cooldown;
+  if(plan.flightBlock){
+    const {id,through}=plan.flightBlock;
+    const target=b.units.find(v=>v.id===id)!;
+    target.flightBlock={through,immuneThrough:through+1};
+    addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
+  }
   if(hitEvent){
     const v=b.units.find(v=>v.id===hitEvent.id)!;
     if(hitEvent.ammo){v.ammo[hitEvent.ammo]=(v.ammo[hitEvent.ammo]??0)+hitEvent.amount;record(b,u,'supplied',hitEvent.amount);record(b,u,'supply',1);}

@@ -16,7 +16,7 @@ export type Action =
 export type Command = { battleId:number; revision:number; action:Action };
 export const movement=(u:Unit)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):modelFor(u.model).move)+Number(u.equipment.includes('P17'))-(u.chill?(u.model==='K21'?1:2):0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u));
+  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u),(u.flightBlock?.through??0)>=b.round);
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -154,6 +154,7 @@ function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'){
 function endSide(b:Battle){
   for(const u of b.units)if(u.side===b.side){
     if(u.shellBreak&&--u.shellBreak===0)statusCleared(b,u,'shellBreak');
+    if(u.flightBlock&&u.flightBlock.immuneThrough<=b.round)delete u.flightBlock;
     if(u.chill&&u.chill.through<=b.round){delete u.chill;statusCleared(b,u,'chill');}
   }
   if(b.side==='player'){startSide(b,'enemy');return;}
@@ -273,7 +274,7 @@ export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan
   const w=weaponFor(u.model,id),seen=new Set<string>(),list:{target:Target;plan:Plan}[]=[];
   const area=w.shape==='cross'||w.shape==='square';
   const cone=w.status==='burn';
-  const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
+  const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
   for(const {at,layer} of candidates){
     const offsets:Cell[]=area?[[0,0],[0,1],[1,0],[-1,0],[0,-1],...(w.shape==='square'?[[1,1],[-1,1],[1,-1],[-1,-1]] as Cell[]:[])]:[[0,0]];
     for(const offset of offsets){
@@ -364,6 +365,7 @@ function gap(a:Unit,b:Unit){
 }
 
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
+  if(plan.flightBlock)return 24;
   const support=plan.support;
   if(support){
     const target=b.units.find(v=>v.id===support.id)!;

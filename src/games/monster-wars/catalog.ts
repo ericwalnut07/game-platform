@@ -49,7 +49,7 @@ export const weapons: Record<string, Weapon> = {
   W31: gun('冷却榴弾','cold',110,1,2,6,ground,{uses:3,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'chill',effectRounds:2,corePending:'移動補正・演出'}),
   W32: gun('凍結ミサイル','cold',140,1,2,7,both,{uses:3,cost:4,supplyPoints:2,effectRounds:1,corePending:'凍結・演出'}),
   W48: {name:'部位解析装置',kind:'analysis',power:20,range:[1,5],layers:[...both],uses:4,cost:3,indirect:true,effectRounds:1,corePending:'部位解析・演出'},
-  W50: {name:'飛行阻害装置',kind:'flightBlock',power:0,range:[1,5],layers:[...both],uses:3,cost:4,indirect:true,effectRounds:2,corePending:'切替型のみ対象、離陸禁止、耐性・演出'},
+  W50: {name:'飛行阻害装置',kind:'flightBlock',power:0,range:[1,5],layers:[...both],uses:3,cost:4,indirect:true,effectRounds:2,corePending:'離陸阻害の演出・UI接続'},
   W12: gun('装甲破砕弾','shell',150,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,effectRounds:3,corePending:'装甲破壊・演出'}),
   W17: gun('対空装甲破砕弾','shell',150,1,2,6,air,{uses:4,cost:3,supplyPoints:1,effectRounds:3,corePending:'装甲破壊・演出'}),
   W21: gun('多連装集束弾','blast',55,4,3,7,ground,{uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:60,corePending:'演出接続'}),

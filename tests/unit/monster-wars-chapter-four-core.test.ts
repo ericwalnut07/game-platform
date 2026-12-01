@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { effectiveAffinity, effectiveDefense, planAttack } from '../../src/games/monster-wars/attack';
+import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, command, paths } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
@@ -137,4 +137,38 @@ it('uses the starting movement budget for flight and preserves occupancy when a 
   expect(tryForcedLanding(b,wing)).toBe(true);
   expect(cellsOf(wing).map(c=>c.layer)).toEqual(Array(4).fill('ground'));
   expect(paths(b,wing).has('5,5:0:air')).toBe(false);
+});
+
+it('blocks takeoff for two enemy turns and rejects reapplication through the immunity turn',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'infantry',at:[3,5],facing:0},'player',1,100);
+  const wing=unit({id:'wing',model:'K15',at:[5,5],facing:0},'enemy',1,100);
+  const fixedAir=unit({id:'fixed',model:'helicopter',at:[4,5],facing:0},'enemy',1,100);
+  b.units=[source,wing,fixedAir];
+  source.weapons=['W50'];
+  source.ammo.W50=3;
+  wing.move=true;
+  const pending=weapons.W50!.corePending!;
+  try{
+    delete weapons.W50!.corePending;
+    expect(planAttack(b,source,'W50',{at:fixedAir.at,layer:'air'})).toBeNull();
+    wing.flightLayer='air';
+    const plan=planAttack(b,source,'W50',{at:wing.at,layer:'air'})!;
+    resolveAttack(b,source,'W50',plan);
+    expect(source.ammo.W50).toBe(2);
+    expect(wing.flightLayer).toBe('air');
+    expect(paths(b,wing).has('5,5:0')).toBe(true);
+    wing.flightLayer='ground';
+    const aim={at:wing.at,layer:'ground'} as const;
+    for(const round of [1,2,3]){
+      b.round=round;
+      expect(paths(b,wing).has('5,5:0:air')).toBe(round===3);
+      expect(planAttack(b,source,'W50',aim)).toBeNull();
+    }
+    b.round=4;
+    expect(planAttack(b,source,'W50',aim)).not.toBeNull();
+  } finally {
+    weapons.W50!.corePending=pending;
+  }
 });
