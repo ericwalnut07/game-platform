@@ -2,6 +2,7 @@ import { compatible, duplicateRates, equipment, models, unlocks, weaponFor, mode
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
+import { officialStageUnlocked } from './official-campaign';
 import { officialVariant } from './official-content';
 import { isOfficialMissionId, playableOfficialIds, type OfficialDifficulty } from './official-ids';
 
@@ -54,7 +55,7 @@ export const key=(id:string,d:Difficulty)=>d+':'+id;
 export const campaignMissionIds = (c:Campaign):readonly [string,...string[]] => c.edition==='official'?playableOfficialIds:missionIds;
 export function available(c:Campaign,id:string,d:OfficialDifficulty){
   if(d!=='easy'&&d!=='normal')return false;
-  if(c.edition==='official'&&!officialVariant(id,d))return false;
+  if(c.edition==='official')return !!officialVariant(id,d)&&officialStageUnlocked(c.wins,d,id);
   const ids=campaignMissionIds(c);
   const i=ids.indexOf(id);
   const prior=ids[i-1];

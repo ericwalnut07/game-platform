@@ -9,6 +9,13 @@ const support = (name: string, kind: 'repair'|'supply'|'medic', power: number, e
   ({name, kind, power, range:[1,2], layers:['ground'], indirect:true, ...extra});
 const front = { directed:'front', origin:'front' } as const;
 export const weapons: Record<string, Weapon> = {
+  interceptCannon: gun('高速航空機関砲','gun',45,5,1,4,air,{...front,overwatch:true}),
+  interceptMissile: gun('長距離迎撃ミサイル','shell',190,1,2,7,air,{...front,overwatch:true,cooldown:2}),
+  interceptBeam: gun('自衛用光線砲','beam',120,1,1,3,both,front),
+  demolisherCannon: gun('大型制圧砲','shell',210,1,3,7,ground,{...front,afterMove:80}),
+  demolisherRocket: gun('重爆撃ロケット','blast',150,1,3,6,ground,{...front,shape:'square',indirect:true,stationary:true,cooldown:3}),
+  demolisherAutocannon: gun('多連装機関砲','gun',45,5,1,4,both,front),
+  demolisherCharge: gun('重装甲突撃','impact',180,1,1,1,ground,{...front,push:1,cooldown:2}),
   rifle: gun('アサルトライフル','gun',50,3,1,4,ground,{overwatch:true}),
   cannon: gun('車載機関砲','gun',45,3,1,4,ground,{overwatch:true}),
   tank: gun('戦車砲','shell',150,1,1,5,ground,{...front,overwatch:true}),
@@ -70,7 +77,7 @@ export const models: Record<string, Model> = {
   supply: player('補給車','支援車両',[160,25,12,5,12],'supply',[1,3],[merit('supplied',12,'共通補給',1),merit('supply',9,'HP',4),merit('supplied',12,'固有補給',1)]),
   sniper: player('対物狙撃兵','狙撃兵',[125,70,3,2,10],'sniper',[1,2],offence(3,1500,merit('large',1200,'対大型',6)),{affinity:infantryAffinity}),
   K01: model('グラッカー','怪獣',[150,35,3,5,0],['claw'],{affinity:{gun:125,heat:125}}),
-  K03: model('シェルガ','怪獣',[180,45,20,3,0],['shellClaw'],{defense:50,affinity:{gun:75,shell:125}}),
+  K03: model('シェルガ','怪獣',[180,45,20,3,0],['shellClaw'],{defense:50,affinity:{gun:75,shell:125,electric:75}}),
   K04: model('フライガ','怪獣',[150,40,4,7,0],['airClaw','dive'],{layer:'air',affinity:{gun:125}}),
   K06: model('ガルドン','怪獣',[650,85,35,3,0],['gClaw','charge'],{size:'long',facing:true,affinity:{gun:75,shell:125}}),
   K11: model('レイガロン','怪獣',[1200,110,20,3,0],['ray','lineRay'],{size:2,facing:true,affinity:{beam:75}}),
@@ -85,6 +92,12 @@ export const models: Record<string, Model> = {
       {id:'armR',label:'右腕',layer:'air',cells:[[2,1]],hp:650},
       {id:'chest',label:'胸部',layer:'air',cells:[[1,1]],hp:800},
     ],
+  }),
+  R11: model('インターセプト','ロボット',[260,105,10,11,0],['interceptCannon','interceptMissile','interceptBeam'],{
+    layer:'air',facing:true,affinity:{gun:125,shell:75,blast:125,electric:125,beam:75},
+  }),
+  R12: model('デモリッシャー','ロボット',[1200,125,30,3,0],['demolisherCannon','demolisherRocket','demolisherAutocannon','demolisherCharge'],{
+    size:2,facing:true,affinity:{gun:50,shell:125,blast:50,heat:75,impact:125},
   }),
   facility: model('防衛施設','施設',[600,0,35,0,0],[],{size:2}),
 };

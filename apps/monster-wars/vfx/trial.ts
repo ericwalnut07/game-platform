@@ -51,9 +51,16 @@ export const trials:readonly Spec[]=[
   preview('supply','supply','infantry',[6,7]),
   preview('apc','W47','infantry',[6,7]),
   preview('infantry','W45','sniper',[6,7]),
+  preview('R11','interceptCannon','helicopter',[6,5],'air'),
+  preview('R11','interceptMissile','helicopter',[6,4],'air'),
+  preview('R11','interceptBeam','tank',[6,6]),
+  preview('R12','demolisherCannon','tank',[6,4]),
+  preview('R12','demolisherRocket','tank',[6,4]),
+  preview('R12','demolisherAutocannon','helicopter',[6,5],'air'),
+  preview('R12','demolisherCharge','tank',[6,7]),
 ];
 export function trial(spec:Spec){
-  const size=12,side:Side=spec.model.startsWith('K')?'enemy':'player',other=side==='enemy'?'player':'enemy';
+  const size=12,side:Side=/^[KR]/.test(spec.model)?'enemy':'player',other=side==='enemy'?'player':'enemy';
   const shooter=unit({id:'demo-source',model:spec.model,at:spec.from,facing:spec.facing??0},side,1,100);
   shooter.main=true;
   const weapon=weaponFor(spec.model,spec.weapon);

@@ -33,7 +33,7 @@ describe('official campaign foundation',()=>{
     expect(first.battle.report?.newMissions).toEqual(['M02']);
     expect(settleBattle(first.campaign,first.battle).campaign).toEqual(first.campaign);
     expect(createBattle(first.campaign,'M02','easy').units.some(u=>u.model==='facility')).toBe(true);
-    expect(available(first.campaign,'M02','normal')).toBe(false);
+    expect(available(first.campaign,'M02','normal')).toBe(true);
   });
 
   it('round-trips an in-progress official save and rejects cross-edition and corrupted files',()=>{
@@ -52,10 +52,10 @@ describe('official campaign foundation',()=>{
   it('checks existing art and effect keys against their registries',()=>{
     const knownAssets=new Set([...Object.keys(models),...Object.keys(officialNewModels),...Object.values(officialAssetKeys)]);
     for(const file of readdirSync('apps/monster-wars/art/directional')){
-      const match=/^(.+)-(SE|NE)\.webp$/.exec(file);
+      const match=/^(.+)-(SE|NE|SW|NW)\.webp$/.exec(file);
       expect(match,file).not.toBeNull();
       expect(knownAssets.has(match![1]!),file).toBe(true);
-      expect(modelDirectionKey(match![1]!,match![2] as 'SE'|'NE')+'.webp').toBe(file);
+      expect(modelDirectionKey(match![1]!,match![2] as 'SE'|'NE'|'SW'|'NW')+'.webp').toBe(file);
     }
     expect(Object.keys(weaponEffects).filter(id=>!Object.hasOwn(weapons,id))).toEqual([]);
   });

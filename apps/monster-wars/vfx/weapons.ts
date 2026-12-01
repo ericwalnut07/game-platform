@@ -7,6 +7,13 @@ type WeaponEffect={
 };
 
 export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object.freeze({
+  interceptCannon:{pattern:'P01',muzzle:'VFX01-M',duration:420},
+  interceptMissile:{pattern:'P04',duration:625,impact:235,arc:.56},
+  interceptBeam:{pattern:'P11',duration:515,beam:.17},
+  demolisherCannon:{pattern:'P03',muzzle:'VFX02',duration:600,strength:1.28},
+  demolisherRocket:{pattern:'P05',duration:740,arc:2.1,strength:1.2},
+  demolisherAutocannon:{pattern:'P01',muzzle:'VFX01-M',duration:395,strength:1.4},
+  demolisherCharge:{pattern:'P09',duration:520},
   rifle:{pattern:'P01',muzzle:'VFX01',duration:320},
   aa:{pattern:'P01',muzzle:'VFX01-M',duration:420},
   helicopter:{pattern:'P01',muzzle:'VFX01-M',duration:370},

@@ -6,7 +6,11 @@ import helicopterBook from './art/helicopter-book.webp?inline';
 import gardonBook from './art/K06-book.webp?inline';
 import balgandBook from './art/K21-book.webp?inline';
 import { screenFacing, screenY } from './projection';
-import type { Direction } from '../../src/games/monster-wars/types';
+import chapterThreeArt from './art/chapter-three.json';
+import { chapterFourModelArt } from './chapter-four-art';
+import { chapterFiveModelArt, genesionArtAspects } from './chapter-five-art';
+import { models } from '../../src/games/monster-wars/catalog';
+import type { Direction, GenesionForm } from '../../src/games/monster-wars/types';
 
 type Sprite = {
   src:string;
@@ -29,6 +33,14 @@ const model=(id:string,aspect:number,width:number,anchor:Sprite['anchor'],elevat
   ({battle:sprite(id,aspect,width,anchor,elevation),portrait:file(id)});
 
 const units:Partial<Record<string,ModelArt>>={
+  R11:{portrait:file('R11-SE'),facings:{
+    SE:sprite('R11-SE',1,1.65,[.50,.62],.75),NE:sprite('R11-NE',1,1.65,[.50,.62],.75),
+    SW:sprite('R11-SW',1,1.65,[.50,.62],.75),NW:sprite('R11-NW',1,1.65,[.50,.62],.75),
+  }},
+  R12:{portrait:file('R12-SE'),facings:{
+    SE:sprite('R12-SE',1,2.55,[.50,.78]),NE:sprite('R12-NE',1,2.55,[.50,.78]),
+    SW:sprite('R12-SW',1,2.55,[.50,.78]),NW:sprite('R12-NW',1,2.55,[.50,.78]),
+  }},
   infantry:{battle:{src:infantryBoard,aspect:160/153,width:1.31,anchor:[.50,.78]},portrait:infantryBook},
   tank:{portrait:tankBook,facings:{NE:sprite('tank-NE',220/186,1.56,[0.48, 0.75]),SE:sprite('tank-SE',220/203,1.56,[0.48, 0.73]),SW:sprite('tank-SW',220/206,1.56,[0.52, 0.73]),NW:sprite('tank-NW',220/186,1.56,[0.52, 0.76])}},
   helicopter:{battle:{src:helicopterBoard,aspect:192/123,width:1.90,anchor:[.53,.60],elevation:.75},portrait:helicopterBook},
@@ -48,6 +60,84 @@ const units:Partial<Record<string,ModelArt>>={
   K11:{...model('K11',352/267,2.6,[0.5,0.77]),facings:{NE:sprite('K11-NE',300/241,2.6,[0.54, 0.75]),SE:sprite('K11-SE',300/232,2.6,[0.52, 0.75]),SW:sprite('K11-SW',300/226,2.6,[0.46, 0.77]),NW:sprite('K11-NW',300/218,2.6,[0.45, 0.76])}},
 };
 
+const directionalModel=(id:string,seAspect:number,neAspect:number,width:number,elevation:number):ModelArt=>{
+  const anchor:Sprite['anchor']=[.50,elevation ? .62 : .78];
+  return {portrait:file(id+'-SE'),facings:{
+    SE:sprite(id+'-SE',seAspect,width,anchor,elevation),NE:sprite(id+'-NE',neAspect,width,anchor,elevation),
+    SW:sprite(id+'-SW',seAspect,width,anchor,elevation),NW:sprite(id+'-NW',neAspect,width,anchor,elevation),
+  }};
+};
+
+const directionalBundle=import.meta.glob<string>('./art/directional/*.webp',{eager:true,query:'?inline',import:'default'});
+const directionalFile=(id:string)=>directionalBundle['./art/directional/'+id+'.webp']!;
+const modelArtKeys=new Map<string,string>();
+for(const [name,id,stem,seAspect,neAspect,width] of [
+  ['バルフレア','K28','K28',488/357,488/373,2.55],
+  ['レジェル','K29','regel',300/257,294/229,2.25],
+] as const){
+  const facings:ModelArt['facings']={};
+  for(const direction of ['SE','NE','SW','NW'] as const){
+    const east=direction==='SE'||direction==='SW'?'SE':'NE';
+    const src=directionalFile(stem+'-'+direction);
+    facings[direction]={src:src??directionalFile(stem+'-'+east),
+      aspect:east==='SE'?seAspect:neAspect,width,anchor:[.5,.78]};
+  }
+  units[id]={portrait:directionalFile(stem+'-SE'),facings};
+  modelArtKeys.set(name,id);
+}
+for(const [id,art] of Object.entries(chapterThreeArt)){
+  const key='ch3-'+id;
+  const elevation=art.air ? .75 : 0;
+  const anchor:Sprite['anchor']=[.5,art.air ? .61 : .78];
+  const facings:ModelArt['facings']={};
+  for(const direction of ['SE','NE','SW','NW'] as const){
+    const view=direction==='NE'||direction==='NW'?'NE':'SE';
+    const dimensions=Object.hasOwn(art.facings,view)?art.facings[view as keyof typeof art.facings]:art.facings.SE;
+    const actualView=Object.hasOwn(art.facings,view)?view:'SE';
+    if(!dimensions)continue;
+    const stem=file(key+'-'+direction)?key+'-'+direction:key+'-'+actualView;
+    facings[direction]=sprite(stem,dimensions[0]!/dimensions[1]!,art.width,anchor,elevation);
+  }
+  units[key]={portrait:file(key+'-SE'),facings};
+  modelArtKeys.set(art.name,key);
+  if(art.enemy&&!units[id])modelArtKeys.set(id,key);
+}
+const additionalArt=[
+  ['重装歩兵','heavy-infantry',480/439,480/439,1.35,0],
+  ['重ミサイル兵','heavy-missile-infantry',480/439,480/439,1.35,0],
+  ['重装甲車','heavy-armored-car',480/320,480/320,1.6,0],
+  ['長距離自走砲','long-range-artillery',480/320,480/320,2.25,0],
+  ['短距離対空車','short-range-aa',480/320,480/320,1.5,0],
+  ['長距離対空車','ch3-long-range-aa',480/439,480/439,2,0],
+  ['指揮車','command-car',480/320,480/320,1.6,0],
+  ['標準戦闘機','standard-fighter',480/320,480/320,1.9,.75],
+  ['対怪獣攻撃ヘリ','anti-kaiju-helicopter',480/320,480/320,1.9,.75],
+  ['軽爆撃機','light-bomber',480/320,480/320,1.9,.75],
+  ['精密爆撃機','precision-bomber',480/320,480/320,2.15,.75],
+  ['スカイラ','K14',480/320,480/320,1.85,.75],
+  ['ヴァルウィング','K15',480/320,480/320,2.55,.75],
+  ['エアロス','K16',480/320,480/320,2.55,.75],
+  ['ゼルガノス','K22',640/427,640/427,3.45,0],
+  ['グランシェル','K10',480/320,480/320,2.55,0],
+  ['フロゼル','K08',480/320,480/320,1.85,0],
+  ['デストロン','K13',480/414,480/414,2.55,0],
+  ['リジェノス','K12',480/320,480/320,2.55,0],
+] as const;
+for(const [name,id,seAspect,neAspect,width,elevation] of [...chapterFourModelArt,...chapterFiveModelArt,...additionalArt]){
+  units[id]=directionalModel(id,seAspect,neAspect,width,elevation);
+  modelArtKeys.set(name,id);
+}
+modelArtKeys.set('ジェネシオン','B04');
+for(const [form,[seAspect,neAspect]] of Object.entries(genesionArtAspects)){
+  const id='B04-'+form;
+  units[id]=directionalModel(id,seAspect,neAspect,4.65,0);
+}
+
+function modelArtKey(id:string,form:GenesionForm='bio-dominant'){
+  const key=modelArtKeys.get(models[id]?.name??id)??id;
+  return key==='B04'?'B04-'+form:key;
+}
+
 export type DisplayTerrain='plain'|'road'|'forest'|'rubble'|'building'|'mountain'|'water'|'defensive_position';
 export const groundArt:Record<DisplayTerrain,string>={
   plain:'plain',road:'road',forest:'forest',rubble:'rubble',building:'plain',mountain:'mountain',water:'water',defensive_position:'plain',
@@ -60,7 +150,7 @@ export const objectArt:Partial<Record<DisplayTerrain|'facility',Sprite>>={
   facility:sprite('object_defense_facility',256/238,2.46,[0.5,0.78]),
 };
 
-export const portrait=(id:string)=>units[id]?.portrait;
+export const portrait=(id:string)=>units[modelArtKey(id)]?.portrait;
 type ScreenFacing=ReturnType<typeof screenFacing>;
 type ImagePoint=readonly [number,number];
 
@@ -73,10 +163,13 @@ export function watchSprite(key:string,sprite:Sprite){
   void image.decode().then(()=>document.documentElement.classList.add('art-ready-'+key),()=>{});
 }
 
-export function battleSprite(id:string,facing:Direction){
-  const art=units[id],direction=screenFacing(facing);
+export function battleSprite(id:string,facing:Direction,form?:GenesionForm){
+  const key=modelArtKey(id,form),art=units[key],direction=screenFacing(facing);
   const variant=art?.facings?.[direction];
-  if(variant)return {key:id+'-'+direction,sprite:variant};
+  if(variant){
+    const registered=Object.entries(art?.facings??{}).find(([,sprite])=>sprite.src===variant.src)?.[0]??direction;
+    return {key:key+'-'+registered,sprite:variant};
+  }
   return art?.battle?{key:id,sprite:art.battle}:undefined;
 }
 

@@ -1,7 +1,7 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, type Plan } from './attack';
 import { addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
-import { add, cellsOf, distance, inside, movePaths, occupied, placement, poseKey, same, vector, type Step } from './grid';
+import { add, cellsOf, distance, inside, inRect, movePaths, occupied, placement, poseKey, same, vector, type Step } from './grid';
 import { recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
 
@@ -25,6 +25,13 @@ function cancelWarning(b:Battle,v:Unit){
   delete b.warning;
   addLog(b,'予告攻撃を中断');
 }
+function checkDefenseLine(b:Battle,u:Unit){
+  const line=missionFor(b.mission,b.rules).defenseLine;
+  if(line?.target!==u.id||u.side!=='enemy'||!cellsOf(u).some(c=>c.layer==='ground'&&c.at[1]>=line.southFromY))return false;
+  b.result='loss';
+  b.reason='防衛ライン突破';
+  return true;
+}
 function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
   if(v.model==='facility'||v.hp<=0)return;
   const cell=cellsOf(v).find(c=>distance(origin,c.at)===1)?.at??v.at;
@@ -35,6 +42,7 @@ function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
     const p={at:add(v.at,dir),facing:v.facing};
     if(!placement(b,v.model,p,occupied(b,v.id)))break;
     v.at=p.at;cancelWarning(b,v);
+    if(checkDefenseLine(b,v))break;
   }
   if(!same(from,v.at))emit(b,{kind:'move',entity:v.id,from,to:v.at,forced:true});
 }
@@ -61,6 +69,7 @@ function move(b:Battle,u:Unit,path:Step[]){
     applyStep(b,u,s);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
     for(const at of s.destroyed)emit(b,{kind:'terrain-break',at});
+    if(checkDefenseLine(b,u))break;
     reactions(b,u);
     if(u.hp<=0)break;
   }
@@ -78,12 +87,15 @@ function missionResult(b:Battle,atEnd=false){
   const win=(reason:string)=>{b.result='win';b.reason=reason;};
   const loss=(reason:string)=>{b.result='loss';b.reason=reason;};
   if(!playerUnits(b).length){loss('自軍全滅');return;}
-  if(m.goal==='defend'&&!(m.requiredDefenders??['facility']).every(alive)){loss('防衛施設破壊');return;}
+  if(m.goal==='defend'&&!(m.facilities?.map(f=>f.id)??m.requiredDefenders??['facility']).every(alive)){loss('防衛施設破壊');return;}
   if(m.goal==='defend'&&(b.rules??3)>=3&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&
       m.waves.every(w=>b.spawned.includes(w.id))){
     win('敵全滅・防衛成功');return;
   }
-  if(m.goal==='boss'&&!b.units.some(u=>u.model==='K21'&&u.hp>0)){win('バルガンド撃破');return;}
+  if(m.defeatTargets?.every(id=>b.units.some(u=>u.id===id&&u.side==='enemy'&&u.hp===0))){
+    win('指定目標撃破');return;
+  }
+  if(m.goal==='boss'&&!m.defeatTargets&&!b.units.some(u=>u.model===(m.bossModel??'K21')&&u.hp>0)){win(modelFor(m.bossModel??'K21').name+'撃破');return;}
   if(m.goal==='clear'&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&m.waves.every(w=>!w.required||b.spawned.includes(w.id))){
     win('必須敵全滅');return;
   }
@@ -94,7 +106,8 @@ function missionResult(b:Battle,atEnd=false){
 }
 function placeReinforcements(b:Battle){
   const m=missionFor(b.mission,b.rules),l=recommended(m,b.difficulty,b.rules),scale=b.difficulty==='easy'?80:100;
-  const facility=b.units.find(u=>u.model==='facility');
+  const facilityCells=b.units.filter(u=>u.model==='facility').flatMap(cellsOf);
+  const minDistance=m.facilitySpawnDistance??2;
   for(const wave of m.waves){
     if(b.spawned.includes(wave.id)||wave.round>b.round)continue;
     const reserved=occupied(b);
@@ -105,7 +118,8 @@ function placeReinforcements(b:Battle){
     for(let d=1;d<=2;d++)for(let y=wave.at[1]-d;y<=wave.at[1]+d;y++)for(let x=wave.at[0]-d;x<=wave.at[0]+d;x++)
       if(distance([x,y],wave.at)===d)candidates.push([x,y]);
     const at=candidates.find(at=>placement(b,wave.model,{at,facing:wave.facing},reserved)&&
-      (!facility||cellsOf({...wave,at,hp:1}).every(c=>cellsOf(facility).every(f=>distance(c.at,f.at)>1))));
+      (!m.deployment||cellsOf({...wave,at,hp:1}).every(c=>!m.deployment!.zones.some(z=>inRect(c.at,z.area))))&&
+      cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)));
     if(at){
       b.units.push(unit({...wave,at},'enemy',l,scale,undefined,undefined,b.rules));
       b.spawned.push(wave.id);
@@ -210,7 +224,10 @@ export function act(state:Battle,command:Command):Battle|null{
         }else{
           if(active)delete b.warning;
           resolveAttack(b,u,a.weapon,plan,!active);
-          if(plan.weapon.push)for(const h of plan.hits)shift(b,u,b.units.find(v=>v.id===h.id)!,plan.weapon.push,plan.origin);
+          if(plan.weapon.push)for(const h of plan.hits){
+            shift(b,u,b.units.find(v=>v.id===h.id)!,plan.weapon.push,plan.origin);
+            if(b.result)break;
+          }
         }
         break;
       }
@@ -268,9 +285,26 @@ export function enemyAction(b:Battle):Action{
   if(u.main&&b.warning?.source===u.id&&b.warning.due<=b.round)return {type:'attack',id:u.id,weapon:b.warning.weapon,target:b.warning.target};
   let best:{score:number;action:Action}|undefined;
   const offer=(score:number,action:Action)=>{if(!best||score>best.score)best={score,action};};
-  const weight=(v:Unit)=>v.model==='facility'?(u.priority?2:0.35):1;
-  const targets=opposed(b,u).filter(v=>v.model!=='facility'||u.priority).flatMap(v=>cellsOf(v));
+  const preferredFacility=(v:Unit)=>u.priorityFacility!==undefined?v.id===u.priorityFacility:!!u.priority;
+  const weight=(v:Unit)=>v.model==='facility'?(preferredFacility(v)?2:0.35):1;
+  const targets=opposed(b,u).filter(v=>v.model!=='facility'||preferredFacility(v)).flatMap(v=>cellsOf(v));
   const gap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>targets.map(t=>distance(c.at,t.at))));
+  const advancesToLine=missionFor(b.mission,b.rules).defenseLine?.target===u.id;
+  const southernEdge=(pose:Pose)=>Math.max(...cellsOf({...u,...pose})
+    .filter(cell=>cell.layer==='ground').map(cell=>cell.at[1]));
+  if(advancesToLine){
+    const edge=southernEdge(u);
+    let progress=0, lowestCost=Infinity, advance:Pose|undefined;
+    for(const path of paths(b,u).values()){
+      const end=path.at(-1)!;
+      const predicted=predictMove(b,u,path);
+      const gained=predicted.hp>0?southernEdge({...end,...predicted})-edge:0;
+      if(gained>0&&(gained>progress||gained===progress&&end.cost<lowestCost)){
+        progress=gained;lowestCost=end.cost;advance=end;
+      }
+    }
+    if(advance)return {type:'move',id:u.id,pose:{at:advance.at,facing:advance.facing}};
+  }
   type MoveAction = Extract<Action,{type:'move'}>;
   const attacks=(s:Battle,v:Unit,m?:MoveAction,cost=0)=>{
     for(const id of v.weapons)for(const {target,plan} of legalTargets(s,v,id)){

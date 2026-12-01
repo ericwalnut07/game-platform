@@ -131,7 +131,7 @@ function bodyFrame(el:HTMLElement,clip:Body,t:number,cell:number){
       const [dx,dy]=tween(clip.from,clip.to,t);x=dx;y=dy;
       if(clip.unit.model==='K04'||clip.unit.model==='helicopter')y-=wave*.09;
       if(clip.facing!==undefined&&t>=.5){
-        const next=battleSprite(clip.unit.model,clip.facing);
+        const next=battleSprite(clip.unit.model,clip.facing,clip.unit.genesionForm);
         if(next&&!el.classList.contains('art-'+next.key)){
           for(const name of [...el.classList])if(name.startsWith('art-')&&name!=='art-ghost')el.classList.remove(name);
           el.classList.add('art-'+next.key);
@@ -152,7 +152,7 @@ function bodyFrame(el:HTMLElement,clip:Body,t:number,cell:number){
 }
 
 function makeIncoming(figures:Element,u:Unit,size:number){
-  const art=battleSprite(u.model,u.facing);
+  const art=battleSprite(u.model,u.facing,u.genesionForm);
   if(!art)return;
   const el=document.createElement('span');
   const [x,y]=unitCenter(u,size);

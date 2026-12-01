@@ -3,7 +3,7 @@ import { layerName, type Battle, type Unit } from '../../src/games/monster-wars/
 import { movement } from '../../src/games/monster-wars/battle';
 import type { Campaign } from '../../src/games/monster-wars/campaign';
 import { compatible, equipment, modelFor, weapons, weaponFor } from '../../src/games/monster-wars/catalog';
-import { enemyModels, unlockedModels } from '../../src/games/monster-wars/encyclopedia';
+import { campaignEnemyModels, unlockedModels } from '../../src/games/monster-wars/encyclopedia';
 import { portrait } from './art';
 import type { Attribute } from '../../src/games/monster-wars/types';
 
@@ -51,7 +51,7 @@ export function unitDetails(b:Battle,u:Unit){
     (u.shellBreak?'<p>外殻破損 残り'+u.shellBreak+'手番</p>':'')+'</section>';
 }
 export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:string){
-  const seen=new Set(c.bestiary??[]),ids=faction==='ally'?unlockedModels(c):enemyModels;
+  const seen=new Set(c.bestiary??[]),ids=faction==='ally'?unlockedModels(c):campaignEnemyModels(c);
   const grouped=new Map<string,string[]>();
   for(const id of ids){
     const group=modelFor(id).group;

@@ -22,7 +22,7 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types vite/client apps/monster-wars/main.ts src/games/monster-wars/*.ts
       - name: Game unit tests
-        run: npx vitest run tests/unit/monster-wars*.test.ts
+        run: npx vitest run --maxWorkers=2 tests/unit/monster-wars*.test.ts
       - name: Build offline file
         run: npx vite build --config apps/monster-wars/vite.config.mts
       - name: Build official internal HTML
