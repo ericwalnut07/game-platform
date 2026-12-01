@@ -32,3 +32,5 @@
 2026-12-01: K08/K13/K22武装詳細追補をユーザー採用。[第二章敵設計](chapter-two-enemies.md)末尾を参照。実装・実戦未検証。
 
 2026-12-01: [正式版統合武装互換性](official-weapon-compatibility.md)・[JSON](official-weapon-compatibility.json) 採用済み。実装未検証。
+
+2026-12-01: K15左右翼配置追補を採用。[第二章敵設計](chapter-two-enemies.md)末尾参照。実装未検証。
