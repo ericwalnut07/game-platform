@@ -1,4 +1,4 @@
-import { compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, loadoutItemCost } from './catalog';
+import { compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
@@ -62,12 +62,17 @@ export function available(c:Campaign,id:string,d:OfficialDifficulty){
   const prior=ids[i-1];
   return i===0||!!prior&&!!c.wins[key(prior,d)];
 }
+export function incompatibleEquipment(e:RosterEntry):string[] {
+  return e.equipment.filter(id=>!officialEquipmentCompatible(e.model,id,e.weapons));
+}
 export function validEntry(c:Campaign,e:RosterEntry){
   const slots=models[e.model]?.slots;
   return !!slots && c.open.includes(e.model) && e.weapons.length<=slots[0] && e.equipment.length<=slots[1] &&
     new Set([...e.weapons,...e.equipment]).size===e.weapons.length+e.equipment.length &&
-    e.weapons.every(id=>id.startsWith('W')&&c.open.includes(id)&&compatible(e.model,id)) &&
-    e.equipment.every(id=>id in equipment&&c.open.includes(id)&&compatible(e.model,id));
+    e.weapons.every(id=>id.startsWith('W')&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&
+    e.equipment.every(id=>Object.hasOwn(equipment,id)&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&
+    (c.edition!=='official'||(incompatibleEquipment(e).length===0&&
+      e.equipment.filter(id=>['P23','P24','P25','P26'].includes(id)).length<=1));
 }
 export function rosterEntryReady(e:RosterEntry):boolean {
   const model=models[e.model];
@@ -116,7 +121,7 @@ export function favoriteError(c:Campaign,roster:RosterEntry[]):string {
     const m=Object.hasOwn(models,e.model)?models[e.model]:undefined;
     if(!m?.slots||!c.open.includes(e.model))return (i+1)+'番：モデル '+(m?.name??e.model)+' は使用できません';
     for(const id of [...e.weapons,...e.equipment]){
-      if(!c.open.includes(id)||!compatible(e.model,id))return (i+1)+'番 '+m.name+'：装備 '+id+' は未解禁または非対応です';
+      if(!c.open.includes(id)||!compatible(e.model,id,c.edition))return (i+1)+'番 '+m.name+'：装備 '+id+' は未解禁または非対応です';
     }
     if(!validEntry(c,e))return (i+1)+'番 '+m.name+'：装備枠・装備種別または重複を確認してください';
   }

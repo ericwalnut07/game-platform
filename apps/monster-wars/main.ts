@@ -1,6 +1,6 @@
 import './style.css';
-import { weaponFor, modelFor } from '../../src/games/monster-wars/catalog';
-import { available, campaignMissionIds, changeFavorite, freshCampaign, levelUp, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
+import { weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
+import { available, campaignMissionIds, changeFavorite, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
 import { createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
@@ -562,6 +562,16 @@ root.addEventListener('change',ev=>{
     const entry=structuredClone(old),slots=[...entry[which]];
     if(id)slots[i]=id;else slots.splice(i,1);
     entry[which]=slots.filter(Boolean);
+    if(which==='weapons'&&campaign().edition==='official'){
+      const removed=incompatibleEquipment(entry);
+      if(removed.length){
+        if(!confirm(removed.map(id=>equipmentFor(id).name).join('・')+'を同時に取り外して武装を変更しますか？')){
+          render();
+          return;
+        }
+        entry.equipment=entry.equipment.filter(id=>!removed.includes(id));
+      }
+    }
     if(validEntry(campaign(),entry)){
       draftGear=entry;
       render();

@@ -94,3 +94,25 @@ it.each([[false,90],[true,45]] as const)('regenerates K12 at the enemy turn boun
   expect(next.units.find(unit=>unit.id===destroyed.id)?.hp).toBe(0);
   expect(act(next,command(battle,{type:'end'}))).toBeNull();
 });
+
+it('uses the K22 rotated head and rear air arc and keeps rock available after head destruction',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const boss=unit({id:'boss',model:'K22',at:[4,4],facing:1},'enemy',1,100);
+  const infantry=unit({id:'ground',model:'infantry',at:[7,5],facing:0},'player',1,100);
+  const helicopter=unit({id:'air',model:'helicopter',at:[3,5],facing:0},'player',1,100);
+  b.units=[boss,infantry,helicopter];
+  const ids=['zelganosHorn','zelganosTail','zelganosRock'];
+  const pending=ids.map(id=>weapons[id]!.corePending);
+  try{
+    for(const id of ids)delete weapons[id]!.corePending;
+    expect(planAttack(b,boss,'zelganosHorn',{at:infantry.at,layer:'ground'})?.origin).toEqual([6,5]);
+    expect(planAttack(b,boss,'zelganosTail',{at:helicopter.at,layer:'air'})?.origin).toEqual([4,5]);
+    expect(planAttack(b,boss,'zelganosTail',{at:infantry.at,layer:'ground'})).toBeNull();
+    boss.parts.head=0;
+    expect(planAttack(b,boss,'zelganosHorn',{at:infantry.at,layer:'ground'})).toBeNull();
+    expect(planAttack(b,boss,'zelganosRock',{at:helicopter.at,layer:'air'})?.hits.map(hit=>hit.id)).toEqual(['air']);
+  }finally{
+    ids.forEach((id,i)=>{weapons[id]!.corePending=pending[i];});
+  }
+});

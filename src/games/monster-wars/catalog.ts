@@ -1,3 +1,4 @@
+import { officialWeaponAllowed } from './official-compatibility';
 import { genesionForms } from './genesion-forms';
 import type { Equipment, Merit, Metric, Model, Weapon } from './types';
 
@@ -23,11 +24,15 @@ export const weapons: Record<string, Weapon> = {
   balflareHeatShot: gun('熱弾','heat',130,1,2,4,ground,{corePending:'演出接続'}),
   balflareFlame: gun('火炎放射','heat',100,1,1,2,ground,{shape:'cone',status:'burn',cooldown:3,corePending:'演出接続'}),
   regelStrike: gun('再生怪獣打撃','impact',150,1,1,1,ground,{origin:'front',corePending:'再生抑制・演出'}),
-  zelganosHorn: gun('重角打撃','impact',190,1,1,2,ground,{directed:'front',parts:['head'],corePending:'起点・射線・演出'}),
-  zelganosRush: gun('破砕突進','impact',220,1,1,1,ground,{directed:'cardinal',parts:['head','forelegs'],push:2,cooldown:2,corePending:'起点・射線・演出'}),
-  zelganosTail: gun('尾部薙ぎ払い','impact',130,1,1,2,air,{shape:'cone',parts:['tail'],corePending:'後方扇・起点・射線・演出'}),
-  zelganosRock: gun('岩石弾','impact',140,1,2,5,both,{corePending:'起点・射線・演出'}),
-  zelganosCollapse: gun('大地崩壊','impact',240,1,1,3,ground,{parts:['belly'],telegraph:true,cooldown:4,indirect:true,corePending:'占有外周・味方除外・演出'}),
+  frozelCold: gun('通常冷撃','cold',120,1,1,3,both,{origin:'front',groundSight:true,corePending:'演出接続'}),
+  frozelLine: gun('特殊冷撃','cold',140,1,2,4,both,{origin:'front',directed:'cardinal',groundSight:true,shape:'line',status:'chill',cooldown:3,corePending:'演出接続'}),
+  destronStrike: gun('破砕打撃','impact',180,1,1,2,ground,{...front,facility:true,corePending:'演出接続'}),
+  destronSweep: gun('周囲攻撃','impact',150,1,1,2,ground,{shape:'perimeter',indirect:true,cooldown:3,corePending:'演出接続'}),
+  zelganosHorn: gun('重角打撃','impact',190,1,1,2,ground,{directed:'front',originCell:{at:[1,0],layer:'air'},groundSight:true,parts:['head'],corePending:'演出接続'}),
+  zelganosRush: gun('破砕突進','impact',220,1,1,1,ground,{directed:'cardinal',originCell:{at:[1,0],layer:'air'},groundSight:true,parts:['head','forelegs'],push:2,cooldown:2,corePending:'演出接続'}),
+  zelganosTail: gun('尾部薙ぎ払い','impact',130,1,1,2,air,{shape:'cone',directed:'rearCone',originCell:{at:[1,2],layer:'ground'},indirect:true,parts:['tail'],corePending:'演出接続'}),
+  zelganosRock: gun('岩石弾','impact',140,1,2,5,both,{indirect:true,corePending:'演出接続'}),
+  zelganosCollapse: gun('大地崩壊','impact',240,1,1,3,ground,{parts:['belly'],telegraph:true,cooldown:4,indirect:true,shape:'perimeter',corePending:'演出接続'}),
   W02: gun('拡散散弾','gun',50,5,1,2,ground,{uses:4,cost:1,shape:'cone',corePending:'演出接続'}),
   W03: gun('高速連射弾','gun',40,7,1,4,ground,{uses:4,cost:2,corePending:'演出接続'}),
   W05: gun('精密狙撃弾','gun',220,1,3,8,both,{uses:4,cost:2,supplyPoints:1,corePending:'演出接続'}),
@@ -550,6 +555,12 @@ export const models: Record<string, Model> = {
       {id:'driveR',label:'右推進',layer:'ground',hp:800,cells:[[3, 3]],movement:1},
     ],
   }),
+  K08: model('フロゼル','怪獣',[500,75,18,3,0],['frozelCold','frozelLine'],{
+    size:'long',facing:true,affinity:{heat:150,cold:50},corePending:'専用AI・演出接続',
+  }),
+  K13: model('デストロン','怪獣',[1600,120,25,3,0],['destronStrike','destronSweep'],{
+    size:2,facing:true,corePending:'施設優先AI・演出接続',
+  }),
   K14: model('スカイラ','怪獣',[400,75,10,3,0],['skyraWing','skyraDive'],{
     size:'long',facing:true,airMove:7,affinity:{gun:125,cold:125},corePending:'飛行切替・同層判定・専用AI',
   }),
@@ -670,9 +681,42 @@ export function weaponFor(modelId: string, id: string): Weapon {
   if (id === 'W19') return {...base,indirect:true,...(modelId==='heavyArt'?{afterMove:80}:{})};
   return base;
 }
-export function compatible(modelId: string, id: string): boolean {
+export function officialEquipmentCompatible(modelId:string,id:string,selectedIds:readonly string[]):boolean {
+  const model=models[modelId];
+  if(!model?.slots||!Object.hasOwn(equipment,id))return false;
+  const selected=selectedIds.filter(key=>Object.hasOwn(weapons,key)).map(key=>weaponFor(modelId,key));
+  const equipped=[...model.weapons.map(key=>weaponFor(modelId,key)),...selected];
+  const attacks=equipped.filter(w=>!w.kind);
+  const finite=(w:Weapon)=>w.uses!==undefined;
+  const groundVehicle=model.layer==='ground'&&!isInfantry(modelId);
+  const tags:Record<string,boolean>={
+    P01:attacks.some(w=>!w.shape||w.shape==='single'),
+    P02:attacks.some(w=>w.attribute==='gun'||w.attribute==='shell'||w.attribute==='beam'),
+    P03:attacks.length>0,
+    P04:attacks.some(w=>(w.hits??1)>=2),
+    P05:attacks.some(w=>!!w.shape&&w.shape!=='single'),
+    P06:attacks.length>0,P07:attacks.length>0,
+    P08:attacks.some(finite),
+    P17:isInfantry(modelId),P18:groundVehicle,P19:groundVehicle,P20:!!model.facing,P21:model.layer==='air',
+    P22:attacks.some(w=>w.afterMove!==undefined&&w.afterMove<100),
+    P23:selected.some(w=>!w.kind&&finite(w)),P24:attacks.some(finite),
+    P25:model.group==='爆撃機'&&attacks.some(w=>w.attribute==='blast'&&finite(w)),
+    P26:selected.some(w=>!w.kind&&finite(w)),P27:equipped.some(w=>!!w.kind&&finite(w)),
+    P28:attacks.length>0,P29:attacks.some(w=>!!w.overwatch),P30:attacks.some(w=>!!w.status),
+    P31:attacks.length>0,P32:attacks.length>0,P33:attacks.length>0,
+    P34:attacks.some(w=>w.layers.includes('air')),P35:equipped.some(w=>w.kind==='repair'||w.kind==='medic'),
+    P36:equipped.some(w=>w.kind==='supply'),P37:equipped.some(w=>!!w.kind),
+    P39:equipped.some(w=>w.kind==='barrier'),P40:equipped.some(w=>w.kind==='analysis'),
+  };
+  return tags[id]??true;
+}
+export function compatible(modelId: string, id: string, edition?:'official'): boolean {
   const model = models[modelId];
   if (!model?.slots) return false;
+  if(edition==='official'){
+    if(Object.hasOwn(weapons,id))return officialWeaponAllowed(modelId,id);
+    return officialEquipmentCompatible(modelId,id,Object.keys(weapons).filter(key=>officialWeaponAllowed(modelId,key)));
+  }
   const allowed=affinities[id];
   if (allowed) return allowed.includes(modelId);
   if (weapons[id]) return false;

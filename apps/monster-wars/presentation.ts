@@ -70,8 +70,8 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:stri
       '<p>'+size+' ／ '+(m.airCells?'地上・空中':layerName(m.layer))+' ／ '+(m.facing?'向き管理あり':'向き管理なし')+'</p>'+
       '<h3>被ダメージ相性</h3>'+affinities(selected)+'<h3>'+(slots?'固定武装':'攻撃・能力')+'</h3>'+
       m.weapons.map(id=>'<p>'+weaponInfo(selected,id)+'</p>').join('')+
-      (slots?'<h3>装備適合</h3><p>選択武装 '+slots[0]+'枠 ／ 追加装備 '+slots[1]+'枠</p><p>'+Object.keys(weapons).filter(id=>weapons[id]?.cost&&compatible(selected,id)).map(id=>esc(weaponFor(selected,id).name)).join('、')+'</p><p>'+
-        Object.keys(equipment).filter(id=>compatible(selected,id)).map(id=>esc(equipment[id]?.name)).join('、')+'</p><h3>功績</h3>'+(m.merits??[]).map(x=>'<p>'+esc(meritCondition(x))+'</p>').join(''):'')+
+      (slots?'<h3>装備適合</h3><p>選択武装 '+slots[0]+'枠 ／ 追加装備 '+slots[1]+'枠</p><p>'+Object.keys(weapons).filter(id=>weapons[id]?.cost&&compatible(selected,id,c.edition)).map(id=>esc(weaponFor(selected,id).name)).join('、')+'</p><p>'+
+        Object.keys(equipment).filter(id=>compatible(selected,id,c.edition)).map(id=>esc(equipment[id]?.name)).join('、')+'</p><h3>功績</h3>'+(m.merits??[]).map(x=>'<p>'+esc(meritCondition(x))+'</p>').join(''):'')+
       (m.parts?.length?'<h3>部位</h3>'+m.parts.map(p=>'<p>'+esc(p.label)+'（'+layerName(p.layer)+'）耐久 '+p.hp+' ／ '+partEffect(p)+'</p>').join(''):'')+'</section>';
   };
   return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+

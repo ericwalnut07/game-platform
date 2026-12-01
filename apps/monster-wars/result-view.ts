@@ -51,7 +51,7 @@ function itemCard(id:string,c:Campaign){
     return unlockCard('追加装備',item.name,'<p>'+esc(item.description)+' ／ COST '+item.cost+'</p>');
   }
   const w=weapons[id]!;
-  const eligible=c.open.filter(model=>Object.hasOwn(models,model)&&compatible(model,id));
+  const eligible=c.open.filter(model=>Object.hasOwn(models,model)&&compatible(model,id,c.edition));
   const detail=eligible.length?eligible.map(model=>'<p>'+esc(modelFor(model).name)+' ／ '+weaponInfo(model,id)+'</p>').join(''):weaponInfo('',id);
   return unlockCard('武装',w.name,'<details><summary>対応モデル・性能 ／ COST '+(w.cost??0)+'</summary>'+detail+'</details>');
 }

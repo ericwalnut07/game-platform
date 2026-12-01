@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { equipment, loadoutItemCost, models, weapons } from '../../src/games/monster-wars/catalog';
+import { compatible, equipment, loadoutItemCost, models, weapons } from '../../src/games/monster-wars/catalog';
 import { missionIdsOfficial, officialEquipmentIds, officialWeaponIds } from '../../src/games/monster-wars/official-ids';
 import { officialUnlocks, resolveOfficialReward, unlockedOfficialContent } from '../../src/games/monster-wars/official-unlocks';
-import { freshCampaign, rosterCosts, rosterEntryReady } from '../../src/games/monster-wars/campaign';
+import { freshCampaign, rosterCosts, rosterEntryReady, validEntry } from '../../src/games/monster-wars/campaign';
 import { genesionForms } from '../../src/games/monster-wars/genesion-forms';
 import { hardStages, resolveHardEnemy } from '../../src/games/monster-wars/hard-missions';
+import compatibility from '../../docs/monster-wars/official-weapon-compatibility.json';
+import { officialModelDesignKeys } from '../../src/games/monster-wars/official-compatibility';
 import { createBattle } from '../../src/games/monster-wars/battle-state';
 
 it('registers all selection and equipment IDs and validates their definitions',()=>{
@@ -39,7 +41,7 @@ it('validates the registered models, fixed weapons, parts and gates',()=>{
   expect(new Set(players.map(model=>model.group)).size).toBe(15);
   expect(officialUnlocks.filter(([id,kind])=>!resolveOfficialReward(id,kind))).toEqual([]);
   const hardEnemies=new Set([...hardStages.values()].flatMap(stage=>[...stage.e,...stage.w].map(e=>e.k)));
-  expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual(['K08','K13','K15']);
+  expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual(['K15']);
 });
 
 it('resolves adopted Easy gear while preventing unsupported effects at sortie',()=>{
@@ -75,4 +77,31 @@ it('registers Genesion forms and the adopted Trigenos air occupancy',()=>{
   expect(models.B04?.parts).toHaveLength(19);
   expect(models.K23?.airCells).toEqual([[0,0],[1,0],[2,0]]);
   expect(models.K23?.parts?.find(part=>part.id==='shell')).toMatchObject({layer:'ground',hp:1200});
+});
+
+
+it('matches every adopted official weapon pairing and preserves the trial table',()=>{
+  const players=Object.keys(models).filter(id=>models[id]!.slots).sort();
+  const keys=Object.entries(officialModelDesignKeys);
+  expect(keys.map(([id])=>id).sort()).toEqual(players);
+  expect(keys.map(([,name])=>name).sort()).toEqual(Object.keys(compatibility.allowedByModelName).sort());
+  let allowed=0;
+  for(const [id,name] of keys){
+    const design=compatibility.allowedByModelName[name];
+    const actual=officialWeaponIds.filter(weapon=>compatible(id,weapon,'official'));
+    expect(actual,name).toEqual([...design].sort());
+    allowed+=actual.length;
+  }
+  expect([allowed,players.length*officialWeaponIds.length-allowed]).toEqual([458,2542]);
+  expect(compatible('infantry','W33','official')).toBe(true);
+  expect(compatible('infantry','W33')).toBe(false);
+});
+
+it('requires an equipped finite selection weapon for P23 and keeps trial loadouts valid',()=>{
+  const c=freshCampaign('official');
+  c.open=[...c.open,'P23'];
+  const entry={model:'infantry',weapons:['W01'],equipment:['P23']};
+  expect(validEntry(c,entry)).toBe(true);
+  expect(validEntry(c,{...entry,weapons:[]})).toBe(false);
+  expect(validEntry({...c,edition:undefined},{...entry,weapons:[]})).toBe(true);
 });

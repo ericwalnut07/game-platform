@@ -23,6 +23,10 @@ export function canArm(b:Battle,u:Unit,id:string){
   return !w.corePending&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 function origins(u:Unit,w:Weapon){
+  if(w.originCell){
+    const {at,layer}=w.originCell;
+    return [{at:rotate(u.at,at,u.facing,Number(modelFor(u.model).size)),layer}];
+  }
   if(w.origin&&w.origin!=='front'){
     const part=modelFor(u.model).parts?.find(p=>p.id===w.origin);
     return partCells(u,w.origin).map(at=>({at,layer:part!.layer}));
@@ -33,6 +37,7 @@ function origins(u:Unit,w:Weapon){
 }
 function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
   const d=sub(at,origin),f=dot(d,vector[u.facing]),side=dot(d,vector[((u.facing+1)%4) as Unit['facing']]);
+  if(w.directed==='rearCone')return f<0&&Math.abs(side)<=-f;
   if(w.directed==='cardinal')return f>0&&side===0;
   if(w.shape==='cone')return f>0&&Math.abs(side)<=f;
   return w.directed!=='front'||f>=0;
@@ -43,7 +48,7 @@ function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
 }
-function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell){
+function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
   const aim=directionFor(u,w,origin,target);
   if(w.shape==='line'){
     const cells:Cell[]=[],[dx,dy]=vector[u.facing];
@@ -51,7 +56,16 @@ function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell){
       const at:Cell=[origin[0]+dx*i,origin[1]+dy*i];
       if(!inside(at,b.size))break;
       if(i>=w.range[0])cells.push(at);
-      if(blocked(b,at))break;
+      if(blocked(b,at)&&(!w.groundSight||layer==='ground'))break;
+    }
+    return cells;
+  }
+  if(w.shape==='perimeter'){
+    const occupied=origins(u,w);
+    const cells:Cell[]=[];
+    for(let y=0;y<b.size;y++)for(let x=0;x<b.size;x++){
+      const at:Cell=[x,y],d=Math.min(...occupied.map(cell=>distance(cell.at,at)));
+      if(d>=w.range[0]&&d<=w.range[1])cells.push(at);
     }
     return cells;
   }
@@ -117,7 +131,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const d=distance(o.at,target.at);
     return (!target.origin||same(o.at,target.origin))&&
       (options.fixed||d>=w.range[0]&&d<=w.range[1]&&directionValid(directionFor(u,w,o.at,target.at),w,o.at,target.at)&&
-      (w.indirect||(w.attribute!=='beam'&&(o.layer==='air'||target.layer==='air'))||lineOfSight(b,o.at,target.at)));
+      (w.indirect||(w.attribute!=='beam'&&(target.layer==='air'||!w.groundSight&&o.layer==='air'))||lineOfSight(b,o.at,target.at)));
   }).sort((a,z)=>distance(a.at,target.at)-distance(z.at,target.at)||a.at[1]-z.at[1]||a.at[0]-z.at[0])[0];
   if(!origin)return null;
   const visual={aim:target,sourceLayer:origin.layer,reaction:!!options.reaction};
@@ -134,7 +148,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const amount=ammo?Math.min((v.capacity[ammo]??0)-(v.ammo[ammo]??0),w.power+Number(u.equipment.includes('P36'))):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
-  const area=options.fixed?options.fixed.filter(c=>lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at);
+  const area=options.fixed?options.fixed.filter(c=>w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
     if(v.model==='facility'&&!w.facility)continue;

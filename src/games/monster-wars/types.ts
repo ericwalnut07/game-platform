@@ -13,12 +13,13 @@ export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirG
 export type Pose = { at: Cell; facing: Direction };
 export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; airCells?:Cell[]; defense?: number; movement?: number };
 export type Merit = { metric: Metric; threshold: number; effect: string; amount: number };
-export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone';
+export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter';
 export type Weapon = {
   name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command' | 'fortify'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
-  afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal'; origin?: 'front' | string;
+  afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
+  originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;
   status?: 'shellBreak' | 'burn' | 'chill'; push?: number; cooldown?: number; telegraph?: boolean;
   corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer;
   parts?: string[]; anyPart?: string[]; pierce?: number; partBonus?: number; largeBonus?: number; facility?: boolean;

@@ -1,4 +1,4 @@
-import { campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -50,8 +50,15 @@ const groups=campaignGroups;
 const gearNames=(e:RosterEntry)=>[...e.weapons.map(id=>weaponFor(e.model,id).name),...e.equipment.map(id=>equipmentFor(id).name)].map(esc).join('・')||'標準装備';
 function gearSlots(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',max:number){
   return Array.from({length:max},(_,i)=>{
-    const allowed=c.open.filter(id=>(which==='weapons'?id.startsWith('W'):Object.hasOwn(equipment,id))&&
-      validEntry(c,{...entry,[which]:[...entry[which].filter((_,j)=>i!==j),id]}));
+    const allowed=c.open.filter(id=>{
+      if(which==='weapons'?!id.startsWith('W'):!Object.hasOwn(equipment,id))return false;
+      const next={...entry,[which]:[...entry[which].filter((_,j)=>i!==j),id]};
+      if(which==='weapons'&&c.edition==='official'){
+        const removed=incompatibleEquipment(next);
+        next.equipment=next.equipment.filter(id=>!removed.includes(id));
+      }
+      return validEntry(c,next);
+    });
     return '<label>'+(which==='weapons'?'武装':'追加装備')+' '+(i+1)+'<select data-change="gear" data-kind="'+which+'" data-index="'+i+'"><option value="">なし</option>'+
       allowed.map(id=>{
         const item=which==='equipment'?equipmentFor(id):weaponFor(entry.model,id);
