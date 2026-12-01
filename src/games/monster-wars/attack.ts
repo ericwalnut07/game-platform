@@ -81,9 +81,14 @@ function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
   const count=w.shape==='square'?9:w.shape==='cross'?5:1;
   return shapeOffsets.slice(0,count).map(c=>add(c,target)).filter(c=>inside(c,b.size));
 }
+const affinityArmor:Partial<Record<Attribute,readonly [string,number]>>={
+  heat:['P10',20],cold:['P11',20],beam:['P13',25],
+};
 export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute){
   const base=b.rules===1&&isInfantry(u.model)?100:(modelFor(u.model).affinity?.[attr]??100);
-  return Math.max(25,Math.min(200,base+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
+  const armor=affinityArmor[attr];
+  const reduction=armor&&u.equipment.includes(armor[0])?armor[1]:0;
+  return Math.max(25,Math.min(200,base-reduction+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
@@ -99,6 +104,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
+  if((w.hits??1)>=2&&gear.includes('P04'))bonus+=15;
   if(!area&&gear.includes('P01'))bonus+=10;
   if(area&&gear.includes('P05'))bonus+=12;
   if(major(v))bonus+=(w.largeBonus??0)+(gear.includes('P03')?15:0);
@@ -116,7 +122,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
     arc=isFront?100:rear?130:115;
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
-  return base*(100+bonus)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
+  const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
+  return armorMultiplier*base*(100+bonus)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
 }
 function aggregate(values:Map<string,number>,hits:number){
   const sorted=[...values.values()].sort((a,b)=>b-a);
@@ -150,9 +157,10 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     if(w.kind==='repair'||w.kind==='medic'){
       if(w.kind==='medic'?!isInfantry(v.model):isInfantry(v.model)||v.model==='facility'&&!w.facility)return null;
       const bonus=u.model==='repair'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
-      const amount=Math.min(v.maxHp-v.hp,Math.floor(u.atk*w.power*(100+bonus)/10000));
+      const amount=Math.min(v.maxHp-v.hp,Math.floor(u.atk*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))/10000));
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
+    if(w.kind!=='supply')return null;
     const ammo=v.weapons.find(id=>(!target.ammo||id===target.ammo)&&!weaponFor(v.model,id).kind&&(v.ammo[id]??0)<(v.capacity[id]??0));
     const amount=ammo?Math.min((v.capacity[ammo]??0)-(v.ammo[ammo]??0),w.power+Number(u.equipment.includes('P36'))):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;

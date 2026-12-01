@@ -652,7 +652,7 @@ for(const [id,name,cost,description] of [
   ["P37", "広域支援通信装置", 2, "指定支援武装の最大射程+1"],
   ["P38", "戦術通信装置", 3, "距離2以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
   ["P39", "防護障壁増幅装置", 4, "障壁+10pt"],
-] as const)equipment[id]={name,cost,description,corePending:true};
+] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35'].includes(id)?{}:{corePending:true})};
 export const affinities: Record<string,string[]> = {
   W24:['heavyBomber'],
   W21:['rocketArt'],

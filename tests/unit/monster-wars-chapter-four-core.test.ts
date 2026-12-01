@@ -188,3 +188,35 @@ it.each(['normal','hard'] as const)('consumes K22 attack actions independently o
     expect(act(second!,command(second!,attack))).toBeNull();
   }else expect(second).toBeNull();
 });
+
+it('applies armor affinity and attack-type reduction before reporting predicted damage',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'K06',at:[5,5],facing:0},'enemy',1,100);
+  const target=unit({id:'target',model:'tank',at:[5,4],facing:0},'player',1,100);
+  b.units=[source,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const original=planAttack(b,source,'gClaw',aim)!.hits[0]!.damage;
+  target.equipment=['P10','P11','P13','P14'];
+  expect(['heat','cold','beam'].map(attr=>effectiveAffinity(b,target,attr as 'heat'|'cold'|'beam'))).toEqual([80,80,75]);
+  const plan=planAttack(b,source,'gClaw',aim)!;
+  expect(plan.hits[0]!.damage).toBeCloseTo(Math.floor(original*0.8),0);
+  const before=target.hp;
+  resolveAttack(b,source,'gClaw',plan);
+  expect(before-target.hp).toBe(Math.min(before,plan.hits[0]!.damage));
+});
+
+it('applies the repair module without exceeding missing HP',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  const source=unit({id:'source',model:'repair',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'tank',at:[5,4],facing:0},'player',1,100);
+  b.units=[source,target];
+  target.hp=1;
+  source.atk=40;
+  const aim={at:target.at,layer:'ground'} as const;
+  expect(planAttack(b,source,'repair',aim)?.support?.amount).toBe(140);
+  source.equipment=['P35'];
+  expect(planAttack(b,source,'repair',aim)?.support?.amount).toBe(175);
+  target.hp=target.maxHp-20;
+  expect(planAttack(b,source,'repair',aim)?.support?.amount).toBe(20);
+});
