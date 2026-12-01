@@ -100,10 +100,15 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const pierce=(w.pierce??0)+(gear.includes('P02')&&['gun','shell','beam'].includes(attr)?15:0);
   const def=effectiveDefense(v)*(100-Math.min(100,pierce))/100;
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
-  const power=u.atk*w.power*(u.usedMovement?(w.afterMove??100):100)*(reaction?80:100)*group/1e8;
+  const movementPenalty=u.usedMovement?100-(w.afterMove??100):0;
+  const movementPower=100-movementPenalty*(gear.includes('P22')?0.5:1);
+  const power=u.atk*w.power*movementPower*(reaction?80:100)*group/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
+  if(reaction&&gear.includes('P29'))bonus+=20;
+  if(!reaction&&u.moved>=3&&gear.includes('P31'))bonus+=15;
+  if(layer==='air'&&gear.includes('P34'))bonus+=15;
   if((w.hits??1)>=2&&gear.includes('P04'))bonus+=15;
   if(!area&&gear.includes('P01'))bonus+=10;
   if(area&&gear.includes('P05'))bonus+=12;

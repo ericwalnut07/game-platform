@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
-import { act, command, paths } from '../../src/games/monster-wars/battle';
+import { act, command, paths, movement } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign } from '../../src/games/monster-wars/campaign';
@@ -219,4 +219,44 @@ it('applies the repair module without exceeding missing HP',()=>{
   expect(planAttack(b,source,'repair',aim)?.support?.amount).toBe(175);
   target.hp=target.maxHp-20;
   expect(planAttack(b,source,'repair',aim)?.support?.amount).toBe(20);
+});
+
+it('adds chassis mobility and discounts rough terrain without enabling building entry',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const tank=unit({id:'tank',model:'tank',at:[5,5],facing:0},'player',1,100);
+  const air=unit({id:'air',model:'helicopter',at:[7,5],facing:0},'player',1,100);
+  b.units=[tank,air];
+  b.terrain[4*b.size+5]='forest';
+  b.terrain[3*b.size+5]='building';
+  expect(paths(b,tank).get('5,4:0')?.at(-1)?.cost).toBe(2);
+  const groundBefore=movement(tank),airBefore=movement(air);
+  tank.equipment=['P18','P19'];
+  air.equipment=['P21'];
+  expect(movement(tank)).toBe(groundBefore+1);
+  expect(movement(air)).toBe(airBefore+2);
+  expect(paths(b,tank).get('5,4:0')?.at(-1)?.cost).toBe(1);
+  expect(paths(b,tank).has('5,3:0')).toBe(false);
+});
+
+it('applies movement, interception and anti-air modifiers to the appropriate attack',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const attacker=unit({id:'aa',model:'aa',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'flyer',model:'K04',at:[5,3],facing:0},'enemy',1,100);
+  b.units=[attacker,target];
+  const aim={at:target.at,layer:'air'} as const;
+  const damage=(reaction=false)=>planAttack(b,attacker,'aa',aim,{reaction})!.hits[0]!.damage;
+  const normal=damage(),intercept=damage(true);
+  attacker.equipment=['P29'];
+  expect(damage()).toBe(normal);
+  expect(damage(true)).toBeGreaterThan(intercept);
+  attacker.equipment=['P31'];
+  attacker.moved=2;
+  expect(damage()).toBe(normal);
+  attacker.moved=3;
+  expect(damage()).toBeGreaterThan(normal);
+  expect(damage(true)).toBe(intercept);
+  attacker.equipment=['P34'];
+  expect(damage()).toBeGreaterThan(normal);
 });
