@@ -20,7 +20,7 @@ const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?
 export function canArm(b:Battle,u:Unit,id:string){
   if(!u.weapons.includes(id)||u.hp<=0||u.ammo[id]===0||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
-  return !(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 function origins(u:Unit,w:Weapon){
   if(w.origin&&w.origin!=='front'){

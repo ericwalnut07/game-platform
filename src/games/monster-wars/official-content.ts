@@ -1,6 +1,7 @@
 import { equipment, models, unlocks, weapons } from './catalog';
 import { ceiling, debrief, missionFor, officialHardMission, officialMissionSources, recommendedLevel } from './missions';
 import { missionIdsOfficial, officialDifficulties, officialEquipmentIds, officialFixedWeapons, officialNewModels, officialWeaponIds, officialMissionIndex, type OfficialDifficulty } from './official-ids';
+import { officialRewards } from './official-unlocks';
 import { cellsOf, inside } from './grid';
 import type { Cell, Layer, Mission, Placement, Rectangle, Spawn, Terrain } from './types';
 
@@ -32,7 +33,7 @@ export const officialMissions:readonly OfficialMission[] = missionIdsOfficial.ma
   const hard=officialHardMission(id)!;
   const variant=(difficulty:'easy'|'normal'):DifficultyOverride=>({
     recommended:recommendedLevel(number,difficulty),cost:ceiling(mission,difficulty),
-    reward:{first:debrief(difficulty,true),repeat:debrief(difficulty,false),unlocks:unlocks[i+1]??[]},
+    reward:{first:debrief(difficulty,true),repeat:debrief(difficulty,false),unlocks:officialRewards(difficulty,number)},
   });
   return {id,number,chapter,source,name:mission.name,briefing:mission.briefing,size:mission.size,
     limit:mission.limit,goal:mission.goal,terrain:mission.terrain,zones:[{area:mission.zone}],
@@ -41,7 +42,7 @@ export const officialMissions:readonly OfficialMission[] = missionIdsOfficial.ma
     enemies:mission.enemies,reinforcements:mission.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
     difficulties:{easy:variant('easy'),normal:variant('normal'),hard:{
       recommended:recommendedLevel(number,'hard'),cost:ceiling(hard,'hard'),
-      reward:{first:debrief('hard',true),repeat:debrief('hard',false),unlocks:[]},
+      reward:{first:debrief('hard',true),repeat:debrief('hard',false),unlocks:officialRewards('hard',number)},
       enemies:hard.enemies,reinforcements:hard.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
     }}};
 });
@@ -54,8 +55,8 @@ export function validateOfficialContent(missions:readonly OfficialMission[]=offi
   const nonnegative=(value:number)=>Number.isSafeInteger(value)&&value>=0;
   const knownItem=(id:string)=>[models,weapons,equipment].some(table=>Object.hasOwn(table,id));
   if(new Set(missions.map(m=>m.id)).size!==missions.length||missions.length!==40)errors.push('Mission IDs');
-  for(const id of Object.keys(officialNewModels))if(Object.hasOwn(models,id))errors.push('Reserved model ID '+id);
-  for(const id of officialFixedWeapons)if(Object.hasOwn(weapons,id))errors.push('Reserved weapon ID '+id);
+  for(const id of Object.keys(officialNewModels))if(models[id]&&models[id].name!==officialNewModels[id as keyof typeof officialNewModels])errors.push('Reserved model ID '+id);
+  for(const id of officialFixedWeapons)if(release&&!Object.hasOwn(weapons,id))errors.push('Missing fixed weapon '+id);
   for(const [id,w] of Object.entries(weapons)){
     if((/^W\d/.test(id)&&!officialWeaponIds.includes(id))||![w.power,w.range[0],w.range[1],w.uses??0,w.cost??0].every(nonnegative)||
        w.range[0]>w.range[1]||!w.layers.length||(w.hits!==undefined&&(!nonnegative(w.hits)||w.hits<1)))errors.push('Weapon '+id);

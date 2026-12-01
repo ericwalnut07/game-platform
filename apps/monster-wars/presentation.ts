@@ -31,7 +31,7 @@ export function weaponInfo(model:string,id:string){
     w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
     w.layers.map(layerName).join('・'),w.directed==='cardinal'?'前方直線':w.directed==='front'?'前方・側方':w.shape==='cone'?'扇の方向制約':'全方向',w.indirect?'間接':'直接',
     ...(w.uses===undefined?[]:['回数 '+w.uses]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
-    ...(w.status?[statusNames[w.status]]:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
+    ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
   ].join(' ／ ')+'</small>';
 }
 function affinities(id:string,b?:Battle,u?:Unit){

@@ -9,26 +9,27 @@ export type Attribute = 'gun' | 'shell' | 'blast' | 'heat' | 'cold' | 'electric'
 export type Terrain = 'plain' | 'road' | 'forest' | 'rubble' | 'building';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Side = 'player' | 'enemy';
-export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply';
+export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply' | 'multiHit' | 'movedFour' | 'damageTaken' | 'longRangeDamage' | 'airKills' | 'airDamage' | 'blastDamage' | 'partDamage' | 'commandBonusDamage' | 'commandTargets' | 'commandedDamage';
 export type Pose = { at: Cell; facing: Direction };
 export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; defense?: number; movement?: number };
 export type Merit = { metric: Metric; threshold: number; effect: string; amount: number };
 export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone';
 export type Weapon = {
-  name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic'; attribute?: Attribute;
+  name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
   afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal'; origin?: 'front' | string;
   status?: 'shellBreak' | 'burn' | 'chill'; push?: number; cooldown?: number; telegraph?: boolean;
+  corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer;
   parts?: string[]; anyPart?: string[]; pierce?: number; partBonus?: number; largeBonus?: number; facility?: boolean;
 };
 export type Model = {
   name: string; group: string; hp: number; atk: number; def: number; move: number; cost: number;
   size: Size; layer: Layer; facing?: boolean; weapons: string[]; slots?: [number, number];
   merits?: Merit[]; affinity?: Partial<Record<Attribute,number>>; defense?: number;
-  regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
+  corePending?:string; hardActions?:number; regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
 };
-export type Equipment = { name: string; cost: number; description: string };
+export type Equipment = { name: string; cost: number; description: string; corePending?:boolean };
 export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; equipmentTargets?: Partial<Record<'P24'|'P28',string>> };
 export type Placement = Pose & { model: string; id: string; priority?: boolean; priorityFacility?: string };
 export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean; requiredForEarlyWin?:boolean };

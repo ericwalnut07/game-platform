@@ -1,8 +1,9 @@
-import { compatible, duplicateRates, equipment, models, unlocks, weaponFor, modelFor, equipmentFor } from './catalog';
+import { compatible, duplicateRates, equipment, models, unlocks, weaponFor, modelFor, equipmentFor, weapons } from './catalog';
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
 import { officialStageUnlocked } from './official-campaign';
+import { officialRewards } from './official-unlocks';
 import { officialVariant } from './official-content';
 import { isOfficialMissionId, playableOfficialIds, type OfficialDifficulty } from './official-ids';
 
@@ -17,7 +18,7 @@ export type Campaign = {
 };
 export const freshCampaign = (edition?:'official'):Campaign => ({
   ...(edition?{edition,favorites:[]}:{}),
-  bestiary:[],open:[...unlocks[0]],wins:{},xp:0,levels:{},merits:{},nextBattle:1,receipts:{},
+  bestiary:[],open:edition?officialRewards('easy',0):[...unlocks[0]],wins:{},xp:0,levels:{},merits:{},nextBattle:1,receipts:{},
   roster:['tank','tank','apc','apc','infantry','infantry'].map(model=>({
     model,weapons:model==='tank'?['W09']:model==='infantry'?['W01']:[],equipment:[],
   })),
@@ -68,10 +69,16 @@ export function validEntry(c:Campaign,e:RosterEntry){
     e.weapons.every(id=>id.startsWith('W')&&c.open.includes(id)&&compatible(e.model,id)) &&
     e.equipment.every(id=>id in equipment&&c.open.includes(id)&&compatible(e.model,id));
 }
+export function rosterEntryReady(e:RosterEntry):boolean {
+  const model=models[e.model];
+  return !!model&&!model.corePending&&[...model.weapons,...e.weapons].every(id=>weapons[id]&&!weapons[id].corePending)&&
+    e.equipment.every(id=>equipment[id]&&!equipment[id].corePending);
+}
 export function sortieError(c:Campaign, id:string, d:Difficulty){
   if(!available(c,id,d))return '前のミッションをクリアしてください';
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
+  if(c.roster.some(e=>!rosterEntryReady(e)))return '未接続のモデル・武装・追加装備が編成されています';
   const cap=c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster)>cap?'編成COSTが上限を超えています':'';
 }

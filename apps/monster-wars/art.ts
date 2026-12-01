@@ -150,7 +150,7 @@ export const objectArt:Partial<Record<DisplayTerrain|'facility',Sprite>>={
   facility:sprite('object_defense_facility',256/238,2.46,[0.5,0.78]),
 };
 
-export const portrait=(id:string)=>units[modelArtKey(id)]?.portrait;
+export const portrait=(id:string)=>units[modelArtKey(id)]?.portrait??directionalFile(id+'-SE');
 type ScreenFacing=ReturnType<typeof screenFacing>;
 type ImagePoint=readonly [number,number];
 

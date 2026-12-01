@@ -24,11 +24,18 @@ function advance(b:Battle,a:Action){
 }
 it.each([
   ['prototype','easy'],['prototype','normal'],['official','easy'],['official','normal'],
-] as const)('clears all %s missions on %s using earnings and unlocks from this run',(edition,difficulty)=>{
+] as const)('clears all %s missions on the %s route using earned unlocks',(edition,route)=>{
+  // M01 Easy is the adopted source of anti-air models for M02.
+  const mixed=edition==='official'&&route==='normal';
   let c=freshCampaign(edition==='official'?edition:undefined);
   const missions=campaignMissionIds(c);
-  for(const [i,mission] of missions.entries()){
+  const stages=missions.map((mission,i)=>({mission,i,difficulty:route}));
+  if(mixed)stages.unshift({mission:'M01',i:0,difficulty:'easy'});
+  for(const {mission,i,difficulty} of stages){
     c.roster=i===0?rosters.MVP01:i===1?rosters[difficulty+'02']:rosters[difficulty+'03'];
+    if(edition==='official'&&i===1){
+      c.roster=rosters[difficulty+'02'].map(e=>({...e,weapons:e.weapons.map(id=>id==='W13'?'W01':id)}));
+    }
     expect(sortieError(c,mission,difficulty)).toBe('');
     let b=createBattle(c,mission,difficulty);
     const ids=playerUnits(b).map(u=>u.id);
@@ -44,8 +51,8 @@ it.each([
     }
     expect(b.result,mission+' R'+b.round+' '+b.reason+'\n'+b.log.slice(-5).join('\n')).toBe('win');
     c=award({...c,nextBattle:c.nextBattle+1},mission,difficulty,b.id,b.stats);
-    const group=i===0?'戦車':'自走砲';
+    const group=mixed&&i===0&&difficulty==='easy'?'対空車両':i===0?'戦車':'自走砲';
     for(let upgraded=levelUp(c,group);upgraded!==c;upgraded=levelUp(c,group))c=upgraded;
   }
-  expect(c.receipts).toEqual(Object.fromEntries(missions.map((_,i)=>[i+1,difficulty==='easy'?288:489])));
+  expect(c.receipts).toEqual(Object.fromEntries(stages.map(({difficulty},i)=>[i+1,difficulty==='easy'?288:489])));
 },30_000);

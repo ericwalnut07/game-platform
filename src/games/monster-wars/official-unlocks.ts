@@ -158,14 +158,26 @@ export const officialUnlocks = [
   ["P39", "P", "hardest", 34],
 ] as const satisfies readonly Gate[];
 
+export function resolveOfficialReward(item:string, kind:Gate[1]):string|undefined {
+  if (kind === 'model') {
+    const matches = Object.keys(models).filter(id => models[id]?.slots && models[id].name === item);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+  return (kind === 'P' ? equipment[item] : weapons[item]?.cost) ? item : undefined;
+}
+
 export function unlockedOfficialContent(wins: Readonly<Record<string, number>>): string[] {
   return officialUnlocks.flatMap(([item, kind, difficulty, mission]) => {
     if (mission && !(wins[difficulty + ':M' + String(mission).padStart(2, '0')] ?? 0)) return [];
-    if (kind === 'model') {
-      const match = Object.entries(models).filter(([, model]) => model.slots && model.name === item);
-      return match.length === 1 ? [match[0]![0]] : [];
-    }
-    if (kind === 'P') return equipment[item] ? [item] : [];
-    return weapons[item]?.cost ? [item] : [];
+    const id=resolveOfficialReward(item,kind);
+    return id?[id]:[];
+  });
+}
+
+export function officialRewards(difficulty:CampaignDifficulty,mission:number):string[] {
+  return officialUnlocks.flatMap(([item,kind,gateDifficulty,gateMission])=>{
+    if(gateDifficulty!==difficulty||gateMission!==mission)return [];
+    const id=resolveOfficialReward(item,kind);
+    return id?[id]:[];
   });
 }

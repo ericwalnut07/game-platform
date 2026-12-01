@@ -119,7 +119,7 @@ test('each preview executes a real Core attack and all four layer routes are rep
 });
 
 test('the supported catalog is assigned to the twelve approved patterns',()=>{
-  expect(Object.keys(weaponEffects).sort()).toEqual(Object.keys(catalogWeapons).sort());
+  expect(Object.keys(weaponEffects).sort()).toEqual(Object.keys(catalogWeapons).filter(id=>!catalogWeapons[id]?.corePending).sort());
   const groups=[
     'rifle W01 cannon helicopter aa W04','sniper W06','tank heavy W09 W11','W13 W14 W16',
     'lightArt heavyArt W18 W19 W20','W26','W30','claw shellClaw airClaw gClaw',
