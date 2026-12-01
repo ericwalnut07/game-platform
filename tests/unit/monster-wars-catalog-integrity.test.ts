@@ -59,8 +59,7 @@ it('resolves adopted Easy gear while preventing unsupported effects at sortie',(
 it('uses the adopted costs for official loadouts while preserving trial costs',()=>{
   const design=readFileSync('docs/monster-wars/chapter-five-compatibility.md','utf8');
   for(const [key,ids] of [['W',officialWeaponIds],['P',officialEquipmentIds]] as const){
-    const line=design.split('
-').find(line=>line.startsWith('COST '+key))!;
+    const line=design.split(/\r?\n/).find(line=>line.startsWith('COST '+key))!;
     const amounts=line.split(': ')[1]!.replace('。','').split(',').map(Number);
     expect(ids.map(id=>loadoutItemCost(id,'official'))).toEqual(amounts);
   }
