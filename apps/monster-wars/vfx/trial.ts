@@ -50,6 +50,7 @@ export const trials:readonly Spec[]=[
   preview('apc','W46','tank',[6,7]),
   preview('supply','supply','infantry',[6,7]),
   preview('apc','W47','infantry',[6,7]),
+  preview('commandCar','W50','K15'),
   preview('infantry','W45','sniper',[6,7]),
   preview('R11','interceptCannon','helicopter',[6,5],'air'),
   preview('R11','interceptMissile','helicopter',[6,4],'air'),
@@ -69,7 +70,7 @@ export function trial(spec:Spec){
     shooter.weapons.push(spec.weapon);
     if(weapon.uses!==undefined)shooter.ammo[spec.weapon]=shooter.capacity[spec.weapon]=weapon.uses;
   }
-  const receiver=unit({id:'demo-target',model:spec.enemy,at:spec.to,facing:2},weapon.kind?side:other,1,100);
+  const receiver=unit({id:'demo-target',model:spec.enemy,at:spec.to,facing:2},weapon.kind&&weapon.kind!=='flightBlock'?side:other,1,100);
   if(weapon.kind==='repair'||weapon.kind==='medic')receiver.hp=Math.floor(receiver.hp/2);
   if(weapon.kind==='supply'){
     receiver.weapons.push('W01');

@@ -149,26 +149,42 @@ it('blocks takeoff for two enemy turns and rejects reapplication through the imm
   source.weapons=['W50'];
   source.ammo.W50=3;
   wing.move=true;
-  const pending=weapons.W50!.corePending!;
-  try{
-    delete weapons.W50!.corePending;
-    expect(planAttack(b,source,'W50',{at:fixedAir.at,layer:'air'})).toBeNull();
-    wing.flightLayer='air';
-    const plan=planAttack(b,source,'W50',{at:wing.at,layer:'air'})!;
-    resolveAttack(b,source,'W50',plan);
-    expect(source.ammo.W50).toBe(2);
-    expect(wing.flightLayer).toBe('air');
-    expect(paths(b,wing).has('5,5:0')).toBe(true);
-    wing.flightLayer='ground';
-    const aim={at:wing.at,layer:'ground'} as const;
-    for(const round of [1,2,3]){
-      b.round=round;
-      expect(paths(b,wing).has('5,5:0:air')).toBe(round===3);
-      expect(planAttack(b,source,'W50',aim)).toBeNull();
-    }
-    b.round=4;
-    expect(planAttack(b,source,'W50',aim)).not.toBeNull();
-  } finally {
-    weapons.W50!.corePending=pending;
+  expect(planAttack(b,source,'W50',{at:fixedAir.at,layer:'air'})).toBeNull();
+  wing.flightLayer='air';
+  const plan=planAttack(b,source,'W50',{at:wing.at,layer:'air'})!;
+  resolveAttack(b,source,'W50',plan);
+  expect(source.ammo.W50).toBe(2);
+  expect(wing.flightLayer).toBe('air');
+  expect(paths(b,wing).has('5,5:0')).toBe(true);
+  wing.flightLayer='ground';
+  const aim={at:wing.at,layer:'ground'} as const;
+  for(const round of [1,2,3]){
+    b.round=round;
+    expect(paths(b,wing).has('5,5:0:air')).toBe(round===3);
+    expect(planAttack(b,source,'W50',aim)).toBeNull();
   }
+  b.round=4;
+  expect(planAttack(b,source,'W50',aim)).not.toBeNull();
+});
+
+it.each(['normal','hard'] as const)('consumes K22 attack actions independently of movement in %s',difficulty=>{
+  let battle=createBattle(freshCampaign(),'MVP01','normal');
+  battle.difficulty=difficulty;
+  if(difficulty==='hard')battle.mission='M01';
+  battle.terrain.fill('plain');
+  const boss=unit({id:'boss',model:'K22',at:[4,4],facing:0},'enemy',1,100);
+  const target=unit({id:'target',model:'infantry',at:[4,3],facing:0},'player',1,100);
+  target.hp=target.maxHp=10000;
+  boss.weapons=['claw'];
+  battle.units=[boss,target];
+  battle=act(battle,command(battle,{type:'end'}))!;
+  const attack={type:'attack',id:'boss',weapon:'claw',target:{at:target.at,layer:'ground'}} as const;
+  battle=act(battle,command(battle,attack))!;
+  expect(battle.units[0]?.move).toBe(true);
+  expect(battle.units[0]?.main).toBe(difficulty==='hard');
+  const second=act(battle,command(battle,attack));
+  if(difficulty==='hard'){
+    expect(second?.units[0]?.main).toBe(false);
+    expect(act(second!,command(second!,attack))).toBeNull();
+  }else expect(second).toBeNull();
 });

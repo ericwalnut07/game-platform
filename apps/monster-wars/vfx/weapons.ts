@@ -51,6 +51,7 @@ export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object
   repair:{pattern:'P12',duration:425,strength:1.14},
   W46:{pattern:'P12',duration:390,strength:.85},
   supply:{pattern:'P12',duration:415,strength:1.12},
+  W50:{pattern:'P12',duration:410},
   W47:{pattern:'P12',duration:380,strength:.82},
   W45:{pattern:'P12',duration:410},
 });

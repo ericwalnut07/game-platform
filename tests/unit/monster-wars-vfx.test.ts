@@ -66,7 +66,7 @@ test('each preview executes a real Core attack and all four layer routes are rep
     if(spec.weapon==='headRay')expect(action.sourceLayer).toBe('air');
   }
   expect(weapons).toEqual(new Set(Object.keys(weaponEffects)));
-  expect(weapons.size).toBe(48);
+  expect(weapons.size).toBe(49);
   expect(routes.size).toBe(4);
 
   const prepared=trial(trials.find(s=>s.weapon==='warningRay')!).warning!;

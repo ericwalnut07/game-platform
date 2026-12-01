@@ -135,6 +135,9 @@ function startSide(b:Battle,side:Side){
   for(const u of b.units){
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=ready;u.main=ready;
+    const attacks=ready&&b.difficulty==='hard'?modelFor(u.model).hardActions:undefined;
+    if(attacks!==undefined)u.attacksLeft=attacks;
+    else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
       const rate=modelFor(u.model).regeneration??0;
@@ -227,7 +230,8 @@ export function act(state:Battle,command:Command):Battle|null{
         const target=active?active.target:a.target;
         const plan=planAttack(b,u,a.weapon,target,active?{fixed:active.cells}:{prepare:true});
         if(!plan)return null;
-        u.main=false;
+        if(u.attacksLeft!==undefined)u.attacksLeft--;
+        u.main=(u.attacksLeft??0)>0;
         if(plan.weapon.telegraph&&!active){
           const ammo=u.ammo[a.weapon];
           if(ammo!==undefined)u.ammo[a.weapon]=ammo-1;
@@ -295,7 +299,11 @@ export function enemyAction(b:Battle):Action{
   const enemies=b.units.filter(u=>u.side==='enemy'&&u.hp>0&&(u.main||u.move)).sort((a,z)=>a.id.localeCompare(z.id));
   const u=enemies[0];
   if(!u)return {type:'end'};
-  if(u.main&&b.warning?.source===u.id&&b.warning.due<=b.round)return {type:'attack',id:u.id,weapon:b.warning.weapon,target:b.warning.target};
+  const warning=b.warning;
+  if(u.main&&warning?.source===u.id&&warning.due<=b.round&&
+      planAttack(b,u,warning.weapon,warning.target,{fixed:warning.cells})){
+    return {type:'attack',id:u.id,weapon:warning.weapon,target:warning.target};
+  }
   let best:{score:number;action:Action}|undefined;
   const offer=(score:number,action:Action)=>{if(!best||score>best.score)best={score,action};};
   const preferredFacility=(v:Unit)=>u.priorityFacility!==undefined?v.id===u.priorityFacility:!!u.priority;
@@ -327,6 +335,7 @@ export function enemyAction(b:Battle):Action{
         score+=(Math.min(hit.damage,defender.hp)+(hit.damage>=defender.hp?55:0))*weight(defender);
       }
       // An attack now is more reliable than damage telegraphed for the next round.
+      if(plan.flightBlock)score+=24;
       if(plan.weapon.telegraph)score=score*0.65+25;
       offer(score+30-cost,m??{type:'attack',id:u.id,weapon:id,target});
     }

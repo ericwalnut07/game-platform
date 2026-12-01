@@ -126,7 +126,7 @@ function aggregate(values:Map<string,number>,hits:number){
 export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ reaction?:boolean; prepare?:boolean; fixed?:Cell[] }={}):Plan|null {
   if(!canArm(b,u,id)||!inside(target.at,b.size))return null;
   const w=weaponFor(u.model,id);
-  if(!w.layers.includes(target.layer))return null;
+  if(!w.layers.includes(target.layer)||w.sameLayer&&target.layer!==(u.flightLayer??modelFor(u.model).layer))return null;
   if(w.telegraph&&!options.fixed&&(!options.prepare||b.round<3||b.warning))return null;
   const origin=origins(u,w).filter(o=>{
     const d=distance(o.at,target.at);
@@ -191,6 +191,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     const {id,through}=plan.flightBlock;
     const target=b.units.find(v=>v.id===id)!;
     target.flightBlock={through,immuneThrough:through+1};
+    emit(b,{kind:'status',target:id,status:'flightBlock',at:plan.aim.at,layer:plan.aim.layer});
     addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
   }
   if(hitEvent){

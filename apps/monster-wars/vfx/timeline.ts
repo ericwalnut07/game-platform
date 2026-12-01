@@ -23,7 +23,7 @@ type Attack=Extract<BattleEvent,{kind:'attack'}>;
 const zero:Point=[0,0];
 const delta=(a:Point,b:Point):Point=>[b[0]-a[0],b[1]-a[1]];
 const heading=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
-const statusStyle={shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff']} as const;
+const statusStyle={shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff']} as const;
 
 export function timeline(before:Battle,after:Battle,mode:Mode){
   const effects:Effect[]=[],bodies:Body[]=[],attacks:{weapon:string;pattern:Pattern}[]=[];

@@ -45,7 +45,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     }
 
     const direction=model.facing&&(u.id===selected||!image||image.key===u.model)?arrows[u.facing]:'';
-    const conditions=[u.burn?'燃':'',u.chill?'冷':'',u.shellBreak?'殻':''].join('');
+    const conditions=[u.burn?'燃':'',u.chill?'冷':'',u.shellBreak?'殻':'',(u.flightBlock?.through??0)>=b.round?'離陸不可':''].join('');
     const actions=u.side==='player'&&u.model!=='facility'?(u.move||u.main?'':'✓'):'';
     const hp='<span class="unit-hp" role="meter" aria-label="'+esc(name(u))+' HP" aria-valuemin="0" aria-valuenow="'+u.hp+
       '" aria-valuemax="'+u.maxHp+'"><i style="width:'+(100*u.hp/u.maxHp)+'%"></i></span>';

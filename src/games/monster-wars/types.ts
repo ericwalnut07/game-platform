@@ -21,7 +21,7 @@ export type Weapon = {
   afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
   originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;
   status?: 'shellBreak' | 'burn' | 'chill'; push?: number; cooldown?: number; telegraph?: boolean;
-  corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer;
+  corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer; sameLayer?:boolean;
   parts?: string[]; anyPart?: string[]; pierce?: number; partBonus?: number; largeBonus?: number; facility?: boolean;
 };
 export type Model = {
