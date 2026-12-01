@@ -305,3 +305,16 @@ it('checks final affinity for P07 and finite ammunition for P08',()=>{
   expect(damage('rifle')).toBe(rifle);
   expect(damage('W01')).toBeGreaterThan(finite);
 });
+it('keeps bombing ammunition and finite support charges in their own capacity pools',()=>{
+  const c=freshCampaign('official');
+  c.roster=[
+    {model:'lightBomber',weapons:['W22'],equipment:['P25']},
+    {model:'supply',weapons:[],equipment:['P27']},
+  ];
+  const bomber=unit({id:'bomber',model:'lightBomber',at:[5,5],facing:0},'player',1,100,c,0);
+  const supply=unit({id:'supply',model:'supply',at:[5,4],facing:0},'player',1,100,c,1);
+  expect(bomber.capacity).toEqual({lightBomberBomb:6,W22:5});
+  expect(supply.capacity.supply).toBe(weapons.supply!.uses!+2);
+  expect(bomber.ammo).toEqual(bomber.capacity);
+  expect(supply.ammo).toEqual(supply.capacity);
+});

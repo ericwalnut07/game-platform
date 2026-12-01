@@ -173,8 +173,14 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
     if(w.kind!=='supply')return null;
-    const ammo=v.weapons.find(id=>(!target.ammo||id===target.ammo)&&!weaponFor(v.model,id).kind&&(v.ammo[id]??0)<(v.capacity[id]??0));
-    const amount=ammo?Math.min((v.capacity[ammo]??0)-(v.ammo[ammo]??0),w.power+Number(u.equipment.includes('P36'))):0;
+    const points=w.power+Number(u.equipment.includes('P36'));
+    const ammo=v.weapons.find(id=>{
+      const item=weaponFor(v.model,id);
+      return (!target.ammo||id===target.ammo)&&!item.kind&&(item.supplyPoints??1)<=points&&
+        (v.ammo[id]??0)<(v.capacity[id]??0);
+    });
+    const amount=ammo?Math.min((v.capacity[ammo]??0)-(v.ammo[ammo]??0),
+      Math.floor(points/(weaponFor(v.model,ammo).supplyPoints??1))):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
   const area=options.fixed?options.fixed.filter(c=>w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);

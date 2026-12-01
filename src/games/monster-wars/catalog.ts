@@ -652,7 +652,7 @@ for(const [id,name,cost,description] of [
   ["P37", "広域支援通信装置", 2, "指定支援武装の最大射程+1"],
   ["P38", "戦術通信装置", 3, "距離2以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
   ["P39", "防護障壁増幅装置", 4, "障壁+10pt"],
-] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33'].includes(id)?{}:{corePending:true})};
+] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27'].includes(id)?{}:{corePending:true})};
 export const affinities: Record<string,string[]> = {
   W24:['heavyBomber'],
   W21:['rocketArt'],
@@ -690,6 +690,9 @@ export function weaponFor(modelId: string, id: string): Weapon {
   if (id === 'W19') return {...base,indirect:true,...(modelId==='heavyArt'?{afterMove:80}:{})};
   return base;
 }
+const bombingWeapons=new Set(['lightBomberBomb','precisionBomberBomb','heavyBomberBomb','strategicBomb','W22','W23','W24']);
+export const isBombingWeapon=(id:string)=>bombingWeapons.has(id);
+
 export function officialEquipmentCompatible(modelId:string,id:string,selectedIds:readonly string[]):boolean {
   const model=models[modelId];
   if(!model?.slots||!Object.hasOwn(equipment,id))return false;
@@ -709,7 +712,7 @@ export function officialEquipmentCompatible(modelId:string,id:string,selectedIds
     P17:isInfantry(modelId),P18:groundVehicle,P19:groundVehicle,P20:!!model.facing,P21:model.layer==='air',
     P22:attacks.some(w=>w.afterMove!==undefined&&w.afterMove<100),
     P23:selected.some(w=>!w.kind&&finite(w)),P24:attacks.some(finite),
-    P25:model.group==='爆撃機'&&attacks.some(w=>w.attribute==='blast'&&finite(w)),
+    P25:model.group==='爆撃機'&&[...model.weapons,...selectedIds].some(id=>isBombingWeapon(id)&&weapons[id]?.uses!==undefined),
     P26:selected.some(w=>!w.kind&&finite(w)),P27:equipped.some(w=>!!w.kind&&finite(w)),
     P28:attacks.length>0,P29:attacks.some(w=>!!w.overwatch),P30:attacks.some(w=>!!w.status),
     P31:attacks.length>0,P32:attacks.length>0,P33:attacks.length>0,

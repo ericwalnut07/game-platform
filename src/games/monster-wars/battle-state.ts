@@ -1,5 +1,5 @@
 import type { BattleReport } from './battle-report';
-import { weaponFor, modelFor } from './catalog';
+import { weaponFor, modelFor, isBombingWeapon } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { available, rosterEntryReady } from './campaign';
@@ -61,7 +61,10 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   for(const id of weaponIds){
     const w=weaponFor(p.model,id);
     if(w.uses===undefined)continue;
-    capacity[id]=w.uses+(w.cost&&!w.kind&&equipment.includes('P23')?1:0)
+    const selectedBonus=e?.weapons.includes(id)&&!w.kind&&equipment.includes('P23')?1:0;
+    const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?1:0;
+    const supportBonus=w.kind&&equipment.includes('P27')?2:0;
+    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
   for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
