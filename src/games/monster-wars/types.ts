@@ -7,7 +7,7 @@ export type Layer = 'ground' | 'air';
 export type Size = 1 | 2 | 3 | 4 | 'long';
 export type Attribute = 'gun' | 'shell' | 'blast' | 'heat' | 'cold' | 'electric' | 'beam' | 'impact';
 export type Terrain = 'plain' | 'road' | 'forest' | 'rubble' | 'building';
-export type Difficulty = 'easy' | 'normal';
+export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Side = 'player' | 'enemy';
 export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply';
 export type Pose = { at: Cell; facing: Direction };
@@ -31,7 +31,7 @@ export type Model = {
 export type Equipment = { name: string; cost: number; description: string };
 export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; equipmentTargets?: Partial<Record<'P24'|'P28',string>> };
 export type Placement = Pose & { model: string; id: string; priority?: boolean; priorityFacility?: string };
-export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean };
+export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean; requiredForEarlyWin?:boolean };
 export type Mission = {
   name: string; number: number; size: number; limit: number; zone: Rectangle;
   terrain: Partial<Record<Terrain, Rectangle[]>>;

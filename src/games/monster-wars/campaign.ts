@@ -54,8 +54,8 @@ export const rosterCost=(roster:RosterEntry[])=>rosterCosts(roster).reduce((sum,
 export const key=(id:string,d:Difficulty)=>d+':'+id;
 export const campaignMissionIds = (c:Campaign):readonly [string,...string[]] => c.edition==='official'?playableOfficialIds:missionIds;
 export function available(c:Campaign,id:string,d:OfficialDifficulty){
-  if(d!=='easy'&&d!=='normal')return false;
   if(c.edition==='official')return !!officialVariant(id,d)&&officialStageUnlocked(c.wins,d,id);
+  if(d!=='easy'&&d!=='normal')return false;
   const ids=campaignMissionIds(c);
   const i=ids.indexOf(id);
   const prior=ids[i-1];

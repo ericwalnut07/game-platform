@@ -1,3 +1,4 @@
+import { composeHardMission, hardStages } from './hard-missions';
 import type { Difficulty, Mission, Rectangle, RulesVersion, Terrain } from './types';
 
 const initialMissions: Record<string,Mission> = {
@@ -118,7 +119,16 @@ export const missions:Record<string,Mission>={
 };
 export const officialMissionSources = {M01:'MVP01',M02:'MVP02'} as const;
 export const missionIds = ['MVP01','MVP02','MVP03'] satisfies [string,...string[]];
-export function missionFor(id:string,rules?:RulesVersion):Mission{
+const hardMissions = new Map(Object.entries(officialMissionSources).map(([id,source])=>[
+  id,composeHardMission(missions[source]!,hardStages.get(id)!),
+]));
+export const officialHardMission = (id:string)=>hardMissions.get(id);
+export function missionFor(id:string,rules?:RulesVersion,difficulty?:Difficulty):Mission{
+  if(difficulty==='hard'){
+    const hard=officialHardMission(id);
+    if(!hard)throw Error('Unknown Hard mission: '+id);
+    return hard;
+  }
   const source=Object.hasOwn(officialMissionSources,id)?officialMissionSources[id as keyof typeof officialMissionSources]:id;
   const value=(rules===1?initialMissions:rules===2?firstAdjustedMissions:missions)[source];
   if(!value)throw Error('Unknown mission: '+id);
@@ -130,7 +140,8 @@ export const recommendedLevel = (number:number,difficulty:keyof typeof startLeve
 export const recommended = (mission:Mission,difficulty:Difficulty,rules?:RulesVersion) =>
   rules===1?startLevel[difficulty]+mission.number-1:recommendedLevel(mission.number,difficulty);
 export const ceiling = (mission: Mission, difficulty: Difficulty) => 100+3*recommended(mission,difficulty);
-export const debrief = (difficulty: Difficulty, first: boolean) => difficulty==='easy'?(first?288:86):(first?489:195);
+export const debrief = (difficulty: Difficulty, first: boolean) => difficulty==='easy'?(first?288:86):difficulty==='normal'?(first?489:195):(first?1394:836);
+export const enemyScale = (difficulty:Difficulty) => difficulty==='easy'?80:difficulty==='hard'?110:100;
 
 export function missionTerrain(m:Mission):Terrain[] {
   const tiles=Array<Terrain>(m.size*m.size).fill('plain');

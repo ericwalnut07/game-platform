@@ -67,10 +67,10 @@ function validateReport(b:Battle,c:Campaign){
       integer(m.before)&&integer(m.after,m.before+1));
 }
 function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
-  const m=missionFor(b.mission,rules);
+  const m=missionFor(b.mission,rules,b.difficulty);
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
   return (!b.automation||(rules>=2&&b.side==='player'&&!b.result&&['run','end'].includes(b.automation)))&&integer(b.id,1,c.nextBattle-1)&&integer(b.round,1,m.limit)&&integer(b.revision)&&
-    b.size===m.size&&['easy','normal'].includes(b.difficulty)&&['player','enemy'].includes(b.side)&&
+    b.size===m.size&&(['easy','normal'].includes(b.difficulty)||c.edition==='official'&&b.difficulty==='hard')&&['player','enemy'].includes(b.side)&&
     (!b.result||['win','loss','retreat'].includes(b.result))&&Array.isArray(b.terrain)&&b.terrain.length===b.size*b.size&&
     b.terrain.every(t=>['plain','road','forest','rubble','building'].includes(t))&&Array.isArray(b.units)&&
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
@@ -103,7 +103,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype'):Envelope {
       !integer(e.revision,1)||typeof e.saveId!=='string'||!e.payload)throw Error();
     const {campaign,battle:b}=e.payload;
     if(official?campaign.edition!=='official':campaign.edition!==undefined)throw Error();
-    if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal):M0[12]$/.test(key))||
+    if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal|hard):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
       b&&(b.rules!==3||!available(campaign,b.mission,b.difficulty))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;

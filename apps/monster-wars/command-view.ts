@@ -8,7 +8,7 @@ import { portrait } from './art';
 import { btn, esc, icons, meritCondition, weaponInfo } from './presentation';
 
 const difficulties:readonly Difficulty[]=['easy','normal'];
-const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':'Normal';
+const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':'Hard';
 const emptyEntry=(model:string):RosterEntry=>({model,weapons:[],equipment:[]});
 export { emptyEntry };
 const head=(title:string,actions:string,extra='')=>'<div class="command-head"><div><h1>'+title+'</h1>'+extra+'</div><nav>'+actions+'</nav></div>';
@@ -27,13 +27,14 @@ function mapPreview(m:ReturnType<typeof missionFor>){
       '<small><i class="'+terrain+'"></i>'+['平地','道路','森林','瓦礫','建物'][i]+'</small>').join('')+'</div>';
 }
 export function missionsView(c:Campaign,id:string,d:Difficulty){
-  const m=missionFor(id);
+  const m=missionFor(id,undefined,d);
   const list=campaignMissionIds(c).map(candidate=>{
-    const v=missionFor(candidate),wins=c.wins[key(candidate,d)]??0,open=available(c,candidate,d);
+    const v=missionFor(candidate,undefined,d),wins=c.wins[key(candidate,d)]??0,open=available(c,candidate,d);
     return '<button type="button" class="mission '+(id===candidate?'on':'')+'" data-a="mission" data-value="'+esc(candidate)+'"'+(!open?' disabled':'')+'>'+
       esc(v.name)+'<small>推奨Lv '+recommended(v,d)+' ／ '+(!open?'未解禁':wins?'クリア済・再戦':'初回')+' ／ '+debrief(d,!wins)+' EXP</small></button>';
   }).join('');
-  const actions=difficulties.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
+  const choices=c.edition==='official'&&available(c,'M01','hard')?[...difficulties,'hard'] as const:difficulties;
+  const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
     '<p>勝利条件　'+esc(m.briefing)+'</p><p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
     '<p>初回 '+debrief(d,true)+' EXP ／ 再挑戦 '+debrief(d,false)+' EXP</p>';
@@ -63,7 +64,7 @@ function gearInfo(e:RosterEntry){
     e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+equipmentFor(id).cost+'</p>').join('');
 }
 export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string){
-  const m=missionFor(id),cap=ceiling(m,d),cost=rosterCost(c.roster),gate=sortieError(c,id,d),costs=rosterCosts(c.roster);
+  const m=missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster),gate=sortieError(c,id,d),costs=rosterCosts(c.roster);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
   const filter='<label class="model-filter">兵種 <select data-change="model-group"><option value="">すべて</option>'+
     groups(c).map(g=>'<option'+(group===g?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>';

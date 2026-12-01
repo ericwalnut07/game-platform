@@ -195,7 +195,7 @@ function renderBattle(b:Battle,setup:boolean){
     (orderPanel?'<div class="unit-list">'+playerUnits(b).map(v=>btn(v.id+' '+name(v),'order-unit',v.id,false,orderIds.has(v.id)?'on':'')).join('')+'</div><div class="actions">'+
     btn('自由行動','set-order','free',!picked.length)+btn('集中攻撃','set-order','focus',!picked.length)+btn('護衛','set-order','guard',!picked.length)+'</div>'+
     (pickOrder?'<p>マップまたは一覧から対象を選択</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>':''):'')+'</section>':'';
-  const m=missionFor(b.mission,b.rules),facility=b.units.find(v=>v.model==='facility');
+  const m=missionFor(b.mission,b.rules,b.difficulty),facility=b.units.find(v=>v.model==='facility');
   const enemyLeft=enemies.length;
   const waiting=m.waves.filter(w=>!b.spawned.includes(w.id)&&(w.required||m.goal==='defend'&&(b.rules??3)>=3)).length;
   const inspect=inspectCell?b.units.filter(v=>v.hp>0).flatMap(v=>cellsOf(v).filter(c=>same(c.at,inspectCell!)).map(c=>
@@ -360,7 +360,7 @@ root.addEventListener('click',async ev=>{
       break;
     case 'mission':if(available(campaign(),value,difficulty))mission=value;break;
     case 'difficulty':
-      if(value==='easy'||value==='normal'){difficulty=value;if(!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
+      if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
       break;
     case 'formation':
       if(available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}

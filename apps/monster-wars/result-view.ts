@@ -57,7 +57,7 @@ function itemCard(id:string,c:Campaign){
 }
 
 export function resultView(b:Battle,c:Campaign){
-  const r=b.report,m=missionFor(b.mission,b.rules),xp=r?r.xpAfter-r.xpBefore:c.receipts[b.id]??0;
+  const r=b.report,m=missionFor(b.mission,b.rules,b.difficulty),xp=r?r.xpAfter-r.xpBefore:c.receipts[b.id]??0;
   // Old completed saves contain the award receipt but omit the historical balances and unlock delta.
   const first=r?r.clear==='first':xp===debrief(b.difficulty,true);
   const clear=b.result==='win'?(first?'初回クリア':'再挑戦クリア'):'';
@@ -73,7 +73,7 @@ export function resultView(b:Battle,c:Campaign){
     ...r.newEnemies.map(id=>modelCard(id,true)),
   ].join(''):'';
   return '<main class="command-screen compact-command-screen result-screen"><div class="command-head result-head">'+
-    '<h1 class="'+(b.result==='win'?'':'error')+'">'+title+'</h1><div><strong>'+esc(m.name)+'</strong> ／ '+(b.difficulty==='easy'?'Easy':'Normal')+
+    '<h1 class="'+(b.result==='win'?'':'error')+'">'+title+'</h1><div><strong>'+esc(m.name)+'</strong> ／ '+(b.difficulty==='easy'?'Easy':b.difficulty==='normal'?'Normal':'Hard')+
     ' ／ '+(b.result==='win'?'クリア':'終了')+' R'+b.round+(clear?' ／ '+clear:'')+'</div><small>'+esc(b.reason??'')+'</small></div>'+
     '<div class="command-grid result-grid">'+panel('獲得経験値',experience,'result-experience')+
     panel('獲得功績',meritCards(r?.merits??[]),'result-merits')+panel('新規解禁',unlocks,'result-unlocks')+'</div>'+

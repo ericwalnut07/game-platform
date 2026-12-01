@@ -16,7 +16,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
   const shadows:string[]=[],figures:string[]=[],hud:string[]=[],outlines:string[]=[];
   const matches=(layer:Layer)=>view==='both'||view===layer;
-  const zone=missionFor(b.mission,b.rules).zone;
+  const zone=missionFor(b.mission,b.rules,b.difficulty).zone;
   const live=b.units.filter(u=>u.hp>0).map(u=>({u,footprint:cellsOf(u)}));
   const groundCells=new Set(live.flatMap(({u,footprint})=>u.model==='facility'?[]:footprint.filter(c=>c.layer==='ground').map(c=>String(c.at))));
   for(const {u,footprint} of live){

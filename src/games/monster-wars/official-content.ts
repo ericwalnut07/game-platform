@@ -1,5 +1,5 @@
 import { equipment, models, unlocks, weapons } from './catalog';
-import { ceiling, debrief, missionFor, officialMissionSources, recommendedLevel } from './missions';
+import { ceiling, debrief, missionFor, officialHardMission, officialMissionSources, recommendedLevel } from './missions';
 import { missionIdsOfficial, officialDifficulties, officialEquipmentIds, officialFixedWeapons, officialNewModels, officialWeaponIds, officialMissionIndex, type OfficialDifficulty } from './official-ids';
 import { cellsOf, inside } from './grid';
 import type { Cell, Layer, Mission, Placement, Rectangle, Spawn, Terrain } from './types';
@@ -29,6 +29,7 @@ export const officialMissions:readonly OfficialMission[] = missionIdsOfficial.ma
   const source=Object.hasOwn(officialMissionSources,id)?officialMissionSources[id as keyof typeof officialMissionSources]:undefined;
   if(!source)return {id,number,chapter,...(id==='M16'?{source:'MVP03'}:{}),difficulties:{}};
   const mission=missionFor(source);
+  const hard=officialHardMission(id)!;
   const variant=(difficulty:'easy'|'normal'):DifficultyOverride=>({
     recommended:recommendedLevel(number,difficulty),cost:ceiling(mission,difficulty),
     reward:{first:debrief(difficulty,true),repeat:debrief(difficulty,false),unlocks:unlocks[i+1]??[]},
@@ -38,7 +39,11 @@ export const officialMissions:readonly OfficialMission[] = missionIdsOfficial.ma
     facilities:mission.goal==='defend'?[[8,11]]:[],minimum:{total:1},
     defeat:mission.goal==='defend'?['allPlayersDefeated','facilityDestroyed']:['roundLimit','allPlayersDefeated'],
     enemies:mission.enemies,reinforcements:mission.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
-    difficulties:{easy:variant('easy'),normal:variant('normal')}};
+    difficulties:{easy:variant('easy'),normal:variant('normal'),hard:{
+      recommended:recommendedLevel(number,'hard'),cost:ceiling(hard,'hard'),
+      reward:{first:debrief('hard',true),repeat:debrief('hard',false),unlocks:[]},
+      enemies:hard.enemies,reinforcements:hard.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
+    }}};
 });
 
 export const modelDirectionKey = (model:string,direction:'SE'|'SW'|'NE'|'NW')=>model+'-'+direction;
@@ -88,7 +93,7 @@ export function validateOfficialContent(missions:readonly OfficialMission[]=offi
         if(!valid(p.at))fail('placement');
         if('trigger' in p){
           if(p.alternatives.some(at=>!valid(at)))fail('reinforcement alternatives');
-          if('round' in p.trigger&&(!nonnegative(p.trigger.round)||p.trigger.round<1||p.trigger.round>(m.limit??0)))fail('reinforcement round');
+          if('round' in p.trigger&&(!nonnegative(p.trigger.round)||p.trigger.round<1||p.trigger.round>(difficulty==='hard'?(officialHardMission(m.id)?.limit??0):(m.limit??0))))fail('reinforcement round');
         }else for(const cell of cellsOf({...p,hp:1})){
           const key=cell.layer+':'+cell.at.join(',');
           if(occupied.has(key))fail('overlap');

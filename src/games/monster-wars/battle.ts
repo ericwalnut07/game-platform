@@ -2,7 +2,7 @@ import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, type Plan } from './attack';
 import { addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, inside, inRect, movePaths, occupied, placement, poseKey, same, vector, type Step } from './grid';
-import { recommended, missionFor } from './missions';
+import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
 
 export type Action =
@@ -26,7 +26,7 @@ function cancelWarning(b:Battle,v:Unit){
   addLog(b,'予告攻撃を中断');
 }
 function checkDefenseLine(b:Battle,u:Unit){
-  const line=missionFor(b.mission,b.rules).defenseLine;
+  const line=missionFor(b.mission,b.rules,b.difficulty).defenseLine;
   if(line?.target!==u.id||u.side!=='enemy'||!cellsOf(u).some(c=>c.layer==='ground'&&c.at[1]>=line.southFromY))return false;
   b.result='loss';
   b.reason='防衛ライン突破';
@@ -82,14 +82,14 @@ export function predictMove(b:Battle,u:Unit,path:Step[]){
 }
 function missionResult(b:Battle,atEnd=false){
   if(b.result)return;
-  const m=missionFor(b.mission,b.rules);
+  const m=missionFor(b.mission,b.rules,b.difficulty);
   const alive=(id:string)=>b.units.some(u=>u.id===id&&u.hp>0);
   const win=(reason:string)=>{b.result='win';b.reason=reason;};
   const loss=(reason:string)=>{b.result='loss';b.reason=reason;};
   if(!playerUnits(b).length){loss('自軍全滅');return;}
   if(m.goal==='defend'&&!(m.facilities?.map(f=>f.id)??m.requiredDefenders??['facility']).every(alive)){loss('防衛施設破壊');return;}
   if(m.goal==='defend'&&(b.rules??3)>=3&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&
-      m.waves.every(w=>b.spawned.includes(w.id))){
+      m.waves.every(w=>w.requiredForEarlyWin===false||b.spawned.includes(w.id))){
     win('敵全滅・防衛成功');return;
   }
   if(m.defeatTargets?.every(id=>b.units.some(u=>u.id===id&&u.side==='enemy'&&u.hp===0))){
@@ -105,7 +105,7 @@ function missionResult(b:Battle,atEnd=false){
   }
 }
 function placeReinforcements(b:Battle){
-  const m=missionFor(b.mission,b.rules),l=recommended(m,b.difficulty,b.rules),scale=b.difficulty==='easy'?80:100;
+  const m=missionFor(b.mission,b.rules,b.difficulty),l=recommended(m,b.difficulty,b.rules),scale=enemyScale(b.difficulty);
   const facilityCells=b.units.filter(u=>u.model==='facility').flatMap(cellsOf);
   const minDistance=m.facilitySpawnDistance??2;
   for(const wave of m.waves){
@@ -115,7 +115,7 @@ function placeReinforcements(b:Battle){
       for(const at of [other.at,...other.alternatives])for(const c of cellsOf({...other,at,hp:1}))reserved.add(c.layer+':'+c.at);
     }
     const candidates=[wave.at,...wave.alternatives];
-    for(let d=1;d<=2;d++)for(let y=wave.at[1]-d;y<=wave.at[1]+d;y++)for(let x=wave.at[0]-d;x<=wave.at[0]+d;x++)
+    if(b.difficulty!=='hard')for(let d=1;d<=2;d++)for(let y=wave.at[1]-d;y<=wave.at[1]+d;y++)for(let x=wave.at[0]-d;x<=wave.at[0]+d;x++)
       if(distance([x,y],wave.at)===d)candidates.push([x,y]);
     const at=candidates.find(at=>placement(b,wave.model,{at,facing:wave.facing},reserved)&&
       (!m.deployment||cellsOf({...wave,at,hp:1}).every(c=>!m.deployment!.zones.some(z=>inRect(c.at,z.area))))&&
@@ -298,7 +298,7 @@ export function enemyAction(b:Battle):Action{
   const weight=(v:Unit)=>v.model==='facility'?(preferredFacility(v)?2:0.35):1;
   const targets=opposed(b,u).filter(v=>v.model!=='facility'||preferredFacility(v)).flatMap(v=>cellsOf(v));
   const gap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>targets.map(t=>distance(c.at,t.at))));
-  const advancesToLine=missionFor(b.mission,b.rules).defenseLine?.target===u.id;
+  const advancesToLine=missionFor(b.mission,b.rules,b.difficulty).defenseLine?.target===u.id;
   const southernEdge=(pose:Pose)=>Math.max(...cellsOf({...u,...pose})
     .filter(cell=>cell.layer==='ground').map(cell=>cell.at[1]));
   if(advancesToLine){

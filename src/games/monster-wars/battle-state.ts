@@ -3,7 +3,7 @@ import { weaponFor, modelFor } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { available } from './campaign';
-import { recommended, missionFor, missionTerrain } from './missions';
+import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
 import type { Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
@@ -70,7 +70,7 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
 }
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty){
   if((c.edition==='official'||/^M[0-9]{2}$/.test(mission))&&!available(c,mission,difficulty))throw Error('この作戦には出撃できません');
-  const m=missionFor(mission),l=recommended(m,difficulty),scale=difficulty==='easy'?80:100;
+  const m=missionFor(mission,undefined,difficulty),l=recommended(m,difficulty),scale=enemyScale(difficulty);
   const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,size:m.size,terrain:missionTerrain(m),
     units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
@@ -111,7 +111,7 @@ export const cellsInZone=(p:Pose&{model:string},zone:Rectangle)=>footprint(model
 export function deploy(b:Battle,id:string,pose:Pose):Battle|null {
   const u=b.units.find(u=>u.id===id&&u.side==='player'&&u.model!=='facility');
   if(b.revision||!u||!dirs.includes(pose.facing))return null;
-  const mission=missionFor(b.mission,b.rules);
+  const mission=missionFor(b.mission,b.rules,b.difficulty);
   const zones=mission.deployment?.zones??[{area:mission.zone}];
   if(!zones.some(({area,layer})=>(!layer||modelFor(u.model).layer===layer)&&cellsInZone({...pose,model:u.model},area))||
     !placement(b,u.model,pose,occupied(b,id)))return null;
