@@ -26,7 +26,7 @@ export type Model = {
   name: string; group: string; hp: number; atk: number; def: number; move: number; cost: number;
   size: Size; layer: Layer; facing?: boolean; weapons: string[]; slots?: [number, number];
   merits?: Merit[]; affinity?: Partial<Record<Attribute,number>>; defense?: number;
-  frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
+  regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
 };
 export type Equipment = { name: string; cost: number; description: string };
 export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; equipmentTargets?: Partial<Record<'P24'|'P28',string>> };

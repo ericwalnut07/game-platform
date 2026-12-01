@@ -133,6 +133,15 @@ function startSide(b:Battle,side:Side){
   for(const u of b.units){
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=ready;u.main=ready;
+    if(ready&&side==='enemy'){
+      const rate=modelFor(u.model).regeneration??0;
+      const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)/100));
+      if(amount>0){
+        u.hp+=amount;
+        emit(b,{kind:'heal',target:u.id,amount,at:u.at,layer:modelFor(u.model).layer});
+        addLog(b,name(u)+' 再生 ＋'+amount);
+      }
+    }
     if(ready){u.moved=0;u.usedMovement=false;u.discount=u.equipment.includes('P20');u.guarding=false;delete u.overwatch;}
   }
 }

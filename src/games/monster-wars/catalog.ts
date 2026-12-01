@@ -16,6 +16,7 @@ export const weapons: Record<string, Weapon> = {
   demolisherRocket: gun('重爆撃ロケット','blast',150,1,3,6,ground,{...front,shape:'square',indirect:true,stationary:true,cooldown:3}),
   demolisherAutocannon: gun('多連装機関砲','gun',45,5,1,4,both,front),
   demolisherCharge: gun('重装甲突撃','impact',180,1,1,1,ground,{...front,push:1,cooldown:2}),
+  regenStrike: gun('再生怪獣打撃','impact',140,1,1,2,ground),
   rifle: gun('アサルトライフル','gun',50,3,1,4,ground,{overwatch:true}),
   cannon: gun('車載機関砲','gun',45,3,1,4,ground,{overwatch:true}),
   tank: gun('戦車砲','shell',150,1,1,5,ground,{...front,overwatch:true}),
@@ -81,6 +82,7 @@ export const models: Record<string, Model> = {
   K04: model('フライガ','怪獣',[150,40,4,7,0],['airClaw','dive'],{layer:'air',affinity:{gun:125}}),
   K06: model('ガルドン','怪獣',[650,85,35,3,0],['gClaw','charge'],{size:'long',facing:true,affinity:{gun:75,shell:125}}),
   K11: model('レイガロン','怪獣',[1200,110,20,3,0],['ray','lineRay'],{size:2,facing:true,affinity:{beam:75}}),
+  K12: model('リジェノス','怪獣',[1800,70,15,3,0],['regenStrike'],{size:2,facing:true,regeneration:5,affinity:{electric:50}}),
   K21: model('バルガンド','怪獣',[5000,125,65,2,0],['stomp','sweepL','sweepR','headRay','warningRay'],{
     size:3,facing:true,crush:true,airCells:[[1,0],[0,1],[2,1],[1,1]],affinity:{gun:75,blast:125},
     parts:[

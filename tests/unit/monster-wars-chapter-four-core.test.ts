@@ -80,3 +80,17 @@ it('creates independent defense facilities and loses when either falls', () => {
     delete missions.testM31;
   }
 });
+
+it.each([[false,90],[true,45]] as const)('regenerates K12 at the enemy turn boundary with burn=%s', (burning, amount) => {
+  const battle = createBattle(freshCampaign(),'MVP01','normal');
+  const regenerating = unit({id:'regenerating',model:'K12',at:[2,2],facing:0},'enemy',1,100);
+  const destroyed = unit({id:'destroyed',model:'K12',at:[5,2],facing:0},'enemy',1,100);
+  regenerating.hp -= 100;
+  destroyed.hp = 0;
+  if (burning) regenerating.burn = {source:'P01',remaining:2};
+  battle.units.push(regenerating,destroyed);
+  const next = act(battle,command(battle,{type:'end'}))!;
+  expect(next.units.find(unit=>unit.id===regenerating.id)?.hp).toBe(regenerating.hp+amount);
+  expect(next.units.find(unit=>unit.id===destroyed.id)?.hp).toBe(0);
+  expect(act(next,command(battle,{type:'end'}))).toBeNull();
+});

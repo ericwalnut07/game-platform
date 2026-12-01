@@ -14,6 +14,7 @@ export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object
   demolisherRocket:{pattern:'P05',duration:740,arc:2.1,strength:1.2},
   demolisherAutocannon:{pattern:'P01',muzzle:'VFX01-M',duration:395,strength:1.4},
   demolisherCharge:{pattern:'P09',duration:520},
+  regenStrike:{pattern:'P08',duration:485,strength:1.4},
   rifle:{pattern:'P01',muzzle:'VFX01',duration:320},
   aa:{pattern:'P01',muzzle:'VFX01-M',duration:420},
   helicopter:{pattern:'P01',muzzle:'VFX01-M',duration:370},

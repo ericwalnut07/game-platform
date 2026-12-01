@@ -4,10 +4,10 @@ import { models } from './catalog';
 import { missionIds, missionFor } from './missions';
 
 export const enemyModels=Object.keys(models).filter(id=>id!=='facility'&&!models[id]?.slots);
-const prototypeEnemies=new Set(missionIds.flatMap(id=>{
-  const mission=missionFor(id);
+const prototypeEnemies=new Set(missionIds.flatMap(id=>([1,2,3] as const).flatMap(rules=>{
+  const mission=missionFor(id,rules);
   return [...mission.enemies,...mission.waves].map(unit=>unit.model);
-}));
+})));
 export const campaignEnemyModels=(campaign:Campaign)=>
   campaign.edition==='official'?enemyModels:enemyModels.filter(id=>prototypeEnemies.has(id));
 export const unlockedModels=(campaign:Campaign)=>campaign.open.filter(id=>!!models[id]?.slots);

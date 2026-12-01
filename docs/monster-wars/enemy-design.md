@@ -32,5 +32,5 @@ B04 HP70%/35%で移行。第1/2 ATK100/115%、DEF55/45、MOV3/3、再生4/5%、�
 
 ## 2026-11-29 採用済み改訂
 [第四章敵設計](chapter-four-enemies.md) を全50枠の最新分類・第四章15モデルの詳細仕様として参照。旧分類通常38/ボス12は通常40/ボス10へ置換。既存の正式ID・既存登場個体は維持。[電撃相性改訂](electric-affinity-revision.md) の11変更は旧章資料より優先。第四章15モデルは詳細設計採用済み。第五章6モデルは詳細未設計。実装・実戦検証未実施。
- 
+
 第四章の全モデル一覧・仮ID対応は chapter-four-enemies.md、装備互換性は chapter-four-compatibility.md、ミッションは chapter-four-missions.md を参照。
