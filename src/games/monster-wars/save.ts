@@ -83,6 +83,9 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+      (u.creditedSupport===undefined||u.creditedSupport!==null&&typeof u.creditedSupport==='object'&&
+        !Array.isArray(u.creditedSupport)&&Object.entries(u.creditedSupport).every(([kind,value])=>
+          (kind==='analysis'||kind==='barrier')&&value===true))&&
       (!u.barriers||numbers(u.barriers,1,50)&&Object.keys(u.barriers).every(id=>b.units.some(source=>source.id===id&&source.side===u.side)))&&
       (!u.analysis||typeof u.analysis==='object'&&!Array.isArray(u.analysis)&&Object.entries(u.analysis).every(([id,effect])=>
         !!effect&&integer(effect.bonus,1,40)&&(effect.part===undefined||typeof effect.part==='string'&&Object.hasOwn(u.partMax,effect.part))&&

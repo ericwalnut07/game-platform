@@ -270,6 +270,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   if(plan.tactic){
     const effect=plan.tactic;
     const target=b.units.find(v=>v.id===effect.id)!;
+    if(u.creditedSupport)delete u.creditedSupport[effect.kind];
     if(effect.kind==='barrier')(target.barriers??={})[u.id]=effect.bonus;
     else (target.analysis??={})[u.id]={bonus:effect.bonus,...(effect.part===undefined?{}:{part:effect.part})};
     addLog(b,name(u)+' → '+name(target)+' '+w.name);
@@ -285,11 +286,19 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     for(const credit of h.credit??[]){
       if(credit.analysis){
         const source=b.units.find(v=>v.id===credit.analysis!.source)!;
+        if(credit.analysis.damage&&!source.creditedSupport?.analysis){
+          (source.creditedSupport??={}).analysis=true;
+          record(b,source,'analysisCount',1);
+        }
         record(b,source,'analysisBonus',credit.analysis.bonus);
         record(b,source,'analysedDamage',credit.analysis.damage);
       }
       if(credit.barrier){
         const source=b.units.find(v=>v.id===credit.barrier!.source)!;
+        if(credit.barrier.reduction&&!source.creditedSupport?.barrier){
+          (source.creditedSupport??={}).barrier=true;
+          record(b,source,'effectiveBarrier',1);
+        }
         record(b,source,'barrierReduction',credit.barrier.reduction);
       }
     }

@@ -1,3 +1,4 @@
+import { decode, encode } from '../../src/games/monster-wars/save';
 import { expect, it } from 'vitest';
 import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, command, paths, movement, legalTargets } from '../../src/games/monster-wars/battle';
@@ -464,9 +465,9 @@ it('uses a live barrier and expires it when its source side starts',()=>{
   b.terrain.fill('plain');
   const source=unit({id:'source',model:'apc',at:[5,5],facing:0},'player',1,100);
   const target=unit({id:'target',model:'tank',at:[5,4],facing:0},'player',1,100);
-  const enemy=unit({id:'enemy',model:'K06',at:[5,3],facing:0},'enemy',1,100);
+  const enemy=unit({id:'enemy',model:'K06',at:[5,3],facing:2},'enemy',1,100);
   source.weapons.push('W49');
-  source.ammo.W49=4;
+  source.ammo.W49=source.capacity.W49=4;
   source.equipment=['P39'];
   b.units=[source,target,enemy];
   const aim={at:target.at,layer:'ground'} as const;
@@ -482,6 +483,12 @@ it('uses a live barrier and expires it when its source side starts',()=>{
     expect(source.ammo.W49).toBe(3);
     resolveAttack(b,enemy,'gClaw',planAttack(b,enemy,'gClaw',aim)!);
     expect(b.stats.apc?.barrierReduction).toBe(baseline-damage());
+    expect(b.stats.apc?.effectiveBarrier).toBe(1);
+    const restored=decode(JSON.parse(JSON.stringify(encode({campaign:{...freshCampaign(),nextBattle:2},battle:b},'barrier')))).payload.battle!;
+    const attacker=restored.units.find(u=>u.id==='enemy')!;
+    resolveAttack(restored,attacker,'gClaw',planAttack(restored,attacker,'gClaw',aim)!);
+    expect(restored.stats.apc?.effectiveBarrier).toBe(1);
+    expect(restored.stats.apc?.barrierReduction).toBeGreaterThan(b.stats.apc!.barrierReduction!);
     target.hp=1;
     const overkill=planAttack(b,enemy,'gClaw',aim)!;
     expect(overkill.hits[0]?.credit?.[0]?.barrier?.reduction).toBe(0);
@@ -524,6 +531,9 @@ it('limits part analysis amplification to the designated live part',()=>{
     resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
     expect(scored.stats.sniper?.analysisBonus).toBe(analysed.parts.wingL!-baseline.parts.wingL!);
     expect(scored.stats.sniper?.analysedDamage).toBe(analysed.parts.wingL);
+    expect(scored.stats.sniper?.analysisCount).toBe(1);
+    resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
+    expect(scored.stats.sniper?.analysisCount).toBe(1);
     target.parts.wingL=0;
     expect(legalTargets(b,source,'W48').some(a=>a.target.part==='wingL')).toBe(false);
   }finally{

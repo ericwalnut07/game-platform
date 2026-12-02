@@ -138,6 +138,7 @@ function startSide(b:Battle,side:Side){
     if(target.analysis)delete target.analysis[id];
   }
   for(const u of b.units){
+    if(u.side===side)delete u.creditedSupport;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=ready;u.main=ready;
     const attacks=ready&&b.difficulty==='hard'?modelFor(u.model).hardActions:undefined;
