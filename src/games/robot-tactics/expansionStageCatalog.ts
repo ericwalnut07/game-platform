@@ -71,8 +71,11 @@ export function getRobotExpansionStagePlan(key: RobotExpansionEnemyKey) {
   const initialEnemies = [
     ...base.initialEnemies.map(u => u.kind === "boss" ? u : { ...u, weaponLevel }),
     ...additions.map(([kind, chassisOrArchetype], index): RobotStageUnit => {
-      const cell = free[index];
-      if (!cell) throw new Error("No free expansion enemy deployment cell");
+      // M01 defense: the default E1 mobile spawn permits a facility hit before
+      // the player can respond. M1 denies the round-one shot, but the same
+      // elite enemy reaches the facility on the following rounds.
+      const cell = key.missionNumber === 1 && index === 0 ? "M1" : free[index];
+      if (!cell || (key.missionNumber === 1 && !free.includes(cell))) throw new Error("No free expansion enemy deployment cell");
       return { id: `expansion-${kind}-${chassisOrArchetype}`, kind, chassisOrArchetype, model: "B", cells: [cell],
         enemyCoreLevel: null, weaponLevel };
     }),
