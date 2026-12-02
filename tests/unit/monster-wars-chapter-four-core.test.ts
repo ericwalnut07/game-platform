@@ -540,3 +540,29 @@ it('limits part analysis amplification to the designated live part',()=>{
     weapons.W48!.corePending=pending;
   }
 });
+
+it('cancels only the stopped source’s support and restores actions after the missed turn',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'apc',at:[5,4],facing:0},'player',1,100);
+  const ally=unit({id:'ally',model:'infantry',at:[4,4],facing:0},'player',1,100);
+  const enemy=unit({id:'enemy',model:'R06',at:[5,2],facing:2},'enemy',1,100);
+  b.units=[source,ally,enemy];
+  b=act(b,command(b,{type:'end'}))!;
+  b.units[1]!.barriers={source:20,ally:15};
+  b.units[2]!.analysis={source:{bonus:20},ally:{bonus:15}};
+  const pending=weapons.pulsarEmp!.corePending!;
+  try{
+    delete weapons.pulsarEmp!.corePending;
+    b=act(b,command(b,{type:'attack',id:'enemy',weapon:'pulsarEmp',target:{at:source.at,layer:'ground'}}))!;
+    expect(b.units[1]!.barriers).toEqual({ally:15});
+    expect(b.units[2]!.analysis).toEqual({ally:{bonus:15}});
+    b=act(b,command(b,{type:'end'}))!;
+    expect(b.units[0]).toMatchObject({move:false,main:false,electronicStop:{through:2,immuneThrough:3}});
+    b=act(b,command(b,{type:'end'}))!;
+    b=act(b,command(b,{type:'end'}))!;
+    expect(b.units[0]).toMatchObject({move:true,main:true});
+  }finally{
+    weapons.pulsarEmp!.corePending=pending;
+  }
+});

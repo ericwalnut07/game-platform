@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { applyElectronicStop, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -19,7 +19,7 @@ const frontal=(a:Unit,at:Cell,origin:Cell)=>{
 };
 const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?.cells.map(c=>rotate(u.at,c,u.facing,Number(modelFor(u.model).size)))??[];
 export function canArm(b:Battle,u:Unit,id:string,reserved=false){
-  if(!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
+  if(electronicallyStopped(b,u)||!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
   return !w.corePending&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
@@ -332,6 +332,8 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
         if((v.chill?.through??0)<through)v.chill={source:u.id,through};
       }
+      if((id==='W34'||id==='pulsarEmp')&&v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)&&
+        !v.equipment.includes('P12')&&applyElectronicStop(b,v))addLog(b,name(v)+' 電子停止');
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
   }

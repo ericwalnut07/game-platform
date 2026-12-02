@@ -1,6 +1,6 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { clearIssuedSupport, electronicallyStopped, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -132,16 +132,12 @@ function placeReinforcements(b:Battle){
 }
 function startSide(b:Battle,side:Side){
   b.side=side;
-  const expires=b.units.filter(u=>u.side===side).map(u=>u.id);
-  for(const target of b.units)for(const id of expires){
-    if(target.barriers)delete target.barriers[id];
-    if(target.analysis)delete target.analysis[id];
-  }
   for(const u of b.units){
-    if(u.side===side)delete u.creditedSupport;
+    if(u.side===side)clearIssuedSupport(b,u);
+    if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
-    u.move=ready;u.main=ready;
-    const attacks=ready&&b.difficulty==='hard'?modelFor(u.model).hardActions:undefined;
+    u.move=u.main=ready&&!electronicallyStopped(b,u);
+    const attacks=u.main&&b.difficulty==='hard'?modelFor(u.model).hardActions:undefined;
     if(attacks!==undefined)u.attacksLeft=attacks;
     else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');

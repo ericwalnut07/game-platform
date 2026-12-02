@@ -11,6 +11,7 @@ export type Unit = Pose & {
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
+  electronicStop?:{through:number; immuneThrough:number};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
@@ -38,6 +39,25 @@ export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
 export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),message];};
 export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
+export function clearIssuedSupport(b:Battle,source:Unit){
+  delete source.creditedSupport;
+  for(const target of b.units){
+    if(target.barriers)delete target.barriers[source.id];
+    if(target.analysis)delete target.analysis[source.id];
+  }
+}
+export const electronicallyStopped=(b:Battle,u:Unit)=>(u.electronicStop?.through??0)>=b.round;
+export function applyElectronicStop(b:Battle,target:Unit){
+  const through=b.round+Number(target.side==='player'&&b.side==='enemy');
+  if(target.hp<=0||(target.electronicStop?.immuneThrough??0)>=through)return false;
+  target.electronicStop={through,immuneThrough:through+1};
+  target.move=false;
+  target.main=false;
+  delete target.attacksLeft;
+  delete target.overwatch;
+  clearIssuedSupport(b,target);
+  return true;
+}
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
