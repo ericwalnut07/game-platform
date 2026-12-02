@@ -385,3 +385,22 @@ it('restricts P26 to a designated finite selection weapon and enforces ammunitio
   expect(tank.ammo.W11).toBe(weapons.W11!.uses);
   expect(tank.equipmentTargets?.P26).toBe('W09');
 });
+
+it('extends the designated support range and requires a valid P37 target',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'repair',model:'repair',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'tank',model:'tank',at:[5,2],facing:0},'player',1,100);
+  target.hp=1;
+  b.units=[source,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  expect(planAttack(b,source,'repair',aim)).toBeNull();
+  const entry={model:'repair',weapons:[],equipment:['P37']};
+  expect(designationTargets('P37','repair',['W01'])).toEqual(['repair']);
+  expect(rosterEntryReady(entry)).toBe(false);
+  expect(rosterEntryReady({...entry,equipmentTargets:{P37:'repair'}})).toBe(true);
+  source.equipment=['P37'];
+  source.equipmentTargets={P37:'repair'};
+  expect(planAttack(b,source,'repair',aim)?.weapon.range).toEqual([1,3]);
+  expect(legalTargets(b,source,'repair').some(({plan})=>plan.support?.id==='tank')).toBe(true);
+});

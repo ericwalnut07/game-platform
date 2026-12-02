@@ -152,7 +152,8 @@ export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:strin
 export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ reaction?:boolean; prepare?:boolean; fixed?:Cell[] }={}):Plan|null {
   if(!canArm(b,u,id)||!inside(target.at,b.size))return null;
   const base=weaponFor(u.model,id);
-  const w:Weapon=!base.kind&&u.equipment.includes('P28')&&u.equipmentTargets?.P28===id?
+  const rangeEquipment=base.kind?'P37':'P28';
+  const w:Weapon=u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id?
     {...base,range:[base.range[0],base.range[1]+1]}:base;
   if(!w.layers.includes(target.layer)||w.sameLayer&&target.layer!==(u.flightLayer??modelFor(u.model).layer))return null;
   if(w.telegraph&&!options.fixed&&(!options.prepare||b.round<3||b.warning))return null;
