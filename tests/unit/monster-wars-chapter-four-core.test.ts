@@ -480,6 +480,12 @@ it('uses a live barrier and expires it when its source side starts',()=>{
     resolveAttack(b,source,'W49',plan);
     expect(damage()).toBeLessThan(baseline);
     expect(source.ammo.W49).toBe(3);
+    resolveAttack(b,enemy,'gClaw',planAttack(b,enemy,'gClaw',aim)!);
+    expect(b.stats.apc?.barrierReduction).toBe(baseline-damage());
+    target.hp=1;
+    const overkill=planAttack(b,enemy,'gClaw',aim)!;
+    expect(overkill.hits[0]?.credit?.[0]?.barrier?.reduction).toBe(0);
+    target.hp=target.maxHp;
     source.hp=0;
     expect(damage()).toBe(baseline);
     source.hp=1;
@@ -514,6 +520,10 @@ it('limits part analysis amplification to the designated live part',()=>{
     expect(analysed.damage).toBe(baseline.damage);
     expect(analysed.parts.wingL).toBeGreaterThan(baseline.parts.wingL!);
     expect(planAttack(b,source,'W48',{...aim,part:'wingR'})).toBeNull();
+    const scored=structuredClone(b);
+    resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
+    expect(scored.stats.sniper?.analysisBonus).toBe(analysed.parts.wingL!-baseline.parts.wingL!);
+    expect(scored.stats.sniper?.analysedDamage).toBe(analysed.parts.wingL);
     target.parts.wingL=0;
     expect(legalTargets(b,source,'W48').some(a=>a.target.part==='wingL')).toBe(false);
   }finally{

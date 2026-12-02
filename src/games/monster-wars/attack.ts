@@ -3,7 +3,8 @@ import { addLog, name, opposed, record, emit, recordDefeat, type Battle, type Ta
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
-export type Hit = { id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
+type SupportCredit = { analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number} };
+export type Hit = { credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
 export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
@@ -109,9 +110,6 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
-  const activeSource=(id:string,side:Unit['side'])=>b.units.some(source=>source.id===id&&source.hp>0&&source.side===side);
-  bonus+=Math.max(0,...Object.entries(v.analysis??{}).filter(([id,effect])=>effect.part===part&&activeSource(id,u.side)).map(([,effect])=>effect.bonus));
-  const barrier=Math.max(0,...Object.entries(v.barriers??{}).filter(([id])=>activeSource(id,v.side)).map(([,value])=>value));
   if(b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&ally.equipment.includes('P38')&&
     cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2))))bonus+=5;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
@@ -140,12 +138,16 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
-  return (100-barrier)/100*armorMultiplier*base*(100+bonus)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
+  return (analysis:number,barrier:number)=>(100-barrier)/100*armorMultiplier*base*(100+bonus+analysis)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
 }
-function aggregate(values:Map<string,number>,hits:number){
-  const sorted=[...values.values()].sort((a,b)=>b-a);
+function aggregate(values:number[],hits:number){
+  const sorted=values.sort((a,b)=>b-a);
   const [first,...rest]=sorted;
   return first===undefined?0:Math.max(1,Math.floor(first+0.3*rest.reduce((a,b)=>a+b,0)+1e-9))*hits;
+}
+function strongestSupport(b:Battle,side:Unit['side'],effects:[string,number][]):[string,number]|undefined {
+  return effects.filter(([id])=>b.units.some(u=>u.id===id&&u.hp>0&&u.side===side))
+    .sort(([id,a],[other,z])=>z-a||(id<other?-1:id>other?1:0))[0];
 }
 export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:string):number {
   const weapon=weaponFor(target.model,id);
@@ -211,22 +213,42 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
     if(v.model==='facility'&&!w.facility)continue;
-    const body=new Map<string,number>(),partValues=new Map<string,Map<string,number>>();
+    const groups=new Map<string|undefined,Map<string,ReturnType<typeof hitAmount>>>();
+    const body=new Map<string,ReturnType<typeof hitAmount>>();
+    groups.set(undefined,body);
     let at=target.at,layer=target.layer,front=false,highest=-1;
+    const barrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
+    const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
     for(const m of cellsOf(v)){
       if((!w.both&&m.layer!==target.layer)||!includes(area,m.at))continue;
-      const amount=hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction);
+      const damage=hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction);
+      const amount=damage(bodyAnalysis?.[1]??0,barrier?.[1]??0);
       if(amount>highest){highest=amount;at=m.at;layer=m.layer;front=frontal(v,m.at,origin.at);}
       const key=m.at.join(',');
-      body.set(key,Math.max(body.get(key)??0,amount));
+      if(amount>(body.get(key)?.(bodyAnalysis?.[1]??0,barrier?.[1]??0)??-1))body.set(key,damage);
       for(const part of modelFor(v.model).parts??[]){
         if(partLayer(v,part)!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
-        const values=partValues.get(part.id)??new Map<string,number>();
-        values.set(key,Math.max(values.get(key)??0,hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction,part.id)));
-        partValues.set(part.id,values);
+        const values=groups.get(part.id)??new Map<string,ReturnType<typeof hitAmount>>();
+        values.set(key,hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction,part.id));
+        groups.set(part.id,values);
       }
     }
-    if(body.size)hits.push({at,id:v.id,damage:aggregate(body,w.hits??1),parts:Object.fromEntries([...partValues].map(([id,values])=>[id,aggregate(values,w.hits??1)])),layer,front,affinity:effectiveAffinity(b,v,w.attribute!)});
+    if(!body.size)continue;
+    const hit:Hit={at,id:v.id,damage:0,parts:{},layer,front,affinity:effectiveAffinity(b,v,w.attribute!)};
+    for(const [part,values] of groups){
+      const analysis=part===undefined?bodyAnalysis:strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===part).map(([id,e])=>[id,e.bonus]));
+      const total=(a:number,d:number)=>aggregate(Array.from(values.values(),value=>value(a,d)),w.hits??1);
+      const amount=total(analysis?.[1]??0,barrier?.[1]??0);
+      if(part===undefined)hit.damage=amount;else hit.parts[part]=amount;
+      if(!analysis&&!barrier)continue;
+      const hp=part===undefined?v.hp:v.parts[part]??0;
+      const actual=Math.min(hp,amount);
+      const credit:SupportCredit={};
+      if(analysis)credit.analysis={source:analysis[0],bonus:actual-Math.min(hp,total(0,barrier?.[1]??0)),damage:actual};
+      if(barrier)credit.barrier={source:barrier[0],reduction:Math.min(hp,total(analysis?.[1]??0,0))-actual};
+      (hit.credit??=[]).push(credit);
+    }
+    hits.push(hit);
   }
   return hits.length||options.fixed?{...visual,weapon:w,origin:origin.at,area,hits}:null;
 }
@@ -260,6 +282,17 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     addLog(b,name(u)+' → '+name(v)+' '+w.name+' '+hitEvent.amount);
   }
   for(const h of plan.hits){
+    for(const credit of h.credit??[]){
+      if(credit.analysis){
+        const source=b.units.find(v=>v.id===credit.analysis!.source)!;
+        record(b,source,'analysisBonus',credit.analysis.bonus);
+        record(b,source,'analysedDamage',credit.analysis.damage);
+      }
+      if(credit.barrier){
+        const source=b.units.find(v=>v.id===credit.barrier!.source)!;
+        record(b,source,'barrierReduction',credit.barrier.reduction);
+      }
+    }
     const v=b.units.find(v=>v.id===h.id)!,actual=Math.min(v.hp,h.damage);
     v.hp-=actual;
     emit(b,{kind:'damage',target:v.id,amount:actual,at:h.at,layer:h.layer});
