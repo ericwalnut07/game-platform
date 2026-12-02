@@ -2,6 +2,8 @@ import { chooseRobotReinforcementCells } from "./reinforcementPlacement";
 import { applyRobotObjectiveObjectBatch, createRobotObjectiveObjects, type RobotObjectiveObjectsState } from "./objectiveObjects";
 import { robotCellToPosition, type RobotPosition } from "./movement";
 import { getRobotStagePlan } from "./stageCatalog";
+import { applyRobotExpansionObjectiveBalance } from "./expansionObjectiveBalance";
+import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 import type { RobotDifficulty } from "./types";
 
 /** Adopted M01 objective only. Encounter levels, initiative and AI are separate. */
@@ -11,8 +13,8 @@ export interface RobotM01State {
   readonly resultReason: "facility-destroyed" | "same-round-controlled-wipe" | "facility-survived" | null;
   readonly spawnedWaveIds: readonly string[];
 }
-export function createRobotM01State(difficulty: RobotDifficulty): RobotM01State {
-  return { objects: createRobotObjectiveObjects(getRobotStagePlan({ missionNumber: 1, difficulty })), result: "ongoing", resultReason: null, spawnedWaveIds: [] };
+export function createRobotM01State(difficulty: RobotDifficulty, expansion?: RobotExpansionEnemyKey["difficulty"]): RobotM01State {
+  return { objects: applyRobotExpansionObjectiveBalance(createRobotObjectiveObjects(getRobotStagePlan({ missionNumber: 1, difficulty })), 1, expansion), result: "ongoing", resultReason: null, spawnedWaveIds: [] };
 }
 export function applyRobotM01Damage(state: RobotM01State, attacks: readonly { attackId: string; hitCells: readonly RobotPosition[]; damage: number }[], sameRoundWipe: boolean): RobotM01State {
   const facility = state.objects.objects[0]!;
