@@ -34,7 +34,7 @@ function create(difficulty: Diff, role: "recommended" | "unleveled" = "recommend
 }
 const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 
-function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"):RobotBattleCoreState {
+function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"hold-shoot"):RobotBattleCoreState {
  const actor=getRobotBattleActor(s),u=getRobotBattleUnit(s,actor.unitIds[0]!);
  const input={ actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s) };
  if(mode==="passive")return commitRobotBattleDefend(s,input);
@@ -49,6 +49,7 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"):
  };
  let chosen=pick(s);
  if(chosen)return commitRobotBattleNormalAttack(s,{...input,...chosen});
+ if(mode==="hold-shoot")return commitRobotBattleDefend(s,input);
  const moves=getRobotBattleLegalMoves(s,u.id);
  const ranked=moves.map(m=>({pos:m.destination,d:Math.min(...enemies.map(e=>dist(m.destination,e.position!)))}))
  .sort((a,b)=>a.d-b.d);
@@ -61,7 +62,7 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"):
  }
  return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
 }
-function scenario(difficulty:Diff,mode:"passive"|"intercept",role:"recommended"|"unleveled"="recommended"){
+function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"="recommended"){
  const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
  let scene=scheduleRobotFormalBattle(state);
  let firstEnemy:null|{damage:number,remaining:number,round:number}=null;
@@ -90,7 +91,7 @@ function scenario(difficulty:Diff,mode:"passive"|"intercept",role:"recommended"|
 
 it("logs five-difficulty M01 trial outcomes under passive and elementary intercept tactics",()=>{
  for(const difficulty of ["easy","normal","hard","hardest","inferno"] as const){
-  for(const mode of ["passive","intercept"] as const){
+  for(const mode of ["passive","hold-shoot","intercept"] as const){
    const result=scenario(difficulty,mode);
    console.log("M01_TRIAL "+JSON.stringify(result));
    expect(result.firstEnemy).not.toBeNull();
