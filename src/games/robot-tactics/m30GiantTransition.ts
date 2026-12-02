@@ -15,18 +15,19 @@ export function enterRobotM30GiantPhase(s: RobotBattleCoreState): RobotBattleCor
       id: u.id, name: u.name, kind: u.kind, number: u.number, squadId: u.squadId, chassis: u.chassis,
       maxHp: u.maxHp, maxEn: u.energy.maxEn, position: robotCellToPosition(cell), stats: u.stats,
       movement: u.movement, parts: u.parts, ...(u.coreLevel === undefined ? {} : { coreLevel: u.coreLevel }),
+      ...(u.friendlyRole === undefined ? {} : { friendlyRole: u.friendlyRole }),
       ...(u.addons === undefined ? {} : { addons: u.addons }),
     });
     return { ...restored, energy: { ...restored.energy, en: restored.energy.maxEn } };
   });
   const profile = getRobotM30GiantProfile(s.expansionDifficulty);
   const giant = makeRobotBattleUnit({
-    id: ROBOT_M30_GIANT_ID, name: "巨大ボス", kind: "heavy", number: null, squadId: null, chassis: null,
+    coreLevel: stage.referenceEnemyCoreLevel!, id: ROBOT_M30_GIANT_ID, name: "巨大ボス", kind: "heavy", number: null, squadId: null, chassis: null,
     maxHp: profile.hp, maxEn: 0, position: ROBOT_M30_GIANT_LANDING, movement: { mov: profile.mov, types: ["omni"], facing: "south" },
     stats: { melee: 0, ranged: 0, spd: profile.spd, def: profile.def, mov: profile.mov }, parts: [],
   });
   const next: RobotBattleCoreState = {
-    version: s.version, id: s.id, key: s.key, expansionDifficulty: s.expansionDifficulty,
+    ...(s.friendlyPresetVersion ? { friendlyPresetVersion: s.friendlyPresetVersion } : {}), version: s.version, id: s.id, key: s.key, expansionDifficulty: s.expansionDifficulty,
     board: { ...s.board, walls: getRobotM30GiantWalls(s.board.walls) }, respawnPriority: s.respawnPriority,
     units: [...allies, giant], actors: [
       ...[...allies, giant].map(u => ({ id: u.id, unitIds: [u.id] })),

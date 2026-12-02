@@ -66,7 +66,7 @@ function validate(snapshot: RobotJson, departure: RobotOfflineDeparture, expansi
   const s = decodeRobotBattleCore(snapshot);
   if (s.fuses && JSON.stringify(s.fuses.policy) !== JSON.stringify(getRobotFusePolicy())) throw new Error("Formal fuse policy is not adopted/mismatched");
   if (s.id !== departure.battleId || s.key.missionNumber !== departure.key.missionNumber || s.key.difficulty !== departure.key.difficulty || s.expansionDifficulty !== expansion || !s.initiative) throw new Error("Formal departure/initiative mismatch");
-  const canonical = createRobotFormalBattleState(departure, s.hardEnemyWeaponUpgrade === true, expansion, m30Elimination);
+  const canonical = createRobotFormalBattleState(departure, s.hardEnemyWeaponUpgrade === true, expansion, m30Elimination, s.friendlyPresetVersion === 2);
   const stage = m30Elimination ? getRobotM30EliminationPlan(s.key) : getRobotStagePlan(s.key);
   if (s.sortieSubobjectiveEligible !== undefined && s.sortieSubobjectiveEligible !== canonical.sortieSubobjectiveEligible) throw new Error("Sortie objective differs from departure");
   const giantPhase = allowM30Giant && s.objective.kind === "m30-giant";
@@ -108,6 +108,7 @@ function validate(snapshot: RobotJson, departure: RobotOfflineDeparture, expansi
   if (s.units.length !== expected.length + (giantPhase ? 1 : 0) || s.units.some(u => u.statuses.length)) throw new Error("Formal roster/status mismatch");
   for (const e of expected) {
     const u = getRobotBattleUnit(s, e.id);
+    if (u.friendlyRole !== e.friendlyRole) throw new Error("Formal friendly role differs from departure");
     if ((expansion || u.coreLevel !== undefined) && u.coreLevel !== e.coreLevel) throw new Error("Formal core level differs from departure");
     const observedMovement = JSON.stringify(u.movement);
     const plannedMovement = JSON.stringify(e.movement);

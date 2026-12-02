@@ -15,6 +15,7 @@ import { getRobotBattleCommandBonus, getRobotBattleEffectiveStats, getRobotBattl
 import { applyRobotBossDamage } from "./bossCommands";
 import { getRobotActionEnergyBlock, recordRobotEnergyCombatEvent } from "./energy";
 
+export const ROBOT_FORTRESS_COUNTER_EN_COST = 10;
 export interface RobotFormationDefense { readonly kind: "pair-defense" | "protection"; readonly increase: number; readonly cap: number; readonly ownerId: string; readonly expiresOwnTurn: number }
 export const hasRobotAddon = (u: RobotBattleUnit, id: string) => !!u.addons?.some(a => a.partId === id);
 /** The aura depends on the live board, so movement and checkpoint reload use the same calculation. */
@@ -160,7 +161,7 @@ export function applyRobotReactions(s: RobotBattleCoreState, trigger: { readonly
         }
         if (weapon) reactor = multiplier === stance?.multiplier && ledger === null ? { ...reactor, overwatch: { ...stance!, hitUnitIds: [...stance!.hitUnitIds, targetId] } } : { ...reactor, interceptionRound: s.allied.round };
       } else if (mode === "fortress" && reactor.fortressCounterRound !== s.allied.round &&
-        hasRobotActiveDefense(reactor) && !getRobotActionEnergyBlock(reactor.energy, 10)) {
+        hasRobotActiveDefense(reactor) && !getRobotActionEnergyBlock(reactor.energy, ROBOT_FORTRESS_COUNTER_EN_COST)) {
         const assist = hasRobotAddon(reactor, "defensive-counter-assist");
         const mace = weapons.find(w => w.id === "fortress-mace" && w.range);
         if (mace) {
@@ -169,7 +170,7 @@ export function applyRobotReactions(s: RobotBattleCoreState, trigger: { readonly
           if (robotWeaponReaches(next, reactor, target, counterWeapon)) weapon = counterWeapon;
         }
         multiplier = assist ? .72 : .6;
-        if (weapon) reactor = { ...reactor, fortressCounterRound: s.allied.round, energy: { ...reactor.energy, en: reactor.energy.en - 10 } };
+        if (weapon) reactor = { ...reactor, fortressCounterRound: s.allied.round, energy: { ...reactor.energy, en: reactor.energy.en - ROBOT_FORTRESS_COUNTER_EN_COST } };
       } else if (mode === "counter" && hasRobotAddon(reactor, "melee-counter-drive") && reactor.counterRound !== s.allied.round) {
         // Adopted sword counter: 20% of actual direct HP damage, including lethal self-damage.
         weapon = weapons.find(w => ["slash", "blunt", "thrust"].includes(w.weaponFamily!) && robotWeaponReaches(next, reactor, target, w)); multiplier = policy.reactions.counter.multiplier; ledger = "counterRound";

@@ -34,9 +34,23 @@ describe("adopted formation geometry and independent defense ledgers", () => {
     const wrong = decodeRobotBattleCore({ ...s, units: s.units.map(u => u.id === "p2" ? { ...u, position: { x: u.position!.x + 1, y: u.position!.y } } : u) });
     expect(() => form(wrong, "line")).toThrow(); expect(getRobotFormationOptions(s, "line", "light-lance").selections.length).toBeGreaterThan(0);
   });
-  it("requires adjacent opposite orthogonal sides plus the team unlock for pincer", () => {
+  it("requires adjacent opposite sides plus the team unlock for pincer", () => {
     const s = formationScene(undefined, true), after = form(s, "pincer"); expect(after.latest!.damage[0]!.effectKind).toBe("pincer"); expect(unit(after, "p1").energy.action!.energyCost).toBe(50);
     expect(() => form(formationScene([], true), "pincer")).toThrow("拡張"); expect(() => form(formationScene(), "pincer")).toThrow();
+  });
+  it.each([{x:0,y:-1},{x:1,y:0},{x:-1,y:-1},{x:1,y:-1}])("pincer supports opposite direction %j with identical costs and support consumption", direction => {
+    const base = scenario(["formation-extension-unlock"], ["light-blade", "sniper-rifle"], direction), origin = unit(base, "p1").position!;
+    const s = decodeRobotBattleCore({ ...base, units: base.units.map(u => u.id === "p2" ? { ...u, position: { x: origin.x + direction.x * 2, y: origin.y + direction.y * 2 } } : u) });
+    const before = unit(s, "p2"), after = form(s, "pincer");
+    expect(after.latest!.damage[0]!.damage).toBeGreaterThan(0);
+    expect(unit(after, "p1").energy.action!.energyCost).toBe(50);
+    expect(unit(after, "p2")).toEqual(before);
+    expect(after.spentFormations).toContain("pincer");
+    expect(getRobotFormationOptions(s, "pincer", "sniper-rifle").selections).toEqual([]);
+    const low = { ...s, units: s.units.map(u => u.id === "p1" ? { ...u, energy: { ...u.energy, en: 49 } } : u) };
+    expect(getRobotFormationOptions(low, "pincer", "light-blade").disabledReason).toBeTruthy();
+    const wrong = { ...s, units: s.units.map(u => u.id === "p2" ? { ...u, position: { x: origin.x + direction.x * 2 + 1, y: origin.y + direction.y * 2 } } : u) };
+    expect(getRobotFormationOptions(wrong, "pincer", "light-blade").selections).toEqual([]);
   });
   it("buffs only the pair initiator and expires at its next own-turn start", () => {
     const s = formationScene(), after = form(s, "pair-defense"); expect(unit(after, "p2").formationDefense).toBeUndefined(); expect(unit(after, "p1").formationDefense![0]!.increase).toBe(unit(s, "p2").stats.def * .75);

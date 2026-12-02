@@ -64,6 +64,14 @@ export function getRobotNpcAttackCandidates(s: RobotBattleCoreState, source: Rob
       if (guards.has(candidate.packet.targets[0]!.entityId)) result[i] = { ...candidate, score: candidate.score + 50 };
     }
   }
+  if (source.friendlyRole) for (const [index, candidate] of result.entries()) {
+    const target = s.units.find(u => u.id === candidate.packet.targets[0]?.entityId);
+    const support = target && s.units.some(u => u.kind === "controlled" && u.hp > 0 && u.position && distance(u.position, target.position!) <= 2) ? 12 : 0;
+    const weapon = resolveRobotBasicPart(candidate.weaponId, source.parts.find(p => p.partId === candidate.weaponId)!.level);
+    const ranged = source.friendlyRole === "ranged-support" && ["assault", "sniper", "blast"].includes(weapon.weaponFamily ?? "");
+    const reserve = ranged ? Math.max(0, candidate.cost - (source.energy.en - candidate.cost)) * .6 : 0;
+    result[index] = { ...candidate, score: candidate.score + support + (ranged ? 10 : 0) - reserve };
+  }
   return result.sort((a, b) => (robotBattleIsAlly(source) ? Number(b.missionTarget??false)-Number(a.missionTarget??false) : 0)||b.score - a.score || a.cost - b.cost || (a.packet.targets[0]!.entityId < b.packet.targets[0]!.entityId ? -1 : a.packet.targets[0]!.entityId > b.packet.targets[0]!.entityId ? 1 : a.weaponId < b.weaponId ? -1 : a.weaponId > b.weaponId ? 1 : 0));
 }
 function chooseRobotNpcSpecial(s: RobotBattleCoreState, source: RobotBattleUnit, normalScore: number) {
@@ -123,7 +131,7 @@ export function planRobotNpcTurn(s: RobotBattleCoreState) {
       const special = chooseRobotNpcSpecial(virtual, source, attack?.score ?? 0);
       const incoming=formationAi?getRobotFriendlyIncoming(virtual,id):forecast?.incoming(virtual,id)??0;
       const formation=formationAi&&incoming<unit.hp?getRobotFormationPositionValue(virtual,id):0;
-      return { cell, formation, clearance: robotNpcConvoyClearance(next, unit, cell), early:robotEarlyNpcCellPreference(next,unit,cell),missionTarget:attack?.missionTarget??false,score: Math.max(special?.score ?? attack?.score ?? 0,commandUtility ?? 0),incoming,lethal:incoming>=unit.hp,distance:route ? route(cell) ?? Infinity : distance(cell,anchor??objective.cell),escape:m09Boss?robotM09CommanderEscapeScore(next,cell):0,stay: sameRobotCoreCell(cell, unit.position!) };
+      return { cell, formation, clearance: robotNpcConvoyClearance(next, unit, cell), early:robotEarlyNpcCellPreference(next,unit,cell),missionTarget:attack?.missionTarget??false,score: Math.max(special?.score ?? attack?.score ?? 0,commandUtility ?? 0) + getRobotFriendlyPositionValue(virtual, source),incoming,lethal:incoming>=unit.hp,distance:route ? route(cell) ?? Infinity : distance(cell,anchor??objective.cell),escape:m09Boss?robotM09CommanderEscapeScore(next,cell):0,stay: sameRobotCoreCell(cell, unit.position!) };
     });
     // Friendly instructions and combat utility must not pin a helper to a data
     // tile. Enter it only for an otherwise unavailable normal attack; once on
@@ -204,4 +212,17 @@ export function commitRobotNpcTurn(s: RobotBattleCoreState, identity: { readonly
   const stay = chooseRobotFriendlyAction(s, standing, identity, baseline);
   return stay.state !== baseline && stay.score > selected.score - Math.max(0, standing.hp - source.hp) &&
     getRobotFriendlyIncoming(s, standing.id) < standing.hp ? stay.state : selected.state;
+}
+
+/** Role preferences are subordinate to mission/convoy/data clearance and explicit hold orders. */
+export function getRobotFriendlyPositionValue(s: RobotBattleCoreState, source: RobotBattleUnit): number {
+  if (!source.friendlyRole || !source.position) return 0;
+  const enemies = s.units.filter(u => !robotBattleIsAlly(u) && u.hp > 0 && u.position);
+  if (!enemies.length) return 0;
+  const nearest = Math.min(...enemies.map(u => distance(source.position!, u.position!)));
+  if (source.friendlyRole === "frontline-support") return -Math.min(12, nearest) * 5;
+  const weapon = source.parts.map(p => resolveRobotBasicPart(p.partId, p.level)).find(p => ["assault", "sniper", "blast"].includes(p.weaponFamily ?? ""));
+  if (!weapon?.range) return 0;
+  const minimum = Math.max(3, weapon.range.min);
+  return -Math.max(0, minimum - nearest) * 12 - Math.max(0, nearest - weapon.range.max) * 4;
 }

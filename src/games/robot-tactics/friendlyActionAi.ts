@@ -1,5 +1,6 @@
+import { getRobotNormalActionCost } from "./combatAddons";
 import { getRobotFriendlyDataInteractionCells } from "./friendlyDataClearance";
-import { commitRobotExpansionSpecial, getRobotExpansionSpecialOptions, isRobotExpansionSpecialWeapon } from "./battleWeaponActions";
+import { commitRobotExpansionSpecial, getRobotExpansionSpecialEnergyCost, getRobotExpansionSpecialOptions, isRobotExpansionSpecialWeapon } from "./battleWeaponActions";
 import { commitRobotActiveCombat, getRobotActiveCombatOptions, type RobotActiveCombatKind } from "./activeCombat";
 import { commitRobotBattleBlast, getRobotBattleBlastOptions } from "./battleBlast";
 import { getRobotBlastSelectionCost, type RobotBlastMode } from "./blastAddons";
@@ -21,6 +22,11 @@ type Identity = Parameters<typeof commitRobotBattleShield>[1];
 
 export function chooseRobotFriendlyAction(s: RobotBattleCoreState, source: RobotBattleUnit, identity: Identity, normal: RobotBattleCoreState) {
   const weapons = source.parts.filter(p => resolveRobotBasicPart(p.partId, p.level).slot === "weapon");
+  const reserveTarget = source.friendlyRole === "ranged-support" ? Math.max(20, ...weapons.flatMap(p => {
+    const weapon = resolveRobotBasicPart(p.partId, p.level);
+    return ["assault", "sniper", "blast"].includes(weapon.weaponFamily ?? "")
+      ? [getRobotNormalActionCost(p, source.addons, source.energy), ...(isRobotExpansionSpecialWeapon(p.partId) ? [getRobotExpansionSpecialEnergyCost(source, p.partId)] : [])] : [];
+  })) : 20;
   const order = s.ai.instructions[source.id];
   const focus = order?.tacticId === "focus-attack" ? order.targetUnitId : null;
   const facilities = getRobotBattleFacilities(s);
@@ -51,7 +57,7 @@ export function chooseRobotFriendlyAction(s: RobotBattleCoreState, source: Robot
     if (beforeResult === "ongoing" && result !== "ongoing") return result === "won" ? 1e9 : -1e9;
     const after = getRobotBattleUnit(next, source.id);
     const cost = after.energy.action?.energyCost ?? 0;
-    const lowReserve = cost > 0 ? Math.max(0, Math.min(20, source.energy.en) - after.energy.en) : 0;
+    const lowReserve = cost > 0 ? Math.max(0, Math.min(reserveTarget, source.energy.en) - after.energy.en) : 0;
     let value = extra - cost * .22 - lowReserve * .65;
     for (const prior of s.units) {
       if (prior.hp <= 0) continue;

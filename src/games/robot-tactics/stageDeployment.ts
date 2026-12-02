@@ -1,3 +1,4 @@
+import { getRobotFriendlyMissionLevels } from "./friendlyLevels";
 import { getRobotPlaytestReinforcement } from "./playtestReinforcements";
 import { getRobotM30EliminationPlan } from "./m30Elimination";
 import { getRobotExpansionStagePlan } from "./expansionStageCatalog";
@@ -8,7 +9,7 @@ import group from "../../../docs/design/robot-tactics/current-group-combat.json"
 import models from "../../../docs/design/robot-tactics/medium-heavy-models.json";
 import { listRobotAddonIds, listRobotBasicPartIds, listRobotFrameIds, getRobotPartyEquipmentPlan } from "./equipment";
 import { requireRobotConnectedAddonSupport } from "./addonEffects";
-import { getRobotFriendlyPresetPlan } from "./friendlyPresets";
+import { getRobotFriendlyPresetPlan, ROBOT_OFFICIAL_FRIENDLY_PRESETS } from "./friendlyPresets";
 import { getRobotLightEnemyPlan, type RobotLightChassis } from "./lightEnemyPresets";
 import { getRobotSoloEnemyPlan } from "./enemyPresets";
 import { makeRobotBattleBoss, makeRobotBattleUnit, createRobotBattleCore, decodeRobotBattleCore, type RobotBattleCoreState, type RobotBattleUnit, type RobotBattleUnitInit } from "./battleState";
@@ -48,20 +49,20 @@ export function createRobotStageEnemyUnits(stage: RobotStagePlan, unit: RobotSta
   upgradeWeapons = usesRobotHardEnemyWeaponUpgrade(stage.key)): readonly RobotBattleUnit[] {
   if (unit.kind === "boss") {
     const plan = getRobotBossPlan(stage.key.missionNumber, stage.key.difficulty);
-    return [makeRobotBattleBoss(stage.key, cells[0]!, getRobotEnemyMovement(stage, unit, plan.stats.mov, cells[0]!))];
+    return [{ ...makeRobotBattleBoss(stage.key, cells[0]!, getRobotEnemyMovement(stage, unit, plan.stats.mov, cells[0]!)), ...(unit.enemyCoreLevel === null ? {} : { coreLevel: unit.enemyCoreLevel }) }];
   }
   if (unit.model !== "A" && unit.model !== "B" && unit.model !== "C") throw new Error("Unresolved enemy model");
   if (unit.kind === "light-squad") {
     const plan = getRobotLightEnemyPlan(unit.chassisOrArchetype as RobotLightChassis, unit.model, unit.enemyCoreLevel, upgradeWeapons);
     if (!plan.readyForStatUse || !plan.stats || plan.weaponLevel === null || cells.length !== 3) throw new Error("Unresolved lightweight encounter");
     const stats = plan.stats;
-    return cells.map((position, i) => makeRobotBattleUnit({ id: `${unit.id}:${i + 1}`, name: `${unit.id} ${i + 1}`, kind: "light", number: null, squadId: unit.id, chassis: unit.chassisOrArchetype, position, maxHp: stats.hp, maxEn: 0, stats, movement: getRobotEnemyMovement(stage, unit, stats.mov, position), parts: [{ partId: plan.weaponId, level: plan.weaponLevel! }] }));
+    return cells.map((position, i) => makeRobotBattleUnit({ coreLevel: unit.enemyCoreLevel!, id: `${unit.id}:${i + 1}`, name: `${unit.id} ${i + 1}`, kind: "light", number: null, squadId: unit.id, chassis: unit.chassisOrArchetype, position, maxHp: stats.hp, maxEn: 0, stats, movement: getRobotEnemyMovement(stage, unit, stats.mov, position), parts: [{ partId: plan.weaponId, level: plan.weaponLevel! }] }));
   }
   const model = models.models.find(m => m.weightClass === unit.kind && m.archetype === unit.chassisOrArchetype && m.model === unit.model);
   if (!model) throw new Error("Unresolved solo enemy model");
   const plan = getRobotSoloEnemyPlan(model.id, unit.enemyCoreLevel, upgradeWeapons), stats = plan.stats;
   if (!plan.readyForStatUse || !stats || !plan.weapons || Object.values(stats).some(v => v === null)) throw new Error("Unresolved solo enemy stats");
-  return [makeRobotBattleUnit({ id: unit.id, name: unit.id, kind: unit.kind, number: null, squadId: null, chassis: unit.chassisOrArchetype, position: cells[0]!, maxHp: stats.hp!, maxEn: stats.en!, stats: { melee: stats.melee!, ranged: stats.ranged!, def: stats.def!, mov: stats.mov!, spd: stats.spd! }, movement: getRobotEnemyMovement(stage, unit, stats.mov!, cells[0]!), parts: plan.weapons.map(w => ({ partId: w.id, level: w.level })) })];
+  return [makeRobotBattleUnit({ coreLevel: unit.enemyCoreLevel!, id: unit.id, name: unit.id, kind: unit.kind, number: null, squadId: null, chassis: unit.chassisOrArchetype, position: cells[0]!, maxHp: stats.hp!, maxEn: stats.en!, stats: { melee: stats.melee!, ranged: stats.ranged!, def: stats.def!, mov: stats.mov!, spd: stats.spd! }, movement: getRobotEnemyMovement(stage, unit, stats.mov!, cells[0]!), parts: plan.weapons.map(w => ({ partId: w.id, level: w.level })) })];
 }
 /** Build general enemies for the expansion roster, using its stage geometry. */
 export function createRobotExpansionStageEnemyUnits(stage: RobotStagePlan, key: RobotExpansionEnemyKey, unit: RobotStageUnit,
@@ -82,17 +83,20 @@ export function createRobotExpansionStageEnemyUnits(stage: RobotStagePlan, key: 
   }));
 }
 
-export function createRobotFormalBattleState(departure: RobotOfflineDeparture, upgradeWeapons = usesRobotHardEnemyWeaponUpgrade(departure.key), expansion?: RobotExpansionEnemyKey["difficulty"], m30Elimination = false) {
+export function createRobotFormalBattleState(departure: RobotOfflineDeparture, upgradeWeapons = usesRobotHardEnemyWeaponUpgrade(departure.key), expansion?: RobotExpansionEnemyKey["difficulty"], m30Elimination = false, modernFriendly = true) {
   if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].includes(departure.key.missionNumber)) throw new Error("Formal objective loop currently connects M01-M30 only");
   const stage = m30Elimination ? getRobotM30EliminationPlan(departure.key) : getRobotStagePlan(departure.key), party = getRobotDepartureEquipment(departure);
   const units = party.robots.map((plan, i) => {
     const stats = plan.effectiveStats;
     return makeRobotBattleUnit({ coreLevel: departure.party[i]!.coreLevel, id: departure.party[i]!.coreId, name: `操作機${i + 1}`, kind: "controlled", number: (i + 1) as 1 | 2 | 3, squadId: null, chassis: null, position: robotCellToPosition(stage.players[i]!), maxHp: stats.hp!, maxEn: stats.en!, stats: { melee: stats.melee!, ranged: stats.ranged!, def: stats.def!, mov: stats.mov!, spd: stats.spd! }, movement: { ...plan.movement!, facing: "north" }, parts: Object.values(departure.party[i]!.basic), addons: departure.party[i]!.addons });
   });
+  const updatedFriends = modernFriendly;
+  const friendlyLevels = updatedFriends ? getRobotFriendlyMissionLevels(stage.key, expansion) : null;
   stage.friendlyAI.forEach((friend, i) => {
-    const plan = getRobotFriendlyPresetPlan({ presetId: friend.preset, referenceCoreLevel: stage.referenceEnemyCoreLevel, playerParty: party }), stats = plan.stats;
+    const presetId = updatedFriends ? ROBOT_OFFICIAL_FRIENDLY_PRESETS[i]! : friend.preset;
+    const plan = getRobotFriendlyPresetPlan({ ...(friendlyLevels ? { difficulty: friendlyLevels.difficulty, equipmentLevel: friendlyLevels.partLevel } : {}), presetId, referenceCoreLevel: friendlyLevels?.coreLevel ?? stage.referenceEnemyCoreLevel, playerParty: party }), stats = plan.stats;
     if (!plan.readyForStatUse || !stats || !plan.basic) throw new Error("Unresolved friendly preset");
-    units.push(makeRobotBattleUnit({ coreLevel: plan.referenceCoreLevel!, id: `friendly-${i + 1}`, name: `友軍${i + 1}`, kind: "friendly-ai", number: (i + 1) as 1 | 2 | 3, squadId: null, chassis: null, position: robotCellToPosition(friend.cell), maxHp: stats.hp!, maxEn: stats.en!, stats: { melee: stats.melee!, ranged: stats.ranged!, def: stats.def!, mov: stats.mov!, spd: stats.spd! }, movement: { mov: stats.mov!, types: [plan.movementType], facing: "north" }, parts: Object.values(plan.basic).map(p => ({ partId: p.id, level: p.level })) }));
+    units.push(makeRobotBattleUnit({ ...(updatedFriends ? { friendlyRole: presetId as typeof ROBOT_OFFICIAL_FRIENDLY_PRESETS[number] } : {}), coreLevel: plan.referenceCoreLevel!, id: `friendly-${i + 1}`, name: `友軍${i + 1}`, kind: "friendly-ai", number: (i + 1) as 1 | 2 | 3, squadId: null, chassis: null, position: robotCellToPosition(friend.cell), maxHp: stats.hp!, maxEn: stats.en!, stats: { melee: stats.melee!, ranged: stats.ranged!, def: stats.def!, mov: stats.mov!, spd: stats.spd! }, movement: { mov: stats.mov!, types: [plan.movementType], facing: "north" }, parts: Object.values(plan.basic).map(p => ({ partId: p.id, level: p.level })) }));
   });
   const actors = units.map(u => ({ id: u.id, unitIds: [u.id] }));
   const expansionKey = expansion && { difficulty: expansion, missionNumber: departure.key.missionNumber };
@@ -108,7 +112,7 @@ export function createRobotFormalBattleState(departure: RobotOfflineDeparture, u
     "friendly-1": { tacticId: "defend-location", cell: robotCellToPosition((stage.objective.specification.structure as { cells: string[] }).cells[0]!) },
     "friendly-2": { tacticId: "free-action" }
   } : state.ai.instructions;
-  return decodeRobotBattleCore({ ...state, ...(expansion ? { expansionDifficulty: expansion } : upgradeWeapons ? { hardEnemyWeaponUpgrade: true as const } : {}), sortieSubobjectiveEligible: expansion ? false : getRobotSortieSubobjective(departure.key.missionNumber, departure.party), initiative: createRobotRoundInitiative(state), ai: { mode: "auto", instructions } });
+  return decodeRobotBattleCore({ ...state, ...(updatedFriends ? { friendlyPresetVersion: 2 as const } : {}), ...(expansion ? { expansionDifficulty: expansion } : upgradeWeapons ? { hardEnemyWeaponUpgrade: true as const } : {}), sortieSubobjectiveEligible: expansion ? false : getRobotSortieSubobjective(departure.key.missionNumber, departure.party), initiative: createRobotRoundInitiative(state), ai: { mode: "auto", instructions } });
 }
 export function createRobotFormalReinforcement(stage: RobotStagePlan, spawn: { squadId: string; cells: readonly RobotPosition[] },
   upgradeWeapons = usesRobotHardEnemyWeaponUpgrade(stage.key)): readonly RobotBattleUnitInit[] {

@@ -4,7 +4,7 @@ import { floorRobotDamageProduct } from "./combatMath";
 import { applyRobotPhaseDamage, getRobotDamageFactors, hasRobotAddon } from "./battleEffects";
 import { resolveRobotFuses } from "./fuseResolution";
 import { finishRobotBattleTurn, getRobotBattleActor, getRobotBattleStructures, getRobotBattleFacilities, getRobotBattleUnit, recordRobotBattleAction, requireRobotBattleInput, robotBattleIsAlly, sameRobotCoreCell, type RobotBattleCoreState, type RobotBattleDamageEvent, type RobotBattleUnit } from "./battleState";
-import { getRobotStagePlan } from "./stageCatalog";
+import { getRobotEnemyCoreLevel } from "./enemyCoreLevels";
 import type { RobotPosition } from "./movement";
 export type RobotHazardKind = "proximity-mine" | "movement-interference-field" | "persistent-blast-fire";
 export interface RobotHazard { readonly id: string; readonly kind: RobotHazardKind; readonly ownerId: string; readonly cell: RobotPosition; readonly placedRound: number; readonly expiresRound: number }
@@ -27,12 +27,6 @@ export function commitRobotHazardPlacement(s:RobotBattleCoreState,input:{readonl
  const options=getRobotHazardPlacementOptions(s,input.kind);if(options.disabledReason||!options.cells.some(c=>sameRobotCoreCell(c,input.cell)))throw new Error(options.disabledReason??"Legal empty hazard cell required");
  const u=getRobotBattleUnit(s,getRobotBattleActor(s).unitIds[0]!);let next=addRobotHazard(s,input.kind,u.id,input.cell,input.actionId+":zone");next={...next,units:next.units.map(v=>v.id===u.id?{...v,energy:commitRobotEnergyAction(v.energy,{kind:"other",energyCost:options.energyCost})}:v)};
  return recordRobotBattleAction(finishRobotBattleTurn(next),input.actionId,u.name+(input.kind==="proximity-mine"?"：感応地雷":"：進路妨害フィールド"));
-}
-/** Legacy formal saves omitted enemy coreLevel; recover the canonical encounter level, never weapon Lv. */
-function enemyLevel(s:RobotBattleCoreState,u:RobotBattleUnit){
- if(u.coreLevel!==undefined)return u.coreLevel;
- const stage=getRobotStagePlan(s.key),level=[...stage.initialEnemies,...stage.reinforcements.map(w=>w.squad)].find(e=>e.id===(u.squadId??u.id))?.enemyCoreLevel;
- if(level===undefined||level===null)throw new Error("Adopted enemy core level required for mine damage");return level;
 }
 /** No reaction attacks or normal weapon effects are dispatched by environmental damage. */
 function damage(s:RobotBattleCoreState,z:RobotHazard,targetId:string,raw:number,id:string){
@@ -68,7 +62,7 @@ export function moveRobotThroughHazards(s:RobotBattleCoreState,unitId:string,pat
   if(mines.length)next={...next,hazards:{...next.hazards!,zones:next.hazards!.zones.filter(z=>!mines.some(m=>m.id===z.id))}};
   for(const mine of mines){const u=getRobotBattleUnit(next,unitId),id=prefix+":mine:"+mine.id;
    if(u.hp<=0){next={...next,attackIds:[...next.attackIds,id]};events.push({sourceId:mine.ownerId,targetId:unitId,attackId:id,cells:[{...cell}],damage:null,effectKind:"special:mine"});continue;}
-   const hit=damage(next,mine,unitId,25+enemyLevel(next,u),id);next=hit.state;events.push(...hit.events);
+   const hit=damage(next,mine,unitId,25+getRobotEnemyCoreLevel(next,u),id);next=hit.state;events.push(...hit.events);
    next={...next,units:next.units.map(v=>v.id===unitId&&v.hp>0?{...v,mineSlowUntilOwnTurn:v.energy.ownTurn+1}:v)};
   }
   const tick=fire(next,unitId,prefix);next=tick.state;events.push(...tick.events);

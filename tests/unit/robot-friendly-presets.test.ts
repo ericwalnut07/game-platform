@@ -18,8 +18,9 @@ const unboosted = party();
 const get = (presetId: string, referenceCoreLevel: number | null) => getRobotFriendlyPresetPlan({ presetId, referenceCoreLevel, playerParty: unboosted });
 
 describe("adopted friendly AI reference growth", () => {
-  it("exposes exactly the three adopted fixed presets", () => {
-    expect(listRobotFriendlyPresetIds()).toEqual(["frontline-support", "ranged-support", "mobile-support"]);
+  it("offers two official roles while retaining the mobile preset for legacy saves", () => {
+    expect(listRobotFriendlyPresetIds()).toEqual(["frontline-support", "ranged-support"]);
+    expect(get("mobile-support", 1).readyForStatUse).toBe(true);
     expect(unboosted.canEquip).toBe(true);
     expect(() => get("unknown", 1)).toThrow(/Unknown/);
   });

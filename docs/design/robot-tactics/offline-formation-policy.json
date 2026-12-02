@@ -101,7 +101,7 @@
       "sourceId": "pincerFormation",
       "initiatorENCost": 50,
       "participants": 2,
-      "geometry": "initiator and supporter on opposite adjacent orthogonal sides of one target",
+      "geometry": "initiator and supporter on opposite adjacent sides of one target (horizontal, vertical, NW-SE or NE-SW)",
       "damageFormula": "floor(10*(A1+W1+A2)*1.25/targetDEF)",
       "unlockedBy": "formation-extension-unlock"
     },

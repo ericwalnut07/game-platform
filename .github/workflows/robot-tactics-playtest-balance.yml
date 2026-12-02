@@ -4,6 +4,7 @@ on:
     branches:
       - fix/robot-tactics-playtest-balance-20261124
       - fix/robot-tactics-friendly-data-clearance-*
+      - fix/robot-tactics-combat-friendly-integration-*
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +29,7 @@ jobs:
       - name: Changed rules, save compatibility and short runtime smoke
         run: >-
           npx vitest run
+          tests/unit/robot-combat-friendly-integration.test.ts tests/unit/robot-friendly-presets.test.ts tests/unit/robot-hazards.test.ts
           tests/unit/robot-friendly-data-clearance.test.ts tests/unit/robot-convoy-clearance.test.ts
           tests/unit/robot-npc-ai-improvements.test.ts tests/unit/robot-early-integration.test.ts
           tests/unit/robot-early-objectives.test.ts
@@ -44,7 +46,7 @@ jobs:
       - name: PC and mobile landscape, offline save and M30 resume
         run: >-
           npx playwright test --config tests/robot-tactics/offline.playwright.config.ts
-          offline-app.pw.ts offline-performance.pw.ts --workers=2
+          offline-app.pw.ts offline-performance.pw.ts diagonal-line.pw.ts --workers=2
       - uses: actions/upload-artifact@v4
         with:
           name: robot-tactics-offline-html
