@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
-import { unit } from '../../src/games/monster-wars/battle-state';
+import { expect, test, vi } from 'vitest';
+import { renderBoard } from '../../apps/monster-wars/board';
+import { act, command } from '../../src/games/monster-wars/battle';
+import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { changeFavorite, freshCampaign, level, levelUp, levelUpCost, nextXp, rosterCost, sortieError, totalXp } from '../../src/games/monster-wars/campaign';
 import { decode, encode, upgradeSave } from '../../src/games/monster-wars/save';
+
+vi.mock(import("../../apps/monster-wars/art"),async original=>({...await original(),watchSprite:()=>{}}));
 
 test('a class upgrade spends exactly one level of shared EXP',()=>{
   const initial=freshCampaign(),need=nextXp(1);
@@ -93,4 +97,28 @@ test('favorite slots persist independent copies and refuse unsupported equipment
   c=changeFavorite(c,{kind:'delete',slot:1}).campaign;
   expect(c.favorites).toHaveLength(9);
   expect(changeFavorite(c,{kind:'save',slot:1,name:''}).campaign.favorites).toHaveLength(10);
+});
+
+test('formation modes survive save and drive battle selection colors after live updates',()=>{
+  const c=freshCampaign('official');
+  c.roster[0]!.automatic=true;
+  const restored=decode(encode({campaign:c},'mode'),'official').payload.campaign;
+  let battle=createBattle(restored,'M01','easy');
+  const render=(id:string)=>renderBoard(battle,'both',32,id,false,{
+    moves:new Set(['0,0']),targets:new Set(),route:[],area:[],
+  });
+  expect(battle.units.find(u=>u.id==='P01')?.automatic).toBe(true);
+  expect(render('P01')).toMatch(/board-outline [^"]*selected[^"]*control-auto/);
+  const ids=battle.units.filter(u=>u.side==='player'&&u.model!=='facility').map(u=>u.id);
+  battle=act(battle,command(battle,{type:'configure',ids,automatic:false}))!;
+  expect(render('P01')).toMatch(/board-outline [^"]*selected[^"]*control-manual/);
+  expect(render('P01')).toMatch(/board-outline move"/);
+  const enemy=battle.units.find(u=>u.side==='enemy')!;
+  expect(render(enemy.id)).not.toMatch(/board-outline [^"]*control-(auto|manual)/);
+
+  const large=unit({id:'wide',model:'K21',at:[2,2],facing:0},'player',1,100);
+  large.automatic=true;
+  battle.units=[large];
+  const outlines=render('wide').match(/board-outline [^"]*selected[^"]*control-auto/g);
+  expect(outlines).toHaveLength(9);
 });

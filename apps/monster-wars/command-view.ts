@@ -5,7 +5,7 @@ import { movement } from '../../src/games/monster-wars/battle';
 import { ceiling, debrief, missionFor, missionTerrain, recommended } from '../../src/games/monster-wars/missions';
 import type { Difficulty, RosterEntry } from '../../src/games/monster-wars/types';
 import { portrait } from './art';
-import { btn, esc, icons, meritCondition, weaponInfo } from './presentation';
+import { btn, controlModeClass, controlModeLabel, esc, icons, meritCondition, weaponInfo } from './presentation';
 
 const difficulties:readonly Difficulty[]=['easy','normal'];
 const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':'Hard';
@@ -104,6 +104,9 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
     inspection='<div class="formation-unit-summary">'+image(entry.model,true)+'<div><h3>'+esc(def.name)+' ・ '+esc(def.group)+' Lv'+l+
       '</h3><p>'+stats(before)+'</p></div></div>'+
       '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+designationSelectors(entry)+'</div>'+
+      '<div class="formation-control-mode" role="group" aria-label="操作モード">'+[false,true].map(automatic=>
+        '<button type="button" class="'+controlModeClass(automatic)+'" data-a="formation-mode" data-value="'+automatic+
+        '" aria-pressed="'+(!!entry.automatic===automatic)+'">'+controlModeLabel(automatic)+'</button>').join('')+'</div>'+
       (edit?'<section class="gear-comparison"><h3>装備変更の比較</h3><p>変更後 '+stats(after)+'</p><p>編成COST '+cost+' → '+afterCost+
       ' ／ 残り '+(cap-afterCost)+'</p>'+uses+'<div class="gear-diff"><div><h3>現在</h3>'+ (gearInfo(original,c.edition)||'<p>標準装備</p>')+
       '</div><div><h3>候補</h3>'+(gearInfo(entry,c.edition)||'<p>標準装備</p>')+'</div></div></section>':'')+

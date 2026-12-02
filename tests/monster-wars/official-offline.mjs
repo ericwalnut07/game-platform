@@ -42,14 +42,37 @@ try {
       assert.equal(fresh.payload.campaign.xp,0);
       assert.deepEqual(fresh.payload.campaign.wins,{});
       await click(page,'編成へ進む');
+      const formation=page.getByRole('group',{name:'操作モード'});
+      assert.equal(await formation.getByRole('button',{name:'マニュアル',exact:true}).getAttribute('aria-pressed'),'true');
+      await formation.getByRole('button',{name:'オート',exact:true}).click();
+      await formation.locator('[aria-pressed="true"].control-auto').waitFor();
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const selectedColor=async(mode,color)=>{
+        const selected=page.locator('.board-outline.selected.'+mode);
+        await selected.first().waitFor();
+        const colors=await selected.evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).outlineColor));
+        assert.ok(colors.length&&colors.every(value=>value===color));
+        await page.locator('.unit-control-mode.'+mode).waitFor();
+      };
+      await selectedColor('control-auto','rgb(109, 218, 136)');
+      await click(page,'マニュアルへ切替');
+      await selectedColor('control-manual','rgb(50, 140, 239)');
+      await click(page,'全員オート');
+      await selectedColor('control-auto','rgb(109, 218, 136)');
+      await click(page,'全員マニュアル');
+      await selectedColor('control-manual','rgb(50, 140, 239)');
+      await click(page,'オートへ切替');
+      await selectedColor('control-auto','rgb(109, 218, 136)');
       const battle=await inspect(page,'monster-wars-official');
+      assert.equal(battle.payload.campaign.roster[0].automatic,true);
+      assert.equal(battle.payload.battle.units.find(unit=>unit.id==='P01').automatic,true);
       assert.equal(battle.payload.battle.mission,'M01');
       await page.reload();
       await click(page,'戦闘を再開');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      await selectedColor('control-auto','rgb(109, 218, 136)');
 
       await page.locator('#import').setInputFiles(fixture('prototype.json',before));
       await page.getByText('セーブの内容・バージョンを確認できません',{exact:true}).waitFor();

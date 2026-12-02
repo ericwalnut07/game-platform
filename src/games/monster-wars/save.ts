@@ -39,8 +39,8 @@ function validateFavorites(value:unknown){
   return Array.isArray(value)&&value.length<=favoriteLimit&&new Set(value.map(f=>f?.slot)).size===value.length&&value.every(f=>
     f&&integer(f.slot,1,favoriteLimit)&&typeof f.name==='string'&&f.name.trim()&&Array.from(f.name).length<=favoriteNameLimit&&
     Array.isArray(f.roster)&&f.roster.every((e:unknown)=>{
-      const entry=e as {model:unknown;weapons:unknown;equipment:unknown};
-      return entry&&typeof entry.model==='string'&&Array.isArray(entry.weapons)&&entry.weapons.every(x=>typeof x==='string')&&
+      const entry=e as {model:unknown;weapons:unknown;equipment:unknown;automatic?:unknown};
+      return entry&&typeof entry.model==='string'&&(entry.automatic===undefined||typeof entry.automatic==='boolean')&&Array.isArray(entry.weapons)&&entry.weapons.every(x=>typeof x==='string')&&
         Array.isArray(entry.equipment)&&entry.equipment.every(x=>typeof x==='string');
     }));
 }

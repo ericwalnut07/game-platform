@@ -12,7 +12,7 @@ import { EffectsPlayer, getMode, saveMode } from './vfx/player';
 import { modeLabels, modes, type Mode } from './vfx/timeline';
 import { resultView } from './result-view';
 import { effectiveDefense } from '../../src/games/monster-wars/attack';
-import { arrows, btn, esc, encyclopediaPage, statusNames, unitDetails } from './presentation';
+import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails } from './presentation';
 import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
@@ -151,7 +151,7 @@ function renderBattle(b:Battle,setup:boolean){
     route,area:selectedAttack?.plan.area??[],...(selectedAttack?{origin:selectedAttack.plan.origin}:{}),
   });
   const allies=b.units.filter(v=>v.side==='player'&&v.hp>0),enemies=b.units.filter(v=>v.side==='enemy'&&v.hp>0);
-  const unitMeta=u?'<p class="muted">'+(own?'移動 '+(u.move?'可':'済')+' ／ 主行動 '+(u.main?'可':'済')+' ／ '+(u.automatic?'オート':'手動'):(u.side==='enemy'?'敵軍':'防衛対象'))+
+  const unitMeta=u?'<p class="muted">'+(own?'移動 '+(u.move?'可':'済')+' ／ 主行動 '+(u.main?'可':'済')+' ／ '+('<span class="unit-control-mode '+controlModeClass(u.automatic)+'">'+controlModeLabel(u.automatic)+'</span>'):(u.side==='enemy'?'敵軍':'防衛対象'))+
     (unitStatus(u)?' ／ '+unitStatus(u):'')+'</p><p class="unit-values">ATK '+u.atk+' ／ DEF '+effectiveDefense(u)+
     ' ／ MOV '+(modelFor(u.model).move?movement(u):0)+'</p>':'';
   const actionPanel=u?'<section class="unit-info"><h2>'+esc(name(u))+'</h2><p>HP '+u.hp+'/'+u.maxHp+' ／ '+unitLayer(u)+' '+(modelFor(u.model).facing?arrows[u.facing]:'')+'</p>'+hpGauge(u)+
@@ -400,6 +400,16 @@ root.addEventListener('click',async ev=>{
     }
     case 'edit':gear=Number(value);draftGear=undefined;commandScroll.set('formation-2',0);
       root.querySelectorAll('.command-scroll')[2]?.scrollTo(0,0);break;
+    case 'formation-mode': {
+      if(screen!=='formation'||!c.roster[gear])return;
+      const automatic=value==='true';
+      if(draftGear){
+        draftGear={...draftGear,automatic};
+        break;
+      }
+      changeRoster(roster=>{roster[gear]!.automatic=automatic;});
+      return;
+    }
     case 'cancel-gear':draftGear=undefined;break;
     case 'apply-gear':
       if(draftGear){const chosen=draftGear;draftGear=undefined;changeRoster(r=>{r[gear]=chosen;});}

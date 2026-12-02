@@ -67,7 +67,7 @@ export function incompatibleEquipment(e:RosterEntry):string[] {
 }
 export function validEntry(c:Campaign,e:RosterEntry){
   const slots=models[e.model]?.slots;
-  return !!slots && c.open.includes(e.model) && e.weapons.length<=slots[0] && e.equipment.length<=slots[1] &&
+  return !!slots && (e.automatic===undefined||typeof e.automatic==='boolean') && c.open.includes(e.model) && e.weapons.length<=slots[0] && e.equipment.length<=slots[1] &&
     new Set([...e.weapons,...e.equipment]).size===e.weapons.length+e.equipment.length &&
     e.weapons.every(id=>id.startsWith('W')&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&
     e.equipment.every(id=>Object.hasOwn(equipment,id)&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&

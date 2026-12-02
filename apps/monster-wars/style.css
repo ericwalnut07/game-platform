@@ -389,3 +389,15 @@ main{padding:12px;max-width:1400px;margin:auto}
 .vfx-trial .vfx-choice select{min-width:0;max-width:100%;min-height:2rem}
 .vfx-trial .intel .vfx-setting{flex-wrap:wrap}
 .vfx-trial .battle-field{grid-area:2/1}
+
+
+/* Shared operation-mode accents for formation, battle selection and unit details. */
+.control-manual{--control-accent:#328CEF}
+.control-auto{--control-accent:#6DDA88}
+.board .cell.selected:is(.control-manual,.control-auto),
+.board-outline.selected:is(.control-manual,.control-auto),
+.sprite .selected-unit:is(.control-manual,.control-auto){outline-color:var(--control-accent)}
+.formation-control-mode{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.formation-control-mode button{border-color:var(--control-accent)}
+.formation-control-mode button[aria-pressed="true"]{background:var(--control-accent);color:#111815;font-weight:750}
+.unit-control-mode{color:var(--control-accent);font-weight:750}

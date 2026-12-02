@@ -3,7 +3,7 @@ import { modelFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monster-wars/grid';
 import { missionFor } from '../../src/games/monster-wars/missions';
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
-import { arrows, esc, icons } from './presentation';
+import { arrows, controlModeClass, esc, icons } from './presentation';
 import { artDrop, battleSprite, bossPartArt, groundArt, objectArt, watchSprite, type DisplayTerrain } from './art';
 import { project, screenFacing, screenX, screenY } from './projection';
 
@@ -14,6 +14,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[]){
   const anchor=(x:number,y:number)=>{const [left,top]=project(x,y,b.size);return '--x:'+left+';--y:'+top;};
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
+  const selectedUnit=b.units.find(u=>u.id===selected&&u.hp>0&&u.side==='player'&&u.model!=='facility');
+  const selectionMode=selectedUnit?controlModeClass(selectedUnit.automatic):'';
   const shadows:string[]=[],figures:string[]=[],hud:string[]=[],outlines:string[]=[];
   const matches=(layer:Layer)=>view==='both'||view===layer;
   const zone=missionFor(b.mission,b.rules,b.difficulty).zone;
@@ -60,7 +62,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       hud.push('<div class="sprite '+layer+(art?' illustrated':'')+(skyUnit?' sky-unit':'')+(model.size!==1?' large':'')+'"'+entity+
         ' style="'+anchor(labelX,labelY)+';--hud-offset:'+groundOffset+';--depth:'+(Math.floor((labelX+labelY)*2)+(layer==='air'?layerDepth:0))+'">'+
         (layer==='air'&&!art?'<span class="air-shadow"></span>':'')+
-        '<span class="marker '+u.side+' '+layer+(u.id===selected?' selected-unit':'')+'">'+'<span class="unit-glyph'+(art?' glyph-'+art:'')+'">'+esc(icons[u.model]??'？')+'</span>'+
+        '<span class="marker '+u.side+' '+layer+(u.id===selected?' selected-unit '+selectionMode:'')+'">'+'<span class="unit-glyph'+(art?' glyph-'+art:'')+'">'+esc(icons[u.model]??'？')+'</span>'+
         (art?'<span class="faction-mark" aria-label="'+(u.side==='player'?'自軍':'敵軍')+'">'+(u.side==='player'?'●':'◆')+'</span>':'')+
         (primary&&direction?'<span class="facing-marker" aria-label="向き '+direction+'">'+direction+'</span>':'')+
         (layer==='air'?'<small aria-label="空中">◇</small>':'')+
@@ -102,6 +104,10 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       placed.some(m=>m.layer==='ground')?'occupied-ground':'',placed.some(m=>m.unit.side==='enemy')?'enemy-cell':'',placed.some(m=>m.layer==='air')?'occupied-air':''];
     const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
     const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell'].includes(c));
+    if(selectionMode&&highlight.includes('selected')){
+      css.push(selectionMode);
+      highlight.push(selectionMode);
+    }
     if(highlight.length)outlines.push('<span class="board-outline '+highlight.join(' ')+'" style="'+anchor(at[0],at[1])+'"></span>');
     return '<button type="button" aria-label="'+esc(label)+'" title="'+esc(label)+'" class="'+css.join(' ')+' ground-'+groundArt[t]+'" style="'+anchor(...at)+'" data-a="map" data-value="'+at+'">'+
       '</button>';
