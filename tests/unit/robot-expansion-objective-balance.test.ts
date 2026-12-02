@@ -26,9 +26,9 @@ const start = (number: number, difficulty?: "hardest" | "inferno", recommendedPa
 it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action survivable and preserves canonical saved durability", difficulty => {
   const { departure, state } = start(1, difficulty);
   const initial = getRobotBattleFacilities(state)[0]!;
-  const expected = difficulty === "hardest" ? { hp: 640, def: 98 } : { hp: 670, def: 95 };
+  const expected = difficulty === "hardest" ? { hp: 230, def: 95 } : { hp: 260, def: 105 };
   expect(initial).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
-  expect(state.expansionObjectiveBalanceVersion).toBe(1);
+  expect(state.expansionObjectiveBalanceVersion).toBe(2);
   const restored = decodeRobotBattleCore(JSON.parse(JSON.stringify(state)));
   expect(getRobotBattleFacilities(restored)).toEqual(getRobotBattleFacilities(state));
   let scene = scheduleRobotFormalBattle(restored), damage = 0, hostileActs = 0;
@@ -62,17 +62,36 @@ it.each(["hardest", "inferno"] as const)("M04 %s has separate 2-depot HP pools a
   robotFormalRuntime.validate(JSON.parse(JSON.stringify(restored)), departure);
 });
 
-it("preserves old Hard objects and legacy expansion sorties without forcing a durability migration", () => {
-  for (const mission of [1, 4]) {
-    const hard = start(mission), facility = getRobotBattleFacilities(hard.state)[0]!;
-    expect(facility.hp).toBe(mission === 1 ? 160 : 190);
-    const expanded = start(mission, "hardest").state;
-    const legacy = {
-      ...expanded, expansionObjectiveBalanceVersion: undefined,
-      objective: hard.state.objective,
-    };
-    expect(() => decodeRobotBattleCore(JSON.parse(JSON.stringify(legacy)))).not.toThrow();
+it("preserves old Hard and version-one expansion checkpoint durability without a migration", () => {
+  const hard = start(1).state;
+  const latestHard = getRobotBattleFacilities(hard)[0]!;
+  expect(latestHard).toMatchObject({ hp: 190, maxHp: 190, def: 20 });
+  expect(hard.m01HardDurabilityVersion).toBe(1);
+  if (hard.objective.kind !== "m01") throw Error("Expected M01");
+  const legacyHard = { ...hard, m01HardDurabilityVersion: undefined,
+    objective: { ...hard.objective, state: { ...hard.objective.state, objects: {
+      ...hard.objective.state.objects, objects: hard.objective.state.objects.objects.map(o =>
+        ({ ...o, hp: 160, maxHp: 160, def: 18 })) } } } };
+  expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(legacyHard))))[0])
+    .toMatchObject({ hp: 160, maxHp: 160, def: 18 });
+
+  for (const difficulty of ["hardest", "inferno"] as const) {
+    const expanded = start(1, difficulty).state;
+    if (expanded.objective.kind !== "m01") throw Error("Expected expansion M01");
+    const prior = difficulty === "hardest" ? { hp: 640, def: 98 } : { hp: 670, def: 95 };
+    const versionOne = { ...expanded, expansionObjectiveBalanceVersion: 1,
+      objective: { ...expanded.objective, state: { ...expanded.objective.state, objects: {
+        ...expanded.objective.state.objects, objects: expanded.objective.state.objects.objects.map(o =>
+          ({ ...o, hp: prior.hp, maxHp: prior.hp, def: prior.def })) } } } };
+    expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(versionOne))))[0])
+      .toMatchObject({ hp: prior.hp, maxHp: prior.hp, def: prior.def });
+    const versionZero = { ...expanded, expansionObjectiveBalanceVersion: undefined,
+      objective: legacyHard.objective };
+    expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(versionZero))))[0])
+      .toMatchObject({ hp: 160, maxHp: 160, def: 18 });
   }
+  const hardM04 = start(4).state;
+  expect(getRobotBattleFacilities(hardM04)[0]).toMatchObject({ hp: 190, def: 50 });
 });
 
 it("rejects forged objective durability on a versioned expansion checkpoint", () => {
@@ -140,4 +159,11 @@ it.each(["hardest", "inferno"] as const)("M01 %s observes complete first rounds 
   expect(getRobotBattleFacilities(scene)[0]!.hp).toBeLessThanOrEqual(getRobotBattleFacilities(state)[0]!.hp);
   expect(end.result).toBe("lost"); // With no meaningful player intervention, the facility is not automatically safe.
   robotFormalRuntime.validate(JSON.parse(JSON.stringify(scene)), departure);
+});
+
+it.each(["hardest","inferno"] as const)("M01 %s additional medium starts at M1 while keeping all other enemies", difficulty => {
+  const { state } = start(1,difficulty);
+  const extra = getRobotBattleUnit(state,"expansion-medium-mobile");
+  expect(extra.position).toEqual({ x: 12, y: 0 });
+  expect(state.units.filter(u=>!robotBattleIsAlly(u))).toHaveLength(7); // 6 light members + one medium
 });
