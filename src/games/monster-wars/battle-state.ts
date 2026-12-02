@@ -4,14 +4,14 @@ import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { available, rosterEntryReady } from './campaign';
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
-import type { Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RulesVersion, Side, Terrain } from './types';
+import type { Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
-  genesionForm?:GenesionForm;
+  genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string };
@@ -62,13 +62,14 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
     const w=weaponFor(p.model,id);
     if(w.uses===undefined)continue;
     const selectedBonus=e?.weapons.includes(id)&&!w.kind&&equipment.includes('P23')?1:0;
+    const ammoBayBonus=!w.kind&&equipment.includes('P24')&&e?.equipmentTargets?.P24===id?2:0;
     const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?1:0;
     const supportBonus=w.kind&&equipment.includes('P27')?2:0;
-    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus)+supportBonus
+    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus,ammoBayBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
   for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
-  return {...p,side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
+  return {...p,...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty){

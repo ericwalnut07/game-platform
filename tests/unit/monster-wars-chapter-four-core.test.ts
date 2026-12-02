@@ -3,7 +3,7 @@ import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '
 import { act, command, paths, movement, legalTargets } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
-import { freshCampaign } from '../../src/games/monster-wars/campaign';
+import { freshCampaign, needsAmmoBayTarget } from '../../src/games/monster-wars/campaign';
 import { models, weapons } from '../../src/games/monster-wars/catalog';
 import { cellsOf, movePaths, occupied, placement, poseKey, tryForcedLanding } from '../../src/games/monster-wars/grid';
 
@@ -337,4 +337,17 @@ it('lists only affordable resupply actions and spends a charge only on legal res
   const next=act(b,command(b,action))!;
   expect(next.units.find(u=>u.id===source.id)?.ammo.supply).toBe(charges-1);
   expect(next.units.find(u=>u.id===target.id)?.ammo.superMissile).toBe(1);
+});
+
+it('requires a legal P24 designation and adds two rounds only to that weapon',()=>{
+  const c=freshCampaign('official');
+  const entry={model:'tank',weapons:['W09','W11'],equipment:['P24']};
+  expect(needsAmmoBayTarget(entry)).toBe(true);
+  expect(needsAmmoBayTarget({...entry,equipmentTargets:{P24:'tank'}})).toBe(true);
+  c.roster=[{...entry,equipmentTargets:{P24:'W09'}}];
+  expect(needsAmmoBayTarget(c.roster[0]!)).toBe(false);
+  const tank=unit({id:'tank',model:'tank',at:[5,5],facing:0},'player',1,100,c,0);
+  expect(tank.ammo.W09).toBe(weapons.W09!.uses!+2);
+  expect(tank.ammo.W11).toBe(weapons.W11!.uses);
+  expect(tank.equipmentTargets?.P24).toBe('W09');
 });

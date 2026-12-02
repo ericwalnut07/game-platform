@@ -1,5 +1,5 @@
 import './style.css';
-import { weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
+import { ammoBayTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
 import { available, campaignMissionIds, changeFavorite, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
 import { createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
@@ -557,6 +557,17 @@ root.addEventListener('change',ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;
   if(e.dataset.change==='model-group'){modelFilter=e.value;render();}
+  if(e.dataset.change==='ammo-bay'&&gear>=0){
+    const old=draftGear??campaign().roster[gear];
+    if(!old?.equipment.includes('P24'))return;
+    const entry=structuredClone(old);
+    if(e.value&&ammoBayTargets(entry.model,entry.weapons).includes(e.value)){
+      entry.equipmentTargets={...entry.equipmentTargets,P24:e.value};
+    }else if(entry.equipmentTargets)delete entry.equipmentTargets.P24;
+    draftGear=entry;
+    render();
+    return;
+  }
   if(e.dataset.change==='gear'&&gear>=0){
     const which=e.dataset.kind as 'weapons'|'equipment',i=Number(e.dataset.index),id=e.value;
     const old=draftGear??campaign().roster[gear];if(!old)return;
@@ -572,6 +583,10 @@ root.addEventListener('change',ev=>{
         }
         entry.equipment=entry.equipment.filter(id=>!removed.includes(id));
       }
+    }
+    const target=entry.equipmentTargets?.P24;
+    if(target&&(!entry.equipment.includes('P24')||!ammoBayTargets(entry.model,entry.weapons).includes(target))){
+      delete entry.equipmentTargets!.P24;
     }
     if(validEntry(campaign(),entry)){
       draftGear=entry;
