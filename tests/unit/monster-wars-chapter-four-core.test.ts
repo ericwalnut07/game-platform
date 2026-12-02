@@ -601,3 +601,25 @@ it('mitigates electronic stop and disruption with P12 while preserving issued su
     weapons.pulsarRadiator!.corePending=pending;
   }
 });
+
+it.each([
+  ['R06',0.8,1],
+  ['R17',0.9,0],
+] as const)('preserves %s electronic-stop resistance and issued support after save recovery',(model,attackFactor,movePenalty)=>{
+  const campaign={...freshCampaign(),nextBattle:2};
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  const robot=unit({id:'robot',model,at:[1,1],facing:0},'enemy',1,100);
+  const target=unit({id:'target',model:'R01',at:[7,7],facing:0},'enemy',1,100);
+  b.units=[robot,target];
+  target.barriers={robot:20};
+  const baseMove=movement(robot,b.round);
+  expect(applyElectronicStop(b,robot)).toBe(true);
+  const restored=decode(JSON.parse(JSON.stringify(encode({campaign,battle:b},'electronic-stop')))).payload.battle!;
+  const [source,protectedUnit]=restored.units;
+  expect(protectedUnit!.barriers).toEqual({robot:20});
+  expect(movement(source!,restored.round)).toBe(baseMove-movePenalty);
+  expect(effectiveAttack(restored,source!)).toBeCloseTo(robot.atk*attackFactor);
+  expect(applyElectronicStop(restored,source!)).toBe(false);
+  source!.disruptionThrough=restored.round+1;
+  expect(effectiveAttack(restored,source!)).toBeCloseTo(robot.atk*(model==='R17'?0.7:0.64));
+});

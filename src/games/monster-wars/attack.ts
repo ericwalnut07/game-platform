@@ -332,11 +332,15 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
         if((v.chill?.through??0)<through)v.chill={source:u.id,through};
       }
-      if(v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
-        if((id==='W34'||id==='pulsarEmp')&&applyElectronicStop(b,v))
-          addLog(b,name(v)+(v.electronicStop?.reduced?' 電子停止軽減':' 電子停止'));
+      if(modelFor(v.model).group==='ロボット'||v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
+        if((id==='W34'||id==='pulsarEmp')&&applyElectronicStop(b,v)){
+          const reduced=v.electronicStop?.reduced;
+          emit(b,{kind:'status',target:v.id,status:reduced?'reducedStop':'electronicStop',at:h.at,layer:h.layer});
+          addLog(b,name(v)+(reduced?' 電子停止軽減':' 電子停止'));
+        }
         if(id==='W33'||id==='W35'||id==='pulsarRadiator'){
           v.disruptionThrough=b.round+Number(b.side==='enemy')+(w.effectRounds??2)-1;
+          emit(b,{kind:'status',target:v.id,status:'disruption',at:h.at,layer:h.layer});
           addLog(b,name(v)+' 電磁障害');
         }
       }

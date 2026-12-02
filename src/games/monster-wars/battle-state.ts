@@ -27,7 +27,7 @@ export type BattleEvent =
   | {kind:'defeat';source:string;target:string;model:string;playerCredit:boolean}
   | {kind:'move';entity:string;from:Cell;to:Cell; facing?:Pose['facing']; forced?:boolean}
   | {kind:'stance';entity:string; stance:'guard'|'watch'}
-  | {kind:'status';target:string;status:'shellBreak'|'burn'|'chill'|'flightBlock';at:Cell;layer:Layer;cleared?:true}
+  | {kind:'status';target:string;status:'shellBreak'|'burn'|'chill'|'flightBlock'|'electronicStop'|'reducedStop'|'disruption';at:Cell;layer:Layer;cleared?:true}
   | {kind:'terrain-break';at:Cell}
   | {kind:'warning';source:string;weapon:string;area:Cell[];layer:Layer}
   | {kind:'spawn';entity:string};
@@ -48,17 +48,23 @@ export function clearIssuedSupport(b:Battle,source:Unit){
   }
 }
 export const electronicallyStopped=(b:Battle,u:Unit)=>!u.electronicStop?.reduced&&(u.electronicStop?.through??0)>=b.round;
+const reducedStopModels=new Set(['R06','R16','shieldron','resistStriker']);
+const highStopModels=new Set(['R17','R18','R19']);
+export const stopResistance=(u:Unit)=>highStopModels.has(u.model)?'high':
+  u.equipment.includes('P12')||reducedStopModels.has(u.model)?'reduced':'standard';
 export const reducedElectronicStop=(u:Unit,round:number)=>!!u.electronicStop?.reduced&&u.electronicStop.through>=round;
+export const electronicMovePenalty=(u:Unit,round:number)=>Number(reducedElectronicStop(u,round)&&stopResistance(u)==='reduced');
 export const disrupted=(u:Unit,round:number)=>(u.disruptionThrough??0)>=round;
 export function effectiveAttack(b:Battle,u:Unit){
-  const stop=reducedElectronicStop(u,b.round)?80:100;
+  const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
+  if(u.model==='R17')return u.atk*(stop+disruption-100)/100;
   return u.atk*stop*disruption/10000;
 }
 export function applyElectronicStop(b:Battle,target:Unit){
   const through=b.round+Number(target.side==='player'&&b.side==='enemy');
   if(target.hp<=0||(target.electronicStop?.immuneThrough??0)>=through)return false;
-  const reduced=target.equipment.includes('P12');
+  const reduced=stopResistance(target)!=='standard';
   target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
   if(reduced)return true;
   target.move=false;
