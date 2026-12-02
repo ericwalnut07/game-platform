@@ -26,7 +26,7 @@ export function hasRobotExpansionObjectiveBalance(missionNumber: number, difficu
 }
 export function applyRobotExpansionObjectiveBalance(
   objects: RobotObjectiveObjectsState, missionNumber: number, difficulty?: RobotExpansionEnemyKey["difficulty"],
-  version: RobotExpansionObjectiveBalanceVersion = 2
+  version: RobotExpansionObjectiveBalanceVersion = 1
 ): RobotObjectiveObjectsState {
   if (!hasRobotExpansionObjectiveBalance(missionNumber, difficulty)) return objects;
   if (version === 2 && missionNumber !== 1) throw new Error("M04 cannot use M01 balance v2");
