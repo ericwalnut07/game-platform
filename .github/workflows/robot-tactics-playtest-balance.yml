@@ -29,7 +29,7 @@ jobs:
       - name: Changed rules, save compatibility and short runtime smoke
         run: >-
           npx vitest run
-          tests/unit/robot-combat-friendly-integration.test.ts tests/unit/robot-friendly-presets.test.ts tests/unit/robot-hazards.test.ts
+          tests/unit/robot-combat-friendly-integration.test.ts tests/unit/robot-friendly-presets.test.ts tests/unit/robot-hazards.test.ts tests/unit/robot-late-playtest-regressions.test.ts
           tests/unit/robot-friendly-data-clearance.test.ts tests/unit/robot-convoy-clearance.test.ts
           tests/unit/robot-npc-ai-improvements.test.ts tests/unit/robot-early-integration.test.ts
           tests/unit/robot-early-objectives.test.ts
