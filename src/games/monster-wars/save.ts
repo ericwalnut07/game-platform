@@ -83,6 +83,10 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+      (!u.barriers||numbers(u.barriers,1,50)&&Object.keys(u.barriers).every(id=>b.units.some(source=>source.id===id&&source.side===u.side)))&&
+      (!u.analysis||typeof u.analysis==='object'&&!Array.isArray(u.analysis)&&Object.entries(u.analysis).every(([id,effect])=>
+        !!effect&&integer(effect.bonus,1,40)&&(effect.part===undefined||typeof effect.part==='string'&&Object.hasOwn(u.partMax,effect.part))&&
+        b.units.some(source=>source.id===id&&source.side!==u.side)))&&
       (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
       (u.attacksLeft===undefined||b.difficulty==='hard'&&integer(u.attacksLeft,0,models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&

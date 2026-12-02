@@ -458,3 +458,61 @@ it('can release a prepared warning after reserving its last round',()=>{
   resolveAttack(b,boss,'warningRay',plan!,false);
   expect(boss.ammo.warningRay).toBe(0);
 });
+
+it('uses a live barrier and expires it when its source side starts',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'apc',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'tank',at:[5,4],facing:0},'player',1,100);
+  const enemy=unit({id:'enemy',model:'K06',at:[5,3],facing:0},'enemy',1,100);
+  source.weapons.push('W49');
+  source.ammo.W49=4;
+  source.equipment=['P39'];
+  b.units=[source,target,enemy];
+  const aim={at:target.at,layer:'ground'} as const;
+  const damage=()=>planAttack(b,enemy,'gClaw',aim)!.hits[0]!.damage;
+  const baseline=damage();
+  const pending=weapons.W49!.corePending!;
+  try{
+    delete weapons.W49!.corePending;
+    const plan=planAttack(b,source,'W49',aim)!;
+    expect(plan.tactic).toEqual({id:'target',kind:'barrier',bonus:30});
+    resolveAttack(b,source,'W49',plan);
+    expect(damage()).toBeLessThan(baseline);
+    expect(source.ammo.W49).toBe(3);
+    source.hp=0;
+    expect(damage()).toBe(baseline);
+    source.hp=1;
+    b=act(b,command(b,{type:'end'}))!;
+    expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBe(30);
+    b=act(b,command(b,{type:'end'}))!;
+    expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBeUndefined();
+  }finally{
+    weapons.W49!.corePending=pending;
+  }
+});
+
+it('limits part analysis amplification to the designated live part',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'sniper',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K15',at:[5,2],facing:0},'enemy',1,100);
+  source.weapons.push('W48');
+  source.equipment=['P40'];
+  b.units=[source,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const baseline=planAttack(b,source,'sniper',aim)!.hits[0]!;
+  const pending=weapons.W48!.corePending!;
+  try{
+    delete weapons.W48!.corePending;
+    const plan=planAttack(b,source,'W48',{...aim,part:'wingL'})!;
+    expect(plan.tactic?.bonus).toBe(30);
+    resolveAttack(b,source,'W48',plan);
+    const analysed=planAttack(b,source,'sniper',aim)!.hits[0]!;
+    expect(analysed.damage).toBe(baseline.damage);
+    expect(analysed.parts.wingL).toBeGreaterThan(baseline.parts.wingL!);
+    expect(planAttack(b,source,'W48',{...aim,part:'wingR'})).toBeNull();
+  }finally{
+    weapons.W48!.corePending=pending;
+  }
+});

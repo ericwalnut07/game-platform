@@ -132,6 +132,11 @@ function placeReinforcements(b:Battle){
 }
 function startSide(b:Battle,side:Side){
   b.side=side;
+  const expires=b.units.filter(u=>u.side===side).map(u=>u.id);
+  for(const target of b.units)for(const id of expires){
+    if(target.barriers)delete target.barriers[id];
+    if(target.analysis)delete target.analysis[id];
+  }
   for(const u of b.units){
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=ready;u.main=ready;
@@ -278,7 +283,7 @@ export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan
   const w=weaponFor(u.model,id),seen=new Set<string>(),list:{target:Target;plan:Plan}[]=[];
   const area=w.shape==='cross'||w.shape==='square';
   const cone=w.status==='burn';
-  const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
+  const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'&&w.kind!=='analysis'?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
   for(const {at,layer} of candidates){
     const offsets:Cell[]=area?[[0,0],[0,1],[1,0],[-1,0],[0,-1],...(w.shape==='square'?[[1,1],[-1,1],[1,-1],[-1,-1]] as Cell[]:[])]:[[0,0]];
     for(const offset of offsets){

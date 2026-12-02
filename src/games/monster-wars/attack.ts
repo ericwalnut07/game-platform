@@ -4,7 +4,7 @@ import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate,
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 export type Hit = { id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string} };
+export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -109,6 +109,9 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
+  const activeSource=(id:string,side:Unit['side'])=>b.units.some(source=>source.id===id&&source.hp>0&&source.side===side);
+  bonus+=Math.max(0,...Object.entries(v.analysis??{}).filter(([id,effect])=>effect.part===part&&activeSource(id,u.side)).map(([,effect])=>effect.bonus));
+  const barrier=Math.max(0,...Object.entries(v.barriers??{}).filter(([id])=>activeSource(id,v.side)).map(([,value])=>value));
   if(b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&ally.equipment.includes('P38')&&
     cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2))))bonus+=5;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
@@ -137,7 +140,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
-  return armorMultiplier*base*(100+bonus)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
+  return (100-barrier)/100*armorMultiplier*base*(100+bonus)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
 }
 function aggregate(values:Map<string,number>,hits:number){
   const sorted=[...values.values()].sort((a,b)=>b-a);
@@ -175,6 +178,20 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const first=b.round+Number(b.side!==victim.side&&victim.side==='player');
     return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
       flightBlock:{id:victim.id,through:first+(w.effectRounds??1)-1}};
+  }
+  if(w.kind==='analysis'||w.kind==='barrier'){
+    const kind=w.kind;
+    const candidates=kind==='analysis'?opposed(b,u):b.units.filter(v=>v.side===u.side&&v.id!==u.id&&v.hp>0);
+    const victim=candidates.find(v=>cellsOf(v).some(c=>c.layer===target.layer&&same(c.at,target.at)));
+    if(!victim||victim.model==='facility')return null;
+    if(target.part!==undefined){
+      const part=modelFor(victim.model).parts?.find(p=>p.id===target.part);
+      if(kind!=='analysis'||!part||!victim.parts[part.id]||partLayer(victim,part)!==target.layer||
+        !includes(partCells(victim,part.id),target.at))return null;
+    }
+    const bonus=w.power+10*Number(u.equipment.includes(kind==='analysis'?'P40':'P39'));
+    return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
+      tactic:{id:victim.id,kind,bonus,...(target.part!==undefined?{part:target.part}:{})}};
   }
   if(w.kind){
     const v=b.units.find(v=>v.side===u.side&&v.id!==u.id&&v.hp>0&&cellsOf(v).some(m=>m.layer===target.layer&&same(m.at,target.at)));
@@ -227,6 +244,13 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     target.flightBlock={through,immuneThrough:through+1};
     emit(b,{kind:'status',target:id,status:'flightBlock',at:plan.aim.at,layer:plan.aim.layer});
     addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
+  }
+  if(plan.tactic){
+    const effect=plan.tactic;
+    const target=b.units.find(v=>v.id===effect.id)!;
+    if(effect.kind==='barrier')(target.barriers??={})[u.id]=effect.bonus;
+    else (target.analysis??={})[u.id]={bonus:effect.bonus,...(effect.part===undefined?{}:{part:effect.part})};
+    addLog(b,name(u)+' → '+name(target)+' '+w.name);
   }
   if(hitEvent){
     const v=b.units.find(v=>v.id===hitEvent.id)!;
