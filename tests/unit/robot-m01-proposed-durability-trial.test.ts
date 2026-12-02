@@ -65,11 +65,20 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"
  }
  return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
 }
-function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"|"upgraded"="recommended",additionalSpawn?:{x:number;y:number}){
+function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"|"upgraded"="recommended",additionalSpawn?:{x:number;y:number},squadShift?:"north"|"corners"){
  const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
  const added=state.units.find(u=>u.id==="expansion-medium-mobile");
  if(additionalSpawn&&(!added||state.units.some(u=>u.id!==added.id&&u.position?.x===additionalSpawn.x&&u.position?.y===additionalSpawn.y)))throw Error("Spawn unavailable");
- const projected=additionalSpawn?{...state,units:state.units.map(u=>u.id===added!.id?{...u,position:additionalSpawn}:u)}:state;
+ const squadPositions:Record<string,{x:number;y:number}>={};
+ if(squadShift){
+  for(let i=1;i<=3;i++){
+   squadPositions["frontline-1:"+i]={x:(squadShift==="corners"?i-1:i),y:0};
+   squadPositions["assault-1:"+i]={x:(squadShift==="corners"?i+7:i+8),y:0};
+  }
+ }
+ const projected=additionalSpawn||squadShift?{...state,units:state.units.map(u=>
+   u.id===added?.id&&additionalSpawn?{...u,position:additionalSpawn}:
+   squadPositions[u.id]?{...u,position:squadPositions[u.id]}:u)}:state;
  let scene=scheduleRobotFormalBattle(projected);
  let firstEnemy:null|{damage:number,remaining:number,round:number,actor:string}=null;
  const attackers:Array<{actor:string,damage:number,round:number}>=[];
@@ -93,7 +102,7 @@ function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"
  }
  const result=getRobotBattleResult(scene).result;
  expect(()=>decodeRobotBattleCore(JSON.parse(JSON.stringify(scene)))).not.toThrow();
- return {difficulty,mode,role,hp:facility.hp,def:facility.def,spawn:added?.position,trialSpawn:additionalSpawn,firstEnemy,attackers,timeline,result,round:scene.allied.round,
+ return {difficulty,mode,role,hp:facility.hp,def:facility.def,spawn:added?.position,trialSpawn:additionalSpawn,squadShift,firstEnemy,attackers,timeline,result,round:scene.allied.round,
   finalHp:getRobotBattleFacilities(scene)[0]!.hp};
 }
 
@@ -133,5 +142,15 @@ it.each(["hardest","inferno"] as const)("M01 %s upgraded previously unlocked wea
   console.log("M01_UPGRADED "+JSON.stringify({difficulty,mode,result:trial.result,round:trial.round,
     timeline:trial.timeline,attackers:trial.attackers}));
   expect(trial.firstEnemy?.damage).toBe(0);
+ }
+});
+
+it("compares repositioned M01 base squads without cutting the enemy count or level",()=>{
+ for(const difficulty of ["hardest","inferno"] as const)for(const squads of ["north","corners"] as const){
+   for(const role of ["recommended","upgraded"] as const){
+    const result=scenario(difficulty,role==="upgraded"?"guard":"passive",role,undefined,squads);
+    console.log("M01_SQUAD_TRIAL "+JSON.stringify({difficulty,squads,role,result:result.result,round:result.round,
+      attackers:result.attackers,timeline:result.timeline}));
+   }
  }
 });
