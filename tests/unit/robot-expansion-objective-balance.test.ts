@@ -166,4 +166,8 @@ it.each(["hardest","inferno"] as const)("M01 %s additional medium starts at M1 w
   const extra = getRobotBattleUnit(state,"expansion-medium-mobile");
   expect(extra.position).toEqual({ x: 12, y: 0 });
   expect(state.units.filter(u=>!robotBattleIsAlly(u))).toHaveLength(7); // 6 light members + one medium
+  expect(["frontline-1:1","frontline-1:2","frontline-1:3"].map(id=>getRobotBattleUnit(state,id).position))
+    .toEqual([{x:1,y:0},{x:2,y:0},{x:3,y:0}]);
+  expect(["assault-1:1","assault-1:2","assault-1:3"].map(id=>getRobotBattleUnit(state,id).position))
+    .toEqual([{x:9,y:0},{x:10,y:0},{x:11,y:0}]);
 });
