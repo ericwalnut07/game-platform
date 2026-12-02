@@ -17,6 +17,9 @@ export type Unit = Pose & {
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
+  usedOrgans?:string[];
+  genesionEvolution?:GenesionEvolution;
+  genesionDamage?:{group:GenesionEvolution; amount:number}[];
   genesionAdaptation?:{attribute:Attribute; until:number}[];
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
@@ -61,6 +64,34 @@ export const disrupted=(u:Unit,round:number)=>(u.disruptionThrough??0)>=round;
 export const nexaComplement=(b:Battle,u:Unit)=>!reducedElectronicStop(u,b.round)&&
   !!u.parts.regeneration&&!!u.parts.reactor&&!!u.parts.control;
 export const genesionFormOf=(u:Unit)=>u.model==='B04'?genesionForms[u.genesionForm??'bio-dominant']:undefined;
+export const genesionEvolutionGroups=['armor','area','regeneration','biological'] as const;
+type GenesionEvolution=typeof genesionEvolutionGroups[number];
+const evolutionByAttribute:Record<Attribute,GenesionEvolution>={gun:'armor',shell:'armor',blast:'area',impact:'area',
+  heat:'regeneration',cold:'regeneration',electric:'biological',beam:'biological'};
+const canEvolve=(u:Unit)=>u.model==='B04'&&u.hp>0&&!!u.parts.evolutionCore&&
+  u.genesionForm!=='mechanical-rampage'&&u.genesionForm!=='fusion-collapse';
+export function recordGenesionDamage(u:Unit,attribute:Attribute,amount:number){
+  if(!canEvolve(u)||!amount)return;
+  const group=evolutionByAttribute[attribute], previous=u.genesionDamage??[];
+  u.genesionDamage=[...previous.filter(entry=>entry.group!==group),
+    {group,amount:(previous.find(entry=>entry.group===group)?.amount??0)+amount}];
+}
+export function beginGenesionEvolution(u:Unit){
+  const damage=u.genesionDamage;
+  delete u.genesionDamage;
+  delete u.genesionEvolution;
+  if(!canEvolve(u)||!damage?.length)return;
+  u.genesionEvolution=damage.reduce((best,entry)=>entry.amount>=best.amount?entry:best).group;
+}
+export function genesionEvolutionBonus(u:Unit,group:GenesionEvolution,normal:number,rampage:number){
+  return canEvolve(u)&&u.genesionEvolution===group?(u.genesionForm==='bio-rampage'?rampage:normal):0;
+}
+export function genesionActions(b:Battle,u:Unit){
+  const phase=u.genesionForm??'bio-dominant';
+  if(phase==='bio-dominant')return 1;
+  if(phase==='mechanical-dominant')return b.difficulty==='hard'?2:1;
+  return b.difficulty==='easy'||phase==='fusion-collapse'?1:2;
+}
 export function advanceGenesionForm(u:Unit){
   if(u.model!=='B04'||!u.hp||u.genesionForm&&u.genesionForm!=='bio-dominant'&&u.genesionForm!=='mechanical-dominant')return;
   if(u.hp*100<=u.maxHp*35){

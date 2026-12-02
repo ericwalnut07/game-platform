@@ -1,6 +1,6 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { clearIssuedSupport, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { genesionOrgan, canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
+import { clearIssuedSupport, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -135,20 +135,22 @@ function startSide(b:Battle,side:Side){
   for(const u of b.units){
     if(u.side===side){
       clearIssuedSupport(b,u);
+      delete u.usedOrgans;
       if(u.genesionAdaptation)u.genesionAdaptation=u.genesionAdaptation.filter(e=>e.until>b.round);
     }
     if(u.disruptionThrough!==undefined&&u.disruptionThrough<b.round)delete u.disruptionThrough;
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=u.main=ready&&!electronicallyStopped(b,u);
-    const attacks=u.main&&b.difficulty==='hard'?modelFor(u.model).hardActions:undefined;
+    const attacks=u.main?(u.model==='B04'?genesionActions(b,u):b.difficulty==='hard'?modelFor(u.model).hardActions:undefined):undefined;
     if(attacks!==undefined)u.attacksLeft=attacks;
     else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
+      if(u.model==='B04')beginGenesionEvolution(u);
       const emp=reducedElectronicStop(u,b.round);
       const rate=u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
-        u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0):0):
+        u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
         u.model==='B01'&&emp?4:modelFor(u.model).regeneration??0;
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)/100));
       if(amount>0){
@@ -171,7 +173,8 @@ function endSide(b:Battle){
   }
   if(b.side==='player'){startSide(b,'enemy');return;}
   if(b.warning&&b.round>=b.warning.due){
-    if(b.warning.delays===0){b.warning.due++;b.warning.delays++;}
+    if(b.warning.weapon==='genesionNova')cancelWarning(b,b.units.find(u=>u.id===b.warning?.source)!);
+    else if(b.warning.delays===0){b.warning.due++;b.warning.delays++;}
     else cancelWarning(b,b.units.find(u=>u.id===b.warning?.source)!);
   }
   for(const u of b.units.filter(u=>u.hp>0&&u.burn)){
@@ -239,12 +242,14 @@ export function act(state:Battle,command:Command):Battle|null{
         const target=active?active.target:a.target;
         const plan=planAttack(b,u,a.weapon,target,active?{fixed:active.cells}:{prepare:true});
         if(!plan)return null;
+        const organ=genesionOrgan(u,a.weapon);
+        if(organ)(u.usedOrgans??=[]).push(organ);
         if(u.attacksLeft!==undefined)u.attacksLeft--;
         u.main=(u.attacksLeft??0)>0;
         if(plan.weapon.telegraph&&!active){
           const ammo=u.ammo[a.weapon];
           if(ammo!==undefined)u.ammo[a.weapon]=ammo-1;
-          b.warning={source:u.id,weapon:a.weapon,target:{...target,origin:plan.origin},cells:plan.area,due:b.round+1,delays:0};
+          b.warning={source:u.id,weapon:a.weapon,target:{...target,origin:plan.origin},cells:plan.area,due:b.round+(a.weapon==='genesionNova'?2:1),delays:0};
           emit(b,{kind:'warning',source:u.id,weapon:a.weapon,area:plan.area,layer:target.layer});
           addLog(b,name(u)+' が光線を予告');
         }else{
@@ -259,6 +264,11 @@ export function act(state:Battle,command:Command):Battle|null{
       }
       case 'guard': {
         if(!u.main)return null;
+        if(u.model==='B04'&&b.warning?.source===u.id&&b.warning.weapon==='genesionNova'&&
+          b.warning.due===b.round&&(u.attacksLeft??0)>1){
+          u.attacksLeft!--;
+          break;
+        }
         u.main=false;u.move=false;u.guarding=true;emit(b,{kind:'stance',entity:u.id,stance:'guard'});break;
       }
       case 'watch': {

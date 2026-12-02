@@ -169,7 +169,7 @@ export const weapons: Record<string, Weapon> = {
   genesionBeam: gun('融合制圧光線','beam',230,1,2,8,both,{operation:'fusion',parts:['chest'],afterMove:80,cooldown:2,pierce:25,...front,corePending:'融合武装・演出'}),
   genesionShockwave: gun('超融合衝撃波','impact',180,1,1,3,both,{operation:'fusion',parts:['chest'],cooldown:3,both:true,indirect:true,corePending:'融合武装・外周3・演出'}),
   genesionPiercer: gun('極大融合貫通砲','beam',320,1,3,12,both,{operation:'fusion',parts:['chest','fusionCore'],both:true,shape:'line',telegraph:true,stationary:true, cooldown:4,pierce:35,directed:'cardinal',corePending:'融合武装・予告・演出'}),
-  genesionNova: gun('ジェネシス・ノヴァ','beam',380,1,1,5,both,{operation:'fusion',parts:['chest','evolutionCore','adaptationCore','fusionCore'],both:true,indirect:true,telegraph:true,stationary:true,pierce:40,uses:1,corePending:'完全融合限定・戦1回・外周5・充填予告・演出'}),
+  genesionNova: gun('ジェネシス・ノヴァ','beam',380,1,1,5,both,{operation:'fusion',parts:['chest','evolutionCore','adaptationCore','fusionCore'],shape:'perimeter',both:true,indirect:true,telegraph:true,stationary:true,pierce:40,uses:1,corePending:'完全融合限定・戦1回・外周5・充填予告・演出'}),
   valneckLongArm: gun('長腕打撃','impact',150,1,1,2,ground,{corePending:'両層占有・任務妨害AI・演出'}),
   valneckJaw: gun('捕食顎撃','impact',170,1,1,2,air,{corePending:'両層占有・任務妨害AI・演出'}),
   valneckBeam: gun('生体光線','beam',130,1,2,5,both,{cooldown:2,corePending:'両層占有・任務妨害AI・演出'}),

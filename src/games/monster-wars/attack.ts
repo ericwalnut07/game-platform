@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -24,9 +24,17 @@ function genesionWeaponFactor(u:Unit,w:Weapon){
   if(w.name===weaponFor('B04','genesionNova').name)return u.genesionForm==='complete-fusion'?100:0;
   return w.operation==='biological'?form.organic:w.operation==='mechanical'?form.mechanical:form.fusion;
 }
+export function genesionOrgan(u:Unit,id:string){
+  if(u.model!=='B04')return undefined;
+  if(id==='genesionWing')return 'wings';
+  return weaponFor(u.model,id).parts?.[0];
+}
 export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   if(electronicallyStopped(b,u)||!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
+  const organ=genesionOrgan(u,id);
+  if(organ&&(!reserved&&u.usedOrgans?.includes(organ)||
+    organ==='chest'&&!reserved&&b.warning?.source===u.id&&b.warning.weapon==='genesionNova'))return false;
   return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
@@ -101,7 +109,7 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -117,7 +125,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const electronicPower=usesFusionElectronics(u)&&w.operation!=='biological'?
     (disrupted(u,b.round)?0.8:1)*(reducedElectronicStop(u,b.round)?0.7:1):1;
   const complementPower=u.model==='B03'&&w===weaponFor(u.model,'nexaFusion')&&!nexaComplement(b,u)?0.75:1;
-  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
+  const evolutionPower=w.operation==='biological'?1+genesionEvolutionBonus(u,'biological',20,30)/100:1;
+  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
@@ -149,7 +158,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
-  return (analysis:number,barrier:number)=>(100-barrier)/100*armorMultiplier*base*(100+bonus+analysis)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
+  const evolutionReduction=area&&!w.indirect?genesionEvolutionBonus(v,'area',20,30):0;
+  return (analysis:number,barrier:number)=>(100-evolutionReduction)/100*(100-barrier)/100*armorMultiplier*base*(100+bonus+analysis)/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100;
 }
 function aggregate(values:number[],hits:number){
   const sorted=values.sort((a,b)=>b-a);
@@ -170,6 +180,7 @@ export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:strin
 export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ reaction?:boolean; prepare?:boolean; fixed?:Cell[] }={}):Plan|null {
   const reserved=options.fixed!==undefined&&b.warning?.source===u.id&&b.warning.weapon===id;
   if(!canArm(b,u,id,reserved)||!inside(target.at,b.size))return null;
+  if(u.model==='B04'&&id==='genesionNova'&&(u.attacksLeft??1)!==1)return null;
   const base=weaponFor(u.model,id);
   const rangeEquipment=base.kind?'P37':'P28';
   const w:Weapon=u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id?
@@ -220,7 +231,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const amount=ammo?resupplyAmount(u,w,v,ammo):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
-  const area=options.fixed?options.fixed.filter(c=>w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
+  const area=options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
     if(v.model==='facility'&&!w.facility)continue;
@@ -361,7 +372,10 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
           addLog(b,name(v)+' 電磁障害');
         }
       }
-      if(w.attribute)updateGenesionAdaptation(b,v,w.attribute);
+      if(w.attribute){
+        if(b.side==='player'&&u.side==='player'&&!w.indirect)recordGenesionDamage(v,w.attribute,actual);
+        updateGenesionAdaptation(b,v,w.attribute);
+      }
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
   }

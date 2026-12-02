@@ -717,3 +717,56 @@ it('updates Genesion’s body adaptation after damage and clears it on electroni
   expect(applyElectronicStop(restored,adapted!)).toBe(true);
   expect(adapted!.genesionAdaptation).toBeUndefined();
 });
+
+it('activates Genesion’s evolution at the enemy turn and clears it after a turn without qualifying damage',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  const boss=unit({id:'boss',model:'B04',at:[5,3],facing:0},'enemy',1,100);
+  b.units=[source,boss];
+  const aim={at:[5,6],layer:'ground'} as const;
+  resolveAttack(b,source,'tank',planAttack(b,source,'tank',aim)!);
+  expect(boss.genesionEvolution).toBeUndefined();
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.genesionEvolution).toBe('armor');
+  expect(effectiveDefense(b.units[1]!)).toBe(65);
+  b=act(b,command(b,{type:'end'}))!;
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.genesionEvolution).toBeUndefined();
+});
+
+it('reserves Nova once and restores the fixed warning and organ use through a save',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  source.hp=source.maxHp=5000;
+  const boss=unit({id:'boss',model:'B04',at:[5,3],facing:0},'enemy',1,100);
+  boss.genesionForm='complete-fusion';
+  b.units=[source,boss];
+  b.round=3;
+  b=act(b,command(b,{type:'end'}))!;
+  const aim={at:source.at,layer:'ground'} as const;
+  const nova={type:'attack',id:boss.id,weapon:'genesionNova',target:aim} as const;
+  const pending=weapons.genesionNova!.corePending!;
+  try{
+    delete weapons.genesionNova!.corePending;
+    expect(act(b,command(b,nova))).toBeNull();
+    b.units[1]!.attacksLeft=1;
+    b=act(b,command(b,nova))!;
+    expect(b.warning?.due).toBe(5);
+    expect(b.units[1]!.ammo.genesionNova).toBe(0);
+    const campaign={...freshCampaign(),nextBattle:2};
+    b=decode(JSON.parse(JSON.stringify(encode({campaign,battle:b},'nova')))).payload.battle!;
+    expect(b.units[1]!.usedOrgans).toEqual(['chest']);
+    expect(b.warning?.cells).toContainEqual(source.at);
+    for(let i=0;i<4;i++)b=act(b,command(b,{type:'end'}))!;
+    expect(b.round).toBe(5);
+    b.units[1]!.attacksLeft=1;
+    b=act(b,command(b,nova))!;
+    expect(b.warning).toBeUndefined();
+    expect(b.units[0]!.hp).toBeLessThan(source.hp);
+    expect(b.units[1]!.ammo.genesionNova).toBe(0);
+  }finally{
+    weapons.genesionNova!.corePending=pending;
+  }
+});

@@ -1,5 +1,5 @@
 import { genesionForms } from './genesion-forms';
-import { stopResistance } from './battle-state';
+import { genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
 import { available, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign } from './campaign';
 import type { Battle } from './battle-state';
@@ -85,6 +85,10 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+      (u.genesionEvolution===undefined||u.model==='B04'&&genesionEvolutionGroups.includes(u.genesionEvolution))&&
+      (u.genesionDamage===undefined||u.model==='B04'&&Array.isArray(u.genesionDamage)&&
+        new Set(u.genesionDamage.map(entry=>entry.group)).size===u.genesionDamage.length&&
+        u.genesionDamage.every(entry=>genesionEvolutionGroups.includes(entry.group)&&integer(entry.amount,1)))&&
       (u.genesionAdaptation===undefined||u.model==='B04'&&Array.isArray(u.genesionAdaptation)&&
         u.genesionAdaptation.length<=(genesionForms[u.genesionForm??'bio-dominant']?.adaptationSlots??0)&&
         new Set(u.genesionAdaptation.map(e=>e.attribute)).size===u.genesionAdaptation.length&&
@@ -103,7 +107,9 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
         !!effect&&integer(effect.bonus,1,40)&&(effect.part===undefined||typeof effect.part==='string'&&Object.hasOwn(u.partMax,effect.part))&&
         b.units.some(source=>source.id===id&&source.side!==u.side)))&&
       (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
-      (u.attacksLeft===undefined||b.difficulty==='hard'&&integer(u.attacksLeft,0,models[u.model]?.hardActions??0))&&
+      (u.usedOrgans===undefined||u.model==='B04'&&Array.isArray(u.usedOrgans)&&
+        new Set(u.usedOrgans).size===u.usedOrgans.length&&u.usedOrgans.every(id=>id==='wings'||Object.hasOwn(u.partMax,id)))&&
+      (u.attacksLeft===undefined||(u.model==='B04'||b.difficulty==='hard')&&integer(u.attacksLeft,0,u.model==='B04'?2:models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&
       (!u.chill||integer(u.chill.through,b.round,b.round+3)&&b.units.some(s=>s.id===u.chill?.source)))&&
     occupied(b).size===b.units.filter(u=>u.hp>0).flatMap(cellsOf).length&&
