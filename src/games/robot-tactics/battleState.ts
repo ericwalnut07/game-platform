@@ -1,3 +1,4 @@
+import { hasRobotExpansionObjectiveBalance } from "./expansionObjectiveBalance";
 import { findRobotEnemyCoreLevel } from "./enemyCoreLevels";
 import { chooseRobotPlaytestReinforcement, getRobotPlaytestReinforcement, usesRobotPlaytestEventWave } from "./playtestReinforcements";
 import { assertRobotM30GiantAttacks, getRobotM30GravityPenalty, resolveRobotM30GiantRoundStart } from "./m30GiantAttacks";
@@ -111,6 +112,8 @@ export interface RobotBattleCoreState {
   /** New equipment profiles; absent checkpoints retain their original allies. */
   readonly friendlyPresetVersion?: 2;
   readonly expansionDifficulty?: RobotExpansionEnemyKey["difficulty"];
+  /** Versioned durability overlay for new expansion sorties. Legacy saves use the Hard objects. */
+  readonly expansionObjectiveBalanceVersion?: 1;
   readonly initiative?: RobotBattleRoundInitiative;
   readonly turn: { readonly actorId: string | null; readonly serial: number; readonly actedActorIds: readonly string[] };
   readonly actionIds: readonly string[]; readonly attackIds: readonly string[];
@@ -206,10 +209,10 @@ export function makeRobotBattleBoss(key: RobotStageKey, position: RobotPosition,
 /** Trusted scenario construction only. Does not approve a stage, resolve missing
  * movement types, choose a speed tie-break or accept a client-supplied roster.
  */
-export function createRobotBattleCore(input: { readonly id: string; readonly key: RobotStageKey; readonly units: readonly RobotBattleUnit[]; readonly actors: readonly RobotBattleActor[]; readonly m30Elimination?: true }): RobotBattleCoreState {
+export function createRobotBattleCore(input: { readonly id: string; readonly key: RobotStageKey; readonly units: readonly RobotBattleUnit[]; readonly actors: readonly RobotBattleActor[]; readonly m30Elimination?: true; readonly expansionDifficulty?: RobotExpansionEnemyKey["difficulty"] }): RobotBattleCoreState {
   if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30].includes(input.key.missionNumber)) throw new Error("Only M01-M30 objective adapters are connected");
   const stage = input.m30Elimination ? getRobotM30EliminationPlan(input.key) : getRobotStagePlan(input.key), life = createRobotAlliedLifecycle(input.units.filter(robotBattleIsAlly).map(robotBattleLifeUnit));
-  const result: RobotBattleCoreState = { version: 1, id: input.id, key: { ...input.key }, board: { ...stage.board, walls: stage.board.walls.map(robotCellToPosition) }, respawnPriority: stage.respawnPriority.map(robotCellToPosition), units: input.units, actors: input.actors, allied: robotBattleAlliedLedger(life), objective: input.m30Elimination ? { kind: "m30-elimination", state: { result: "ongoing", resultReason: null, spawnedWaveIds: [] } } : input.key.missionNumber === 1 ? { kind: "m01", state: createRobotM01State(input.key.difficulty) } : input.key.missionNumber === 2 ? { kind: "m02", result: "ongoing", reason: null, bossId: "commander" } : input.key.missionNumber<=14 || [15,16,17,18,19,20,21,22,23,24,25,26,27,28,29].includes(input.key.missionNumber) ? {kind:"early",state:createRobotEarlyMission(input.key)} : { kind: "m30", state: createRobotM30State(input.key.difficulty) }, turn: { actorId: null, serial: 0, actedActorIds: [] }, actionIds: [], attackIds: [], latest: null, ai: { mode: "auto", instructions: Object.fromEntries(input.units.filter(u => u.kind === "friendly-ai").map(u => [u.id, { tacticId: "free-action" as const }])) } };
+  const result: RobotBattleCoreState = { version: 1, id: input.id, key: { ...input.key }, ...(hasRobotExpansionObjectiveBalance(input.key.missionNumber,input.expansionDifficulty)?{ expansionDifficulty: input.expansionDifficulty, expansionObjectiveBalanceVersion: 1 as const }:{}), board: { ...stage.board, walls: stage.board.walls.map(robotCellToPosition) }, respawnPriority: stage.respawnPriority.map(robotCellToPosition), units: input.units, actors: input.actors, allied: robotBattleAlliedLedger(life), objective: input.m30Elimination ? { kind: "m30-elimination", state: { result: "ongoing", resultReason: null, spawnedWaveIds: [] } } : input.key.missionNumber === 1 ? { kind: "m01", state: createRobotM01State(input.key.difficulty,input.expansionDifficulty) } : input.key.missionNumber === 2 ? { kind: "m02", result: "ongoing", reason: null, bossId: "commander" } : input.key.missionNumber<=14 || [15,16,17,18,19,20,21,22,23,24,25,26,27,28,29].includes(input.key.missionNumber) ? {kind:"early",state:createRobotEarlyMission(input.key,input.expansionDifficulty)} : { kind: "m30", state: createRobotM30State(input.key.difficulty) }, turn: { actorId: null, serial: 0, actedActorIds: [] }, actionIds: [], attackIds: [], latest: null, ai: { mode: "auto", instructions: Object.fromEntries(input.units.filter(u => u.kind === "friendly-ai").map(u => [u.id, { tacticId: "free-action" as const }])) } };
   return decodeRobotBattleCore(result);
 }
 /** Shared HP entities; no pseudo-unit or duplicated HP pool. */
@@ -660,8 +663,9 @@ export function assertRobotBattleCore(s: RobotBattleCoreState): void {
   for (const id of s.allied.controlledDefeatedThisRound) if (getRobotBattleUnit(s, id).kind !== "controlled" || !s.allied.waiting.some(w => w.unitId === id && w.defeatedRound === s.allied.round)) throw new Error("Invalid same-round defeat reference");
   if (s.units.filter(u => robotBattleIsAlly(u) && u.hp === 0).some(u => !s.allied.waiting.some(w => w.unitId === u.id))) throw new Error("Dead ally missing from respawn queue");
   if (s.allied.lostBySameRoundWipe !== (s.allied.controlledDefeatedThisRound.length === 3)) throw new Error("Invalid same-round wipe flag");
+  if (s.expansionObjectiveBalanceVersion !== undefined && (s.expansionObjectiveBalanceVersion !== 1 || !hasRobotExpansionObjectiveBalance(s.key.missionNumber,s.expansionDifficulty))) throw new Error("Invalid expansion objective balance version");
   if (s.objective.kind === "m01") {
-    const m = s.objective.state, canonical = createRobotM01State(s.key.difficulty), facility = m.objects.objects[0], expected = canonical.objects.objects[0]!;
+    const m = s.objective.state, canonical = createRobotM01State(s.key.difficulty,s.expansionObjectiveBalanceVersion===1?s.expansionDifficulty:undefined), facility = m.objects.objects[0], expected = canonical.objects.objects[0]!;
     if (s.key.missionNumber !== 1 || s.allied.round > getRobotBattleRoundLimit(s) || !facility || m.objects.objects.length !== 1 || JSON.stringify({ ...facility, hp: expected.hp }) !== JSON.stringify(expected)) throw new Error("Invalid M01 facility snapshot");
     integer(facility.hp); integer(m.objects.completedRound);
     unique(m.objects.appliedAttackIds); unique(m.spawnedWaveIds);
