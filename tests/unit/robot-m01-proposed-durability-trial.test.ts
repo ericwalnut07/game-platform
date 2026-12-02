@@ -1,3 +1,4 @@
+import { resolveRobotBasicPart } from "../../src/games/robot-tactics/equipment";
 import { expect, it } from "vitest";
 import { createRobotOfflineProgress } from "../../src/games/robot-tactics/offlineProgress";
 import { createRobotFormalBattleState } from "../../src/games/robot-tactics/stageDeployment";
@@ -40,7 +41,7 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"):
  const enemies=s.units.filter(e=>!robotBattleIsAlly(e)&&e.hp>0&&e.position);
  const pick=(state:RobotBattleCoreState)=>{
   const source=getRobotBattleUnit(state,u.id);
-  const choices=source.parts.flatMap(p=>{
+  const choices=source.parts.filter(p=>resolveRobotBasicPart(p.partId,p.level).slot==="weapon").flatMap(p=>{
    const opt=getRobotBattleNormalAttackOptions(state,p.partId);
    return opt.targetIds.map(targetId=>({weaponId:p.partId,targetId}));
   });
