@@ -505,6 +505,8 @@ it('limits part analysis amplification to the designated live part',()=>{
   const pending=weapons.W48!.corePending!;
   try{
     delete weapons.W48!.corePending;
+    expect(legalTargets(b,source,'W48').filter(a=>String(a.target.at)===String(aim.at)).map(a=>a.target.part))
+      .toEqual([undefined,'wingL']);
     const plan=planAttack(b,source,'W48',{...aim,part:'wingL'})!;
     expect(plan.tactic?.bonus).toBe(30);
     resolveAttack(b,source,'W48',plan);
@@ -512,6 +514,8 @@ it('limits part analysis amplification to the designated live part',()=>{
     expect(analysed.damage).toBe(baseline.damage);
     expect(analysed.parts.wingL).toBeGreaterThan(baseline.parts.wingL!);
     expect(planAttack(b,source,'W48',{...aim,part:'wingR'})).toBeNull();
+    target.parts.wingL=0;
+    expect(legalTargets(b,source,'W48').some(a=>a.target.part==='wingL')).toBe(false);
   }finally{
     weapons.W48!.corePending=pending;
   }

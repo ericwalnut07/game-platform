@@ -74,6 +74,13 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       attack={event,from,to,impact,end:start+duration,...(rule?{pattern:rule.pattern}:{})};
       const direction=heading(from,to),axis:Point=[Math.cos(direction),Math.sin(direction)];
       if(rule)attacks.push({weapon:event.weapon,pattern:rule.pattern});
+      if(w.kind==='analysis'||w.kind==='barrier'){
+        const analysis=w.kind==='analysis';
+        const color=analysis?'#ffda8c':'#91e9ff';
+        body('M08','support',u,start,240);
+        fx('EF16','ring',to,event.layer,impact,220,1,{color});
+        fx('EF16','text',to,event.layer,impact,260,.5,{text:analysis?'解析':'障壁',color});
+      }
       if(event.reaction)fx('EF16','ring',from,event.sourceLayer,start,180,.8,{color:'#ffe78e'});
       if(!simple&&rule){
         if(rule.muzzle){

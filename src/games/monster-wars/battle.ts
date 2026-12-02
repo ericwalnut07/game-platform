@@ -291,8 +291,12 @@ export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan
       if(seen.has(k)||!inside(next,b.size))continue;
       seen.add(k);
       const receiver=w.kind==='supply'?b.units.find(v=>v.hp>0&&v.side===u.side&&v.id!==u.id&&cellsOf(v).some(c=>c.layer===layer&&same(c.at,next))):undefined;
-      for(const ammo of receiver?Object.keys(receiver.capacity):[undefined]){
-        const target={at:next,layer,...(ammo?{ammo}:{})};
+      const analysed=w.kind==='analysis'?opposed(b,u).find(v=>cellsOf(v).some(c=>c.layer===layer&&same(c.at,next))):undefined;
+      const selections:Partial<Target>[]=receiver?Object.keys(receiver.capacity).map(ammo=>({ammo})):[
+        {},...(analysed?Object.keys(analysed.parts).map(part=>({part})):[]),
+      ];
+      for(const selection of selections){
+        const target={at:next,layer,...selection};
         const plan=planAttack(b,u,id,target,{prepare:true});
         if(plan)list.push({target,plan});
       }

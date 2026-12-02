@@ -144,7 +144,7 @@ function renderBattle(b:Battle,setup:boolean){
   const legal=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
   const plannedPath=planned?reachable.get(poseKey(planned)):undefined;
   const forecast=u&&plannedPath?predictMove(b,u,plannedPath):null;
-  const selectedAttack=target?legal.find(a=>a.target.layer===target!.layer&&a.target.ammo===target!.ammo&&same(a.target.at,target!.at)):undefined;
+  const selectedAttack=target?legal.find(a=>a.target.layer===target!.layer&&a.target.ammo===target!.ammo&&a.target.part===target!.part&&same(a.target.at,target!.at)):undefined;
   const route=plannedPath?.map((p:Pose)=>p.at)??[];
   const board=renderBoard(b,layerView,camera.cell||16,u?.id,setup,{
     moves:new Set([...reachable.keys()].map(k=>k.split(':')[0]!)),targets:new Set(legal.map(a=>String(a.target.at))),
@@ -164,6 +164,12 @@ function renderBattle(b:Battle,setup:boolean){
       btn(detail?'詳細を閉じる':'詳細を開く','detail')+'</section>':'';
   const validPoses=planned?dirs.filter(d=>reachable.has(poseKey({...planned!,facing:d}))):[];
   const targetList=mode==='attack'?(target?legal.filter(a=>same(a.target.at,target!.at)):legal.slice(0,30)):[];
+  function tacticLabel(tactic:NonNullable<ReturnType<typeof legalTargets>[number]['plan']['tactic']>){
+    const victim=b.units.find(v=>v.id===tactic.id)!;
+    if(tactic.kind==='barrier')return name(victim)+' ／ 防護障壁 '+tactic.bonus+'%';
+    const part=modelFor(victim.model).parts?.find(p=>p.id===tactic.part);
+    return name(victim)+' ／ '+(part?.label??'本体')+'解析 ＋'+tactic.bonus+'%';
+  }
   const choice=mode==='move'?(planned?
     '<p>目的地 '+planned.at.map(n=>n+1).join(',')+'　移動費 '+(plannedPath?.at(-1)?.cost??0)+'</p><div class="actions">'+validPoses.map(d=>btn(arrows[d],'face',String(d),false,planned?.facing===d?'on':'')).join('')+btn('移動を確定','confirmmove','',!plannedPath,'primary')+'</div>'+
     (forecast&&forecast.hp!==u?.hp?'<small>迎撃予測後のHP '+forecast.hp+'</small>':''):'<p>青緑のマスから目的地を選択</p>'):
@@ -175,9 +181,10 @@ function renderBattle(b:Battle,setup:boolean){
     selectedAttack.plan.hits.map(h=>{
       const victim=b.units.find(v=>v.id===h.id)!;
       return '<p>'+esc(name(victim))+' −'+h.damage+' ／ HP '+victim.hp+' → '+Math.max(0,victim.hp-h.damage)+' ／ 相性 '+h.affinity+'%'+(Object.keys(h.parts).length?'／部位 '+Object.entries(h.parts).map(([id,n])=>esc(modelFor(victim.model).parts!.find(p=>p.id===id)!.label)+' '+victim.parts[id]+' → '+Math.max(0,(victim.parts[id]??0)-n)).join('、'):'')+'</p>';}).join('')+
+    (selectedAttack.plan.tactic?'<p>'+esc(tacticLabel(selectedAttack.plan.tactic))+'</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
     (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':'射程・射線・対象層を満たす対象がいません')+'</p>')+
-    '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??''))).join('')+'</div>':
+    '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??''))).join('')+'</div>':
     mode==='watch'&&weapon?btn('迎撃を確定','confirmwatch','',false,'primary'):'';
   const canOrder=!setup&&b.rules!==1&&controllable;
   const automate=canOrder&&playerUnits(b).some(v=>v.automatic&&(v.move||v.main));
@@ -401,7 +408,7 @@ root.addEventListener('click',async ev=>{
     case 'edit':gear=Number(value);draftGear=undefined;commandScroll.set('formation-2',0);
       root.querySelectorAll('.command-scroll')[2]?.scrollTo(0,0);break;
     case 'formation-mode': {
-      if(screen!=='formation'||!c.roster[gear])return;
+      if(screen!=='formation'||!campaign().roster[gear])return;
       const automatic=value==='true';
       if(draftGear){
         draftGear={...draftGear,automatic};
@@ -470,7 +477,7 @@ root.addEventListener('click',async ev=>{
       }
       if(mode==='attack'&&u){
         const choices=legalTargets(b,u,weapon).filter(a=>cells.some(c=>c.layer===a.target.layer&&same(c.at,a.target.at))&&
-          (a.plan.support?.id===v.id||a.plan.flightBlock?.id===v.id||a.plan.hits.some(h=>h.id===v.id)));
+          (a.plan.support?.id===v.id||a.plan.flightBlock?.id===v.id||a.plan.tactic?.id===v.id||a.plan.hits.some(h=>h.id===v.id)));
         const next=choices.find(a=>a.target.layer===layer)??choices[0];
         if(next)chooseAim(next.target);
         else error('射程・射線・対象層を満たすマスがありません');
@@ -535,7 +542,7 @@ root.addEventListener('click',async ev=>{
       layer=value as Layer;
       if(target)target={...target,layer};if(layerView!=='both')layerView=layer;
       break;
-    case 'target':{const [l,x,y,ammo]=value.split(',');chooseAim({layer:l as Layer,at:[Number(x),Number(y)],...(ammo?{ammo}:{})});break;}
+    case 'target':{const [l,x,y,ammo,part]=value.split(',');chooseAim({layer:l as Layer,at:[Number(x),Number(y)],...(ammo?{ammo}:{}),...(part?{part}:{})});break;}
     case 'confirmmove':if(u&&planned)void battleAction({type:'move',id:u.id,pose:planned});return;
     case 'confirmattack':if(u&&target)void battleAction({type:'attack',id:u.id,weapon,target});return;
     case 'confirmwatch':if(u&&weapon)void battleAction({type:'watch',id:u.id,weapon});return;
