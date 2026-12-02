@@ -34,7 +34,7 @@ function create(difficulty: Diff, role: "recommended" | "unleveled" = "recommend
 }
 const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 
-function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"hold-shoot"):RobotBattleCoreState {
+function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"hold-shoot"|"guard"):RobotBattleCoreState {
  const actor=getRobotBattleActor(s),u=getRobotBattleUnit(s,actor.unitIds[0]!);
  const input={ actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s) };
  if(mode==="passive")return commitRobotBattleDefend(s,input);
@@ -51,9 +51,10 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"
  if(chosen)return commitRobotBattleNormalAttack(s,{...input,...chosen});
  if(mode==="hold-shoot")return commitRobotBattleDefend(s,input);
  const moves=getRobotBattleLegalMoves(s,u.id);
- const ranked=moves.map(m=>({pos:m.destination,d:Math.min(...enemies.map(e=>dist(m.destination,e.position!)))}))
+ const guardPoint={x:6,y:6};
+ const ranked=moves.map(m=>({pos:m.destination,d:mode==="guard"?dist(m.destination,guardPoint):Math.min(...enemies.map(e=>dist(m.destination,e.position!)))}))
  .sort((a,b)=>a.d-b.d);
- const goal=ranked.find(p=>p.d<Math.min(...enemies.map(e=>dist(u.position!,e.position!))));
+ const goal=ranked.find(p=>p.d<(mode==="guard"?dist(u.position!,guardPoint):Math.min(...enemies.map(e=>dist(u.position!,e.position!)))));
  if(goal){
   s=moveRobotBattleUnit(s,{actionId:"trial:"+i+":move",turnId:robotBattleTurnId(s),unitId:u.id,destination:goal.pos});
   if(getRobotBattleResult(s).result!=="ongoing")return s;
@@ -96,7 +97,7 @@ function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"
 
 it("logs five-difficulty M01 trial outcomes under passive and elementary intercept tactics",()=>{
  for(const difficulty of ["easy","normal","hard","hardest","inferno"] as const){
-  for(const mode of ["passive","hold-shoot","intercept"] as const){
+  for(const mode of ["passive","hold-shoot","intercept","guard"] as const){
    const result=scenario(difficulty,mode);
    console.log("M01_TRIAL "+JSON.stringify(result));
    expect(result.firstEnemy).not.toBeNull();
@@ -113,4 +114,13 @@ it("compares four nearby legal opening squares for the additional M01 mobile ene
    } catch(e){console.log("M01_SPAWN_BLOCKED "+difficulty+" "+x+","+y+" "+String(e));}
   }
  }
+});
+
+it.each(["hardest","inferno"] as const)("M01 %s M1 spawn prevents every R1 facility hit but maintains R2 pressure",difficulty=>{
+ const trial=scenario(difficulty,"passive");
+ expect(trial.spawn).toEqual({x:12,y:0});
+ expect(trial.firstEnemy?.damage).toBe(0);
+ expect(trial.attackers[0]).toMatchObject({actor:"expansion-medium-mobile",round:2});
+ expect(trial.timeline[0]).toMatchObject({round:1,damage:0});
+ expect(trial.result).toBe("lost");
 });
