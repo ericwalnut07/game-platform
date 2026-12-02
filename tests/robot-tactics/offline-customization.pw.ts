@@ -83,3 +83,27 @@ test("edited departure and retry retain training/frame; active battle offers no 
   await expect(page.getByText("確定済み行動 0件")).toBeVisible(); expect((await saved(page)).battle!.departure.party).toEqual(progress.party);
   await page.reload(); await expect(page.getByText("確定済み行動 0件")).toBeVisible(); expect((await saved(page)).progress).toEqual(progress);
 });
+
+
+test("all three controlled robots show read-only equipment and stats in the battle modal", async ({ page, context }) => {
+  await context.setOffline(true); await page.goto(app);
+  await page.getByRole("button", { name: "ミッション選択", exact: true }).click();
+  await page.getByRole("button", { name: /^M01 / }).click();
+  await page.getByRole("button", { name: "Easy", exact: true }).click();
+  const before = await saved(page);
+  for (let i = 1; i <= 3; i++) {
+    await page.getByRole("button", { name: `操作機${i} の位置を表示` }).click();
+    const dialog = page.getByRole("dialog", { name: `操作機${i}のステータス・装備` });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/コアLv/)).toBeVisible();
+    await expect(dialog.getByRole("table")).toContainText("近接");
+    await expect(dialog.getByText(/武器①：/)).toBeVisible();
+    await expect(dialog.getByText(/追加パーツ（/)).toBeVisible();
+    await dialog.getByRole("button", { name: "閉じる" }).click();
+  }
+  expect(await saved(page)).toEqual(before);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByRole("button", { name: "操作機1 の位置を表示" }).click();
+  await expect(page.getByRole("dialog", { name: "操作機1のステータス・装備" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "閉じる" }).click();
+});
