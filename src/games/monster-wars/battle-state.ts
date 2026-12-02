@@ -5,7 +5,7 @@ import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { available, rosterEntryReady } from './campaign';
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
-import type { Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
+import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
@@ -17,6 +17,7 @@ export type Unit = Pose & {
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
+  genesionAdaptation?:{attribute:Attribute; until:number}[];
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
@@ -68,6 +69,17 @@ export function advanceGenesionForm(u:Unit){
       (u.parts.adaptationCore?'mechanical-rampage':'fusion-collapse');
   }else if(u.hp*100<=u.maxHp*70)u.genesionForm='mechanical-dominant';
 }
+export function updateGenesionAdaptation(b:Battle,u:Unit,attribute:Attribute){
+  if(u.model!=='B04')return;
+  const slots=genesionFormOf(u)!.adaptationSlots;
+  if(!slots||!u.hp||!u.parts.adaptationCore||reducedElectronicStop(u,b.round)){
+    delete u.genesionAdaptation;
+    return;
+  }
+  const previous=u.genesionAdaptation??[];
+  const until=b.round+2+Number(b.side==='enemy');
+  u.genesionAdaptation=[...previous.filter(e=>e.attribute!==attribute),{attribute,until}].slice(-slots);
+}
 export function effectiveAttack(b:Battle,u:Unit){
   const form=genesionFormOf(u);
   if(form)return u.atk*form.attack/100;
@@ -82,6 +94,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   if(target.hp<=0||(target.electronicStop?.immuneThrough??0)>=through)return false;
   const reduced=stopResistance(target)!=='standard';
   target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
+  if(target.model==='B04')delete target.genesionAdaptation;
   if(reduced)return true;
   target.move=false;
   target.main=false;

@@ -133,7 +133,10 @@ function placeReinforcements(b:Battle){
 function startSide(b:Battle,side:Side){
   b.side=side;
   for(const u of b.units){
-    if(u.side===side)clearIssuedSupport(b,u);
+    if(u.side===side){
+      clearIssuedSupport(b,u);
+      if(u.genesionAdaptation)u.genesionAdaptation=u.genesionAdaptation.filter(e=>e.until>b.round);
+    }
     if(u.disruptionThrough!==undefined&&u.disruptionThrough<b.round)delete u.disruptionThrough;
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';

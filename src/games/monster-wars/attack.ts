@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -91,11 +91,13 @@ function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
 const affinityArmor:Partial<Record<Attribute,readonly [string,number]>>={
   heat:['P10',20],cold:['P11',20],beam:['P13',25],
 };
-export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute){
+export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
-  return Math.max(25,Math.min(200,base-reduction+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
+  const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
+    u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
+  return Math.max(25,Math.min(200,base-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
@@ -106,7 +108,7 @@ function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
 }
 function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Layer,reaction:boolean,part?:string){
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
-  const affinity=effectiveAffinity(b,v,attr);
+  const affinity=effectiveAffinity(b,v,attr,part);
   const pierce=(w.pierce??0)+(gear.includes('P02')&&['gun','shell','beam'].includes(attr)?15:0);
   const def=effectiveDefense(v)*(100-Math.min(100,pierce))/100;
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
@@ -359,6 +361,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
           addLog(b,name(v)+' 電磁障害');
         }
       }
+      if(w.attribute)updateGenesionAdaptation(b,v,w.attribute);
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
   }

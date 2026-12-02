@@ -85,6 +85,11 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+      (u.genesionAdaptation===undefined||u.model==='B04'&&Array.isArray(u.genesionAdaptation)&&
+        u.genesionAdaptation.length<=(genesionForms[u.genesionForm??'bio-dominant']?.adaptationSlots??0)&&
+        new Set(u.genesionAdaptation.map(e=>e.attribute)).size===u.genesionAdaptation.length&&
+        u.genesionAdaptation.every(e=>['gun','shell','blast','heat','cold','electric','beam','impact'].includes(e.attribute)&&
+          integer(e.until,b.round,b.round+3)))&&
       (u.genesionForm===undefined||u.model==='B04'&&Object.hasOwn(genesionForms,u.genesionForm))&&
       (u.disruptionThrough===undefined||integer(u.disruptionThrough,b.round,b.round+2))&&
       (u.electronicStop===undefined||!!u.electronicStop&&integer(u.electronicStop.through,b.round-1,b.round+1)&&

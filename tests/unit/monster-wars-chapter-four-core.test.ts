@@ -697,3 +697,23 @@ it('turns off Genesion’s reactor barrier with EMP and preserves regeneration',
   expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.04));
   expect(b.units[1]!.main).toBe(true);
 });
+
+it('updates Genesion’s body adaptation after damage and clears it on electronic stop after save recovery',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  const boss=unit({id:'boss',model:'B04',at:[5,3],facing:0},'enemy',1,100);
+  b.units=[source,boss];
+  const aim={at:[5,6],layer:'ground'} as const;
+  const initial=planAttack(b,source,'tank',aim)!;
+  expect(boss.genesionAdaptation).toBeUndefined();
+  resolveAttack(b,source,'tank',initial);
+  const campaign={...freshCampaign(),nextBattle:2};
+  const restored=decode(JSON.parse(JSON.stringify(encode({campaign,battle:b},'adaptation')))).payload.battle!;
+  const [attacker,adapted]=restored.units;
+  const next=planAttack(restored,attacker!,'tank',aim)!;
+  expect(next.hits[0]!.damage).toBeLessThan(initial.hits[0]!.damage);
+  expect(next.hits[0]!.parts).toEqual(initial.hits[0]!.parts);
+  expect(applyElectronicStop(restored,adapted!)).toBe(true);
+  expect(adapted!.genesionAdaptation).toBeUndefined();
+});
