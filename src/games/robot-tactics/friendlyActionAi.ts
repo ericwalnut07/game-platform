@@ -1,3 +1,4 @@
+import { getRobotFriendlyDataInteractionCells } from "./friendlyDataClearance";
 import { commitRobotExpansionSpecial, getRobotExpansionSpecialOptions, isRobotExpansionSpecialWeapon } from "./battleWeaponActions";
 import { commitRobotActiveCombat, getRobotActiveCombatOptions, type RobotActiveCombatKind } from "./activeCombat";
 import { commitRobotBattleBlast, getRobotBattleBlastOptions } from "./battleBlast";
@@ -7,7 +8,7 @@ import { commitRobotAddonStrike, getRobotAddonStrikeOptions, commitRobotDelta, g
 import { commitRobotFormation, getRobotFormationOptions } from "./formations";
 import { getRobotDefensiveFormationValue, getRobotFriendlyIncoming } from "./friendlyFormationAi";
 import { commitRobotRemainingStrike, getRobotRemainingStrikeOptions, type RobotRemainingStrike } from "./remainingCombat";
-import { commitRobotBattleDefend, commitRobotBattleShield, getRobotBattleFacilities, getRobotBattleUnit, getRobotBattleResult, robotBattleIsAlly, type RobotBattleCoreState, type RobotBattleUnit } from "./battleState";
+import { commitRobotBattleDefend, commitRobotBattleShield, getRobotBattleFacilities, getRobotBattleUnit, getRobotBattleResult, robotBattleIsAlly, sameRobotCoreCell, type RobotBattleCoreState, type RobotBattleUnit } from "./battleState";
 import { getRobotFacilityGuards, resolveRobotFacilityDamage } from "./facilityDefense";
 import { getRobotActionEnergyBlock } from "./energy";
 import { resolveRobotBasicPart } from "./equipment";
@@ -83,9 +84,11 @@ export function chooseRobotFriendlyAction(s: RobotBattleCoreState, source: Robot
   const defended = getRobotBattleUnit(normal, source.id).defended;
   let best = normal, bestScore = score(normal, defended ? protection(normal, source.id) : 0);
   const clearance = robotNpcConvoyClearance(s, source, source.position!);
+  const dataCells = getRobotFriendlyDataInteractionCells(s);
   const consider = (next: RobotBattleCoreState, extra = 0) => {
     const landing = getRobotBattleUnit(next, source.id).position;
     if (landing && robotNpcConvoyClearance(next, source, landing) < clearance) return;
+    if (landing && !sameRobotCoreCell(landing, source.position!) && dataCells.some(cell => sameRobotCoreCell(cell, landing))) return;
     const utility = score(next, extra);
     if (utility > bestScore) { best = next; bestScore = utility; }
   };

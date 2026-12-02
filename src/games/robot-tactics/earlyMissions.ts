@@ -273,11 +273,15 @@ export function spawnRobotEarlyWave(s:RobotBattleCoreState,round:number,occupied
   }
   return{state:m,spawned,deferredWaveIds};
 }
+/** Shared with friendly AI so mission variants never use an obsolete terminal. */
+export function robotEarlyDataTransmitCell(key: RobotStageKey): RobotPosition {
+  return robotCellToPosition(lateData[key.missionNumber]?.[1] ?? (key.missionNumber === 21 ? "I12" : "I13"));
+}
 export function getRobotEarlyDataAction(s:RobotBattleCoreState,unitId:string,kind:"pickup"|"transmit"):string|null {
   const u=s.units.find(u=>u.id===unitId);
   if(s.objective.kind!=="early"||![7,14,21,24,27,29].includes(s.key.missionNumber)||!u||u.kind!=="controlled"||u.hp<=0||!u.position||!u.energy.turnOpen||u.energy.action||s.objective.state.data!.sent)return"データ操作は実行できません";
   const d=s.objective.state.data!;
-  return kind==="pickup"?d.cell&&same(d.cell,u.position)&&u.carriedObjectiveId===null?null:"データのあるマスへ移動してください":d.carrierId===u.id&&same(u.position,robotCellToPosition(lateData[s.key.missionNumber]?.[1]??(s.key.missionNumber===21?"I12":"I13")))?null:`データ運搬機を${lateData[s.key.missionNumber]?.[1]??(s.key.missionNumber===21?"I12":"I13")}へ移動してください`;
+  return kind==="pickup"?d.cell&&same(d.cell,u.position)&&u.carriedObjectiveId===null?null:"データのあるマスへ移動してください":d.carrierId===u.id&&same(u.position,robotEarlyDataTransmitCell(s.key))?null:`データ運搬機を${lateData[s.key.missionNumber]?.[1]??(s.key.missionNumber===21?"I12":"I13")}へ移動してください`;
 }
 /** Strict additive save codec; immutable mission definitions are always reconstructed. */
 export function assertRobotEarlyMission(s:RobotBattleCoreState):void {
