@@ -11,8 +11,8 @@ const V1 = {
  * M04 preserves its existing v1 profile.
  */
 const V2 = {
-  hardest: { 1: { hp: 230, def: 95 }, 4: { hp: 320, def: 60 } },
-  inferno: { 1: { hp: 260, def: 105 }, 4: { hp: 450, def: 70 } },
+  hardest: { 1: { hp: 230, def: 85 }, 4: { hp: 320, def: 60 } },
+  inferno: { 1: { hp: 260, def: 95 }, 4: { hp: 450, def: 70 } },
 } as const;
 
 export type RobotExpansionObjectiveBalanceVersion = 1 | 2;
