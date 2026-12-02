@@ -14,6 +14,7 @@ function adoptedStage() {
 const stage = adoptedStage();
 const same = (a: RobotPosition, b: RobotPosition) => a.x === b.x && a.y === b.y;
 const cellKey = (p: RobotPosition) => p.x + "," + p.y;
+export const ROBOT_M30_TRANSMISSION_CELL = robotCellToPosition("I14");
 export const ROBOT_M30_DATA_ID = "command-archives";
 export interface RobotM30State {
   readonly difficulty: RobotDifficulty; readonly round: number;
@@ -82,7 +83,7 @@ export function commitRobotM30DataAction<T extends RobotAlliedLifeUnit>(state: R
   if (action === "pickup") {
     if (state.data.carrierId !== null || state.data.cell === null || !same(actor.position, state.data.cell) || actor.carriedObjectiveId !== null) throw new Error("Actor cannot pick up this data");
   } else if (action === "transmit") {
-    if (state.data.carrierId !== actor.id || actor.carriedObjectiveId !== ROBOT_M30_DATA_ID || !same(actor.position, robotCellToPosition("I14"))) throw new Error("Actor cannot transmit this data");
+    if (state.data.carrierId !== actor.id || actor.carriedObjectiveId !== ROBOT_M30_DATA_ID || !same(actor.position, ROBOT_M30_TRANSMISSION_CELL)) throw new Error("Actor cannot transmit this data");
   } else throw new Error("Unknown M30 data action");
   const nextEnergy = commitRobotEnergyAction(energy, { kind: "other", energyCost: 0 });
   const next: RobotM30State = { ...state, data: action === "pickup" ? { cell: null, carrierId: actor.id, sent: false } : { cell: null, carrierId: null, sent: true } };

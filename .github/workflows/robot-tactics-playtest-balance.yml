@@ -1,8 +1,9 @@
-name: Robot Tactics playtest balance
+name: Robot Tactics focused verification
 on:
   push:
     branches:
       - fix/robot-tactics-playtest-balance-20261124
+      - fix/robot-tactics-friendly-data-clearance-*
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +28,9 @@ jobs:
       - name: Changed rules, save compatibility and short runtime smoke
         run: >-
           npx vitest run
+          tests/unit/robot-friendly-data-clearance.test.ts tests/unit/robot-convoy-clearance.test.ts
+          tests/unit/robot-npc-ai-improvements.test.ts tests/unit/robot-early-integration.test.ts
+          tests/unit/robot-early-objectives.test.ts
           tests/unit/robot-playtest-balance.test.ts tests/unit/robot-common-addons.test.ts
           tests/unit/robot-equipment.test.ts tests/unit/robot-m30-elimination.test.ts
           tests/unit/robot-m30-giant.test.ts tests/unit/robot-battle-adoption-20261104.test.ts
@@ -43,7 +47,7 @@ jobs:
           offline-app.pw.ts offline-performance.pw.ts --workers=2
       - uses: actions/upload-artifact@v4
         with:
-          name: robot-tactics-balance-offline-html
+          name: robot-tactics-offline-html
           path: dist/robot-tactics-offline/index.html
           if-no-files-found: error
           retention-days: 30

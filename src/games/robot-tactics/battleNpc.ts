@@ -1,3 +1,4 @@
+import { getRobotFriendlyDataInteractionCells, robotNpcDataClearance } from "./friendlyDataClearance";
 import { commitRobotM30GiantTurn } from "./m30GiantAttacks";
 import { getRobotBattleUnitTargetSlots, ROBOT_M30_GIANT_ID } from "./m30Giant";
 import { chooseRobotFriendlyAction } from "./friendlyActionAi";
@@ -124,6 +125,21 @@ export function planRobotNpcTurn(s: RobotBattleCoreState) {
       const formation=formationAi&&incoming<unit.hp?getRobotFormationPositionValue(virtual,id):0;
       return { cell, formation, clearance: robotNpcConvoyClearance(next, unit, cell), early:robotEarlyNpcCellPreference(next,unit,cell),missionTarget:attack?.missionTarget??false,score: Math.max(special?.score ?? attack?.score ?? 0,commandUtility ?? 0),incoming,lethal:incoming>=unit.hp,distance:route ? route(cell) ?? Infinity : distance(cell,anchor??objective.cell),escape:m09Boss?robotM09CommanderEscapeScore(next,cell):0,stay: sameRobotCoreCell(cell, unit.position!) };
     });
+    // Friendly instructions and combat utility must not pin a helper to a data
+    // tile. Enter it only for an otherwise unavailable normal attack; once on
+    // it (including after an enemy push), vacate on the next movable turn.
+    const dataCells = unit.kind === "friendly-ai" ? getRobotFriendlyDataInteractionCells(next) : [];
+    if (dataCells.length) {
+      const blocksData = (cell: RobotPosition) => dataCells.some(p => sameRobotCoreCell(p, cell));
+      const free = options.filter(o => !blocksData(o.cell));
+      if (free.length) {
+        const mustClear = blocksData(unit.position!) || free.some(o => o.score > 0);
+        for (let i = options.length - 1; i >= 0; i--) {
+          const option = options[i]!;
+          if (blocksData(option.cell) && (mustClear || option.stay || option.score <= 0)) options.splice(i, 1);
+        }
+      }
+    }
     options.sort((a, b) => (m09Boss?b.escape-a.escape:0)||b.clearance-a.clearance||(formationAi?Number(a.lethal)-Number(b.lethal):0)||b.early[0]-a.early[0]||b.early[1]-a.early[1]||(robotBattleIsAlly(unit)?Number(b.missionTarget)-Number(a.missionTarget):0)||(m02Enemy ? Number(a.lethal)-Number(b.lethal)||b.score-a.score||a.incoming-b.incoming||a.distance-b.distance : objective.hold ? a.distance - b.distance || b.score - a.score || b.formation-a.formation : b.score - a.score || (missionPosition ? a.distance-b.distance || b.formation-a.formation : b.formation-a.formation || a.distance-b.distance)) || Number(b.stay) - Number(a.stay) || a.cell.y - b.cell.y || a.cell.x - b.cell.x);
     const chosen = options[0]!.cell;
     if (!sameRobotCoreCell(chosen, unit.position!)) {
@@ -170,6 +186,7 @@ export function commitRobotNpcTurn(s: RobotBattleCoreState, identity: { readonly
   if (!plan.movedIds.length || s.ai.instructions[source.id]?.tacticId && s.ai.instructions[source.id]?.tacticId !== "free-action") return selected.state;
   const standing = getRobotBattleUnit(s, source.id);
   if (robotNpcConvoyClearance(s, standing, source.position!) > robotNpcConvoyClearance(s, standing, standing.position!)) return selected.state;
+  if (robotNpcDataClearance(s, standing, source.position!) > robotNpcDataClearance(s, standing, standing.position!)) return selected.state;
   const from = robotEarlyNpcCellPreference(s, standing, standing.position!);
   const to = robotEarlyNpcCellPreference(s, standing, source.position!);
   if (from[0] < to[0] || from[1] < to[1]) return selected.state;
