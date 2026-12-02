@@ -69,7 +69,19 @@ export function getRobotExpansionStagePlan(key: RobotExpansionEnemyKey) {
   const additions: readonly [RobotStageUnit["kind"], string][] = heavy ? [["heavy", heavy]] : [["medium", "mobile"]];
 
   const initialEnemies = [
-    ...base.initialEnemies.map(u => u.kind === "boss" ? u : { ...u, weaponLevel }),
+    ...base.initialEnemies.map(u => {
+      if (u.kind === "boss") return u;
+      // M01 expansion: keep both three-member squads intact, one row behind
+      // their Hard deployment. This avoids unavoidable opening rush damage.
+      const cells = key.missionNumber === 1 && ["frontline-1","assault-1"].includes(u.id)
+        ? u.cells.map(cell => {
+            const p = robotCellToPosition(cell);
+            if (p.y < 1) throw new Error("Cannot shift M01 initial enemy north");
+            return robotPositionToCell({ x: p.x, y: p.y - 1 });
+          })
+        : u.cells;
+      return { ...u, cells, weaponLevel };
+    }),
     ...additions.map(([kind, chassisOrArchetype], index): RobotStageUnit => {
       // M01 defense: the default E1 mobile spawn permits a facility hit before
       // the player can respond. M1 denies the round-one shot, but the same
