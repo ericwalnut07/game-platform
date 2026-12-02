@@ -1,3 +1,4 @@
+import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import { effectiveAffinity, effectiveDefense } from '../../src/games/monster-wars/attack';
 import { layerName, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -45,7 +46,7 @@ export const meritCondition=(m:{metric:string;threshold:number;effect:string;amo
 export function unitDetails(b:Battle,u:Unit){
   const m=modelFor(u.model);
   return '<section class="panel details" aria-label="戦闘詳細"><h3>戦闘詳細</h3><p>'+esc(roles[u.model]??m.group)+'</p>'+affinities(u.model,b,u)+
-    '<p>ATK '+u.atk+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u):0)+'</p>'+
+    '<p>ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u,b.round):0)+'</p>'+
     u.weapons.map(id=>'<p>'+weaponInfo(u.model,id)+'</p>').join('')+
     (m.parts??[]).map(p=>'<div class="row"><span>'+esc(p.label)+'（'+layerName(p.layer)+'）</span><small>'+u.parts[p.id]+'/'+u.partMax[p.id]+' ／ '+partEffect(p)+'</small></div>').join('')+
     u.equipment.map(id=>'<p>'+esc(equipment[id]?.name)+' <small>'+esc(equipment[id]?.description)+'</small></p>').join('')+

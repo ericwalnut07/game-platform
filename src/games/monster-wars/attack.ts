@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { applyElectronicStop, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { applyElectronicStop, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -88,7 +88,7 @@ const affinityArmor:Partial<Record<Attribute,readonly [string,number]>>={
 export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute){
   const base=b.rules===1&&isInfantry(u.model)?100:(modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
-  const reduction=armor&&u.equipment.includes(armor[0])?armor[1]:0;
+  const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
   return Math.max(25,Math.min(200,base-reduction+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
@@ -106,7 +106,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
   const movementPenalty=u.usedMovement?100-(w.afterMove??100):0;
   const movementPower=100-movementPenalty*(gear.includes('P22')?0.5:1);
-  const power=u.atk*w.power*movementPower*(reaction?80:100)*group/1e8;
+  const power=effectiveAttack(b,u)*w.power*movementPower*(reaction?80:100)*group/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
@@ -201,7 +201,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     if(w.kind==='repair'||w.kind==='medic'){
       if(w.kind==='medic'?!isInfantry(v.model):isInfantry(v.model)||v.model==='facility'&&!w.facility)return null;
       const bonus=u.model==='repair'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
-      const amount=Math.min(v.maxHp-v.hp,Math.floor(u.atk*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))/10000));
+      const amount=Math.min(v.maxHp-v.hp,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))/10000));
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
     if(w.kind!=='supply')return null;
@@ -332,8 +332,14 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
         if((v.chill?.through??0)<through)v.chill={source:u.id,through};
       }
-      if((id==='W34'||id==='pulsarEmp')&&v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)&&
-        !v.equipment.includes('P12')&&applyElectronicStop(b,v))addLog(b,name(v)+' 電子停止');
+      if(v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
+        if((id==='W34'||id==='pulsarEmp')&&applyElectronicStop(b,v))
+          addLog(b,name(v)+(v.electronicStop?.reduced?' 電子停止軽減':' 電子停止'));
+        if(id==='W33'||id==='W35'||id==='pulsarRadiator'){
+          v.disruptionThrough=b.round+Number(b.side==='enemy')+(w.effectRounds??2)-1;
+          addLog(b,name(v)+' 電磁障害');
+        }
+      }
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
   }

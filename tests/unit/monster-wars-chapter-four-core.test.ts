@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, command, paths, movement, legalTargets } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
-import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
+import { applyElectronicStop, createBattle, effectiveAttack, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign, needsAmmoBayTarget, rosterEntryReady, validEntry } from '../../src/games/monster-wars/campaign';
 import { designationTargets, models, weapons } from '../../src/games/monster-wars/catalog';
 import { cellsOf, movePaths, occupied, placement, poseKey, tryForcedLanding } from '../../src/games/monster-wars/grid';
@@ -564,5 +564,40 @@ it('cancels only the stopped source’s support and restores actions after the m
     expect(b.units[0]).toMatchObject({move:true,main:true});
   }finally{
     weapons.pulsarEmp!.corePending=pending;
+  }
+});
+
+it('mitigates electronic stop and disruption with P12 while preserving issued support',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'apc',at:[5,4],facing:0},'player',1,100);
+  const enemy=unit({id:'enemy',model:'R06',at:[5,2],facing:2},'enemy',1,100);
+  b.units=[source,enemy];
+  const baseMove=movement(source,b.round);
+  const affinity=effectiveAffinity(b,source,'electric');
+  source.equipment.push('P12');
+  enemy.analysis={source:{bonus:20}};
+  expect(effectiveAffinity(b,source,'electric')).toBe(affinity-20);
+  expect(applyElectronicStop(b,source)).toBe(true);
+  expect(applyElectronicStop(b,source)).toBe(false);
+  expect(enemy.analysis.source).toEqual({bonus:20});
+  expect(source.main).toBe(true);
+  expect(movement(source,b.round)).toBe(baseMove-1);
+  expect(effectiveAttack(b,source)).toBe(source.atk*0.8);
+  b=act(b,command(b,{type:'end'}))!;
+  const pending=weapons.pulsarRadiator!.corePending!;
+  try{
+    delete weapons.pulsarRadiator!.corePending;
+    b=act(b,command(b,{type:'attack',id:enemy.id,weapon:'pulsarRadiator',target:{at:source.at,layer:'ground'}}))!;
+    const impaired=b.units[0]!;
+    expect(impaired.disruptionThrough).toBe(3);
+    expect(effectiveAttack(b,impaired)).toBeCloseTo(source.atk*0.72);
+    b=act(b,command(b,{type:'end'}))!;
+    const recovered=b.units[0]!;
+    expect(recovered.main).toBe(true);
+    expect(movement(recovered,b.round)).toBe(baseMove);
+    expect(effectiveAttack(b,recovered)).toBe(source.atk*0.9);
+  }finally{
+    weapons.pulsarRadiator!.corePending=pending;
   }
 });

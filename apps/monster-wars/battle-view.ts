@@ -1,3 +1,4 @@
+import { disrupted } from '../../src/games/monster-wars/battle-state';
 import { layerName, name, type Unit } from '../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf } from '../../src/games/monster-wars/grid';
@@ -9,12 +10,13 @@ const maxCell=80;
 type Point=readonly [number,number];
 
 export const unitLayer=(u:Unit)=>modelFor(u.model).airCells?'地上・空中':layerName(modelFor(u.model).layer);
-export const unitStatus=(u:Unit)=>[
+export const unitStatus=(u:Unit,round:number)=>[
+  (u.electronicStop?.through??0)>=round?(u.electronicStop?.reduced?'電子停止軽減':'電子停止'):'',disrupted(u,round)?'電磁障害':'',
   u.guarding?'防御':'',u.overwatch?'迎撃':'',u.burn?'燃焼':'',u.chill?'冷却':'',u.shellBreak?'外殻破損':'',
 ].filter(Boolean).join('・');
 export const hpGauge=(u:Unit)=>'<progress class="roster-hp" aria-label="'+esc(name(u))+' 現在HP" value="'+u.hp+'" max="'+u.maxHp+'"></progress>';
 
-export function roster(title:string,units:Unit[],selected:string,actionable?:number){
+export function roster(title:string,units:Unit[],selected:string,round:number,actionable?:number){
   return '<section class="roster '+(actionable===undefined?'enemy-roster':'ally-roster')+'"><h2>'+title+
     ' <small>'+units.length+'隊'+(actionable===undefined?'':'・行動可 '+actionable)+'</small></h2>'+
     '<div class="roster-scroll" data-scroll="'+(actionable===undefined?'enemy':'ally')+'">'+units.map(u=>{
@@ -23,7 +25,7 @@ export function roster(title:string,units:Unit[],selected:string,actionable?:num
       return '<button type="button" class="roster-unit" data-a="unit" data-value="'+esc(u.id)+'" aria-pressed="'+(u.id===selected)+'">'+
         '<span class="roster-name">'+esc(name(u))+'</span><span class="roster-hp-text">'+u.hp+'/'+u.maxHp+'</span>'+
         hpGauge(u)+'<span class="roster-state">'+unitLayer(u)+(modelFor(u.model).facing?' '+arrows[u.facing]:'')+
-        (state?'・'+state:'')+(unitStatus(u)?'・'+unitStatus(u):'')+'</span></button>';
+        (state?'・'+state:'')+(unitStatus(u,round)?'・'+unitStatus(u,round):'')+'</span></button>';
     }).join('')+'</div></section>';
 }
 

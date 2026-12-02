@@ -1,6 +1,6 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { clearIssuedSupport, electronicallyStopped, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { clearIssuedSupport, electronicallyStopped, reducedElectronicStop, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -14,9 +14,9 @@ export type Action =
   | { type:'auto'; finish:boolean }
   | { type:'end' } | { type:'retreat' };
 export type Command = { battleId:number; revision:number; action:Action };
-export const movement=(u:Unit)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):modelFor(u.model).move)+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(u.chill?(u.model==='K21'?1:2):0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):modelFor(u.model).move)+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-Number(round!==undefined&&reducedElectronicStop(u,round))-(u.chill?(u.model==='K21'?1:2):0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'));
+  return !u.move||!u.hp||b.warning?.source===u.id?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'));
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -62,10 +62,10 @@ function reactions(b:Battle,u:Unit){
   }
 }
 function move(b:Battle,u:Unit,path:Step[]){
-  const start=u.at,budget=movement(u);
+  const start=u.at,budget=movement(u,b.round);
   u.move=false;u.usedMovement=true;
   for(const s of path){
-    if(s.cost>(modelFor(u.model).airMove?budget:movement(u))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
+    if(s.cost>(modelFor(u.model).airMove?budget:movement(u,b.round))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
     const from=u.at;
     applyStep(b,u,s);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
@@ -134,6 +134,7 @@ function startSide(b:Battle,side:Side){
   b.side=side;
   for(const u of b.units){
     if(u.side===side)clearIssuedSupport(b,u);
+    if(u.disruptionThrough!==undefined&&u.disruptionThrough<b.round)delete u.disruptionThrough;
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=u.main=ready&&!electronicallyStopped(b,u);
@@ -385,7 +386,7 @@ function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Un
   if(support){
     const target=b.units.find(v=>v.id===support.id)!;
     const helpsFocus=focus&&target.weapons.some(id=>!weaponFor(target.model,id).kind&&
-      cellsOf(focus).some(c=>weaponFor(target.model,id).layers.includes(c.layer)&&gap(target,focus)<=weaponFor(target.model,id).range[1]+movement(target)));
+      cellsOf(focus).some(c=>weaponFor(target.model,id).layers.includes(c.layer)&&gap(target,focus)<=weaponFor(target.model,id).range[1]+movement(target,b.round)));
     return support.amount*(support.ammo?32:1.2)*(helpsFocus||guard===target?1.4:1);
   }
   let total=0;

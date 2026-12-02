@@ -11,7 +11,8 @@ export type Unit = Pose & {
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
-  electronicStop?:{through:number; immuneThrough:number};
+  disruptionThrough?:number;
+  electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
@@ -46,11 +47,20 @@ export function clearIssuedSupport(b:Battle,source:Unit){
     if(target.analysis)delete target.analysis[source.id];
   }
 }
-export const electronicallyStopped=(b:Battle,u:Unit)=>(u.electronicStop?.through??0)>=b.round;
+export const electronicallyStopped=(b:Battle,u:Unit)=>!u.electronicStop?.reduced&&(u.electronicStop?.through??0)>=b.round;
+export const reducedElectronicStop=(u:Unit,round:number)=>!!u.electronicStop?.reduced&&u.electronicStop.through>=round;
+export const disrupted=(u:Unit,round:number)=>(u.disruptionThrough??0)>=round;
+export function effectiveAttack(b:Battle,u:Unit){
+  const stop=reducedElectronicStop(u,b.round)?80:100;
+  const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
+  return u.atk*stop*disruption/10000;
+}
 export function applyElectronicStop(b:Battle,target:Unit){
   const through=b.round+Number(target.side==='player'&&b.side==='enemy');
   if(target.hp<=0||(target.electronicStop?.immuneThrough??0)>=through)return false;
-  target.electronicStop={through,immuneThrough:through+1};
+  const reduced=target.equipment.includes('P12');
+  target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
+  if(reduced)return true;
   target.move=false;
   target.main=false;
   delete target.attacksLeft;
