@@ -107,7 +107,7 @@ export function createRobotFormalBattleState(departure: RobotOfflineDeparture, u
     units.push(...enemies);
     actors.push({ id: unit.id, unitIds: enemies.map(u => u.id) });
   }
-  const state = createRobotBattleCore({ id: departure.battleId, key: departure.key, units, actors, ...(m30Elimination ? { m30Elimination: true as const } : {}) });
+  const state = createRobotBattleCore({ id: departure.battleId, key: departure.key, units, actors, ...(expansion ? { expansionDifficulty: expansion } : {}), ...(m30Elimination ? { m30Elimination: true as const } : {}) });
   const instructions: RobotBattleCoreState["ai"]["instructions"] = stage.key.missionNumber === 1 ? {
     "friendly-1": { tacticId: "defend-location", cell: robotCellToPosition((stage.objective.specification.structure as { cells: string[] }).cells[0]!) },
     "friendly-2": { tacticId: "free-action" }
