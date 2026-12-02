@@ -3,8 +3,8 @@ import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 
 /** Balance trial for expansion M01/M04. Never rewrites existing Hard or old saved sorties. */
 const PROFILES = {
-  hardest: { 1: { hp: 1280, def: 98 }, 4: { hp: 760, def: 130 } },
-  inferno: { 1: { hp: 2560, def: 178 }, 4: { hp: 1520, def: 210 } },
+  hardest: { 1: { hp: 1280, def: 98 }, 4: { hp: 320, def: 60 } },
+  inferno: { 1: { hp: 2560, def: 178 }, 4: { hp: 450, def: 70 } },
 } as const;
 
 export function hasRobotExpansionObjectiveBalance(missionNumber: number, difficulty?: RobotExpansionEnemyKey["difficulty"]): boolean {
