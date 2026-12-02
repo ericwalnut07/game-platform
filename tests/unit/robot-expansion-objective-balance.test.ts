@@ -9,11 +9,14 @@ import { scheduleRobotFormalBattle, robotFormalRuntime } from "../../src/games/r
 import { getRobotBattleNormalFacilityTargets, getRobotBattleNormalFacilityPacket } from "../../src/games/robot-tactics/battleFacilityActions";
 import { resolveRobotFacilityDamage } from "../../src/games/robot-tactics/facilityDefense";
 
-const start = (number: number, difficulty?: "hardest" | "inferno") => {
+const start = (number: number, difficulty?: "hardest" | "inferno", recommendedParty = false) => {
   const departure = {
     battleId: `balance-${number}-${difficulty ?? "hard"}`, key: { missionNumber: number, difficulty: "hard" as const },
     ...(difficulty ? { expansionDifficulty: difficulty } : {}),
-    party: createRobotOfflineProgress().party
+    party: createRobotOfflineProgress().party.map(core => !recommendedParty || !difficulty ? core : ({ ...core,
+      coreLevel: difficulty === "hardest" ? 42 : 62,
+      basic: Object.fromEntries(Object.entries(core.basic).map(([slot, part]) => [slot, { ...part, level: difficulty === "hardest" ? 9 : 14 }])) as typeof core.basic
+    }))
   };
   const state = createRobotFormalBattleState(departure, false, difficulty);
   robotFormalRuntime.validate(JSON.parse(JSON.stringify(state)), departure);
@@ -110,7 +113,7 @@ it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official we
 });
 
 it.each(["hardest", "inferno"] as const)("M01 %s observes complete first rounds with friendly auto and stationary controlled defenders", difficulty => {
-  const { departure, state } = start(1, difficulty);
+  const { departure, state } = start(1, difficulty, true);
   let scene = scheduleRobotFormalBattle(state);
   const data: { round: number; hp: number; result: string }[] = [];
   let lastRound = scene.allied.round;
