@@ -181,7 +181,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
   function toggleFocusedUnit(id: string) {
     const unit = robotBattleHighlightedUnit(model.units, id);
     inspected = unit && inspected !== id ? id : null;
-    detailsId = unit?.friendlyDetails && inspected ? unit.id : null;
+    detailsId = (unit?.friendlyDetails || unit?.controlledDetails) && inspected ? unit.id : null;
     if (unit && inspected) camera = focusRobotBattleCamera(camera, unit.cell, model.board);
     render();
   }
@@ -255,7 +255,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     const inspectCell = () => {
       const id = slot?.unitId ?? unit?.id;
       inspected = id ? inspected === id ? null : id : structure?.id ?? null;
-      detailsId = unit?.friendlyDetails && inspected ? unit.id : null;
+      detailsId = (unit?.friendlyDetails || unit?.controlledDetails) && inspected ? unit.id : null;
     };
     if (camera.mode === "overview") {
       camera = focusRobotBattleCamera(camera, cell, model.board);
@@ -1013,6 +1013,53 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
       overlay.append(dialog); root.append(overlay);
       overlay.onclick = event => { if (event.target === overlay) closeDetails(); };
       overlay.onkeydown = event => { if (event.key === "Escape") { event.preventDefault(); closeDetails(); } if (event.key === "Tab") { event.preventDefault(); close.focus(); } };
+      close.focus(); driver.pause(true);
+    }
+    const controlled = detailUnit?.controlledDetails;
+    if (controlled && detailUnit) {
+      shell.inert = true;
+      const overlay = node("div", undefined, "friendly-details-overlay");
+      const dialog = node("section", undefined, "friendly-details-dialog");
+      dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-label", detailUnit.name + "のステータス・装備");
+      const close = node("button", "閉じる"); close.type = "button";
+      const closeDetails = () => {
+        const id = detailsId; detailsId = null; inspected = null; render();
+        driver.pause(paused || doc.hidden || working);
+        root.querySelector<HTMLButtonElement>(`[data-unit-id="${id}"]`)?.focus();
+      };
+      close.onclick = closeDetails;
+      const heading = node("div", undefined, "friendly-details-heading");
+      heading.append(node("h2", detailUnit.name + " · 自機"), close);
+      dialog.append(heading,
+        node("p", `${controlled.frameName} · M${String(controlled.missionNumber).padStart(2, "0")} · ${controlled.difficulty.toUpperCase()} · コアLv${controlled.coreLevel}`),
+        node("p", `HP ${detailUnit.hp}/${detailUnit.maxHp} · EN ${detailUnit.en}/${detailUnit.maxEn} · CAP ${controlled.capUsed}/${controlled.capLimit}`));
+      const labels = { hp: "HP", en: "EN", melee: "近接", ranged: "射撃", def: "防御", mov: "移動力", spd: "速度" };
+      const stats = node("table"); stats.append(node("caption", "出撃時の装備反映後ステータス"));
+      for (const stat of controlled.stats) {
+        const row = node("tr"); row.append(node("th", labels[stat.key]), node("td", String(stat.value))); stats.append(row);
+      }
+      dialog.append(stats);
+      const equipment = node("ul", undefined, "friendly-details-equipment");
+      for (const part of controlled.equipment) {
+        equipment.append(node("li", `${part.slotName}：${part.name} Lv${part.level} · CAP${part.cap}${part.power === null ? "" : ` · 威力${part.power}`}${part.range ? ` · 射程${part.range.min}–${part.range.max}` : ""}${part.enCosts.map(mode => ` · ${mode.label}EN${mode.cost}`).join("")}`));
+      }
+      dialog.append(equipment);
+      const addons = node("section", undefined, "controlled-details-addons");
+      addons.append(node("h3", `追加パーツ（${controlled.addons.length}個）`));
+      const addonList = node("ul", undefined, "friendly-details-equipment");
+      if (!controlled.addons.length) addonList.append(node("li", "装備なし"));
+      for (const addon of controlled.addons) {
+        addonList.append(node("li", addon.name + (addon.movementType ? `（移動タイプ：${addon.movementType}）` : "")));
+      }
+      addons.append(addonList); dialog.append(addons);
+      dialog.append(node("small", "閲覧専用。能力値は出撃時のコア・フレーム・基本装備を反映。戦闘中の一時効果はマップの状態表示を参照。"));
+      overlay.append(dialog); root.append(overlay);
+      overlay.onclick = event => { if (event.target === overlay) closeDetails(); };
+      overlay.onkeydown = event => {
+        if (event.key === "Escape") { event.preventDefault(); closeDetails(); }
+        if (event.key === "Tab") { event.preventDefault(); close.focus(); }
+      };
       close.focus(); driver.pause(true);
     }
     // The first battle screen may be built before OfflineApp attaches its shell.
