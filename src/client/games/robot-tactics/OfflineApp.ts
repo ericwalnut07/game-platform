@@ -32,7 +32,7 @@ export async function mountRobotOfflineApp(root: HTMLElement, options: RobotOffl
   const doc = root.ownerDocument, win = doc.defaultView!, session = options.session;
   let route: Route = "home", expanded: number | null = null, missionScroll = 0, message = "", busy = false, disposed = false;
   let battleMount: RobotOfflineBattleMount | (() => void) | undefined, mountedBattleId: string | null = null, optionsOpen = false;
-  const customizationUi: RobotCustomizationUiState = { coreId: null, expandedFrameId: null, category: "frame", expandedPartId: null, expandedWeaponFamily: null, addonMovementType: null, scrollTop: 0 };
+  const customizationUi: RobotCustomizationUiState = { coreId: null, expandedFrameId: null, category: "frame", expandedPartId: null, expandedWeaponFamily: null, addonMovementType: null, addonFilter: "all", addonSort: "catalog", scrollTop: 0 };
   let presentingResultId: string | null = null, presentedResultId: string | null = null;
   let performanceUi: RobotPerformanceUiState | null = null;
   let statusElement: HTMLElement | null = null;
