@@ -106,7 +106,7 @@ it("logs five-difficulty M01 trial outcomes under passive and elementary interce
 
 it("compares four nearby legal opening squares for the additional M01 mobile enemy",()=>{
  for(const difficulty of ["hardest","inferno"] as const){
-  for(const [x,y] of [[6,2],[3,1],[9,1],[1,0],[11,0],[0,0],[12,0]]){
+  for(const [x,y] of [[12,0],[12,1],[12,2],[11,1],[11,2],[10,1],[10,2],[9,0],[8,0],[6,0]]){
    try {
     const result=scenario(difficulty,"passive","recommended",{x,y});
     console.log("M01_SPAWN_TRIAL "+JSON.stringify(result));
