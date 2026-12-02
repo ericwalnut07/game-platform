@@ -14,6 +14,7 @@ import { robotFrameArtUrl, robotArtPalette, robotArtPaletteFilter, robotWeaponAr
 import {createRobotVisualSprite} from "./RobotVisualSprite";
 import { getRobotWeaponFamily, groupRobotAvailableWeapons, type RobotWeaponFamily } from "./RobotWeaponCategories";
 import { describeRobotEquippedCombo } from "./RobotComboSummary";
+import { ROBOT_ADDON_CATEGORIES, filterAndSortRobotAddons, type RobotAddonCategory, type RobotAddonSort } from "./RobotAddonCategories";
 
 export interface RobotCustomizationUiState {
   coreId: RobotCoreId | null;
@@ -23,6 +24,8 @@ export interface RobotCustomizationUiState {
   /** Opened family is UI-only; survives detail/equipment/level re-renders. */
   expandedWeaponFamily: RobotWeaponFamily | null;
   addonMovementType: RobotMovementType | null;
+  addonFilter: RobotAddonCategory;
+  addonSort: RobotAddonSort;
   scrollTop: number;
 }
 export function renderRobotCustomization(doc: Document, state: RobotOfflineSave, ui: RobotCustomizationUiState, options: {
@@ -169,8 +172,31 @@ export function renderRobotCustomization(doc: Document, state: RobotOfflineSave,
   root.append(frames);
   } else if (ui.category === "addons") {
     root.append(node("h3", "追加パーツ"), node("p", `装備中 ${core.addons.length}個 · 解放済み ${available.addons.length}/${addonData.parts.length}種類。CAP超過の構成も保存できます。出撃前にCAP内へ調整してください。`, "muted"));
+    const controls = node("div", undefined, "custom-addon-controls");
+    const filterLabel = node("label", "カテゴリ"), filter = node("select");
+    filter.setAttribute("aria-label", "追加パーツのカテゴリ");
+    for (const entry of ROBOT_ADDON_CATEGORIES) {
+      const option = node("option", entry.label); option.value = entry.id; filter.append(option);
+    }
+    filter.value = ui.addonFilter;
+    filter.onchange = () => { ui.addonFilter = filter.value as RobotAddonCategory; ui.expandedPartId = null; options.refresh(); };
+    filterLabel.append(filter);
+    const sortLabel = node("label", "並び順"), sort = node("select");
+    sort.setAttribute("aria-label", "追加パーツの並び順");
+    for (const [id, label] of [["catalog", "標準順"], ["name", "名前順"], ["cap-low", "CAPが小さい順"], ["cap-high", "CAPが大きい順"]] as const) {
+      const option = node("option", label); option.value = id; sort.append(option);
+    }
+    sort.value = ui.addonSort;
+    sort.onchange = () => { ui.addonSort = sort.value as RobotAddonSort; options.refresh(); };
+    sortLabel.append(sort); controls.append(filterLabel, sortLabel); root.append(controls);
     const list = node("div", undefined, "custom-frame-list"); list.setAttribute("aria-label", "追加パーツ一覧");
-    for (const row of addonData.parts.filter(p => available.addons.includes(p.id))) {
+    const shownAddons = filterAndSortRobotAddons(
+      addonData.parts.filter(p => available.addons.includes(p.id)),
+      ui.addonFilter, ui.addonSort, new Set(core.addons.map(a => a.partId))
+    );
+    list.append(node("small", `表示 ${shownAddons.length}件／解放済み ${available.addons.length}件`, "muted"));
+    if (!shownAddons.length) list.append(node("p", "該当する追加パーツはありません。", "muted"));
+    for (const row of shownAddons) {
       const part = getRobotAddonDefinition(row.id), section = node("section"), equipped = core.addons.find(a => a.partId === part.id), owned = available.addons.includes(part.id);
       const b = button(part.name + (equipped ? " · 装備中" : owned ? "" : " · 未解放"), () => {
         ui.expandedPartId = ui.expandedPartId === part.id ? null : part.id; ui.addonMovementType = equipped?.movementType ?? null; options.refresh();

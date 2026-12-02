@@ -318,3 +318,16 @@
 .friendly-details-heading{position:sticky;top:-12px;background:#102536;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:1}
 .friendly-details-heading h2{margin:8px 0;font-size:18px}.friendly-details-heading button{min-height:44px;min-width:64px}
 .friendly-details-dialog table{border-collapse:collapse;width:100%}.friendly-details-dialog th,.friendly-details-dialog td{padding:3px 10px;border-bottom:1px solid #385367;text-align:left}.friendly-details-equipment{padding-left:20px;overflow-wrap:anywhere}.friendly-details-equipment li{margin:8px 0}
+
+/* Keep the addon filters usable in landscape without widening the equipment list. */
+.robot-customization .custom-addon-controls{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0 12px;
+}
+.robot-customization .custom-addon-controls label{
+  display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1 1 160px;
+}
+.robot-customization .custom-addon-controls select{
+  width:100%;max-width:100%;min-height:44px;padding:6px 8px;
+  border-radius:6px;background:#233b55;color:#edf4ff;border:1px solid #667c94;
+}
+.controlled-details-addons h3{font-size:14px;margin:14px 0 6px}

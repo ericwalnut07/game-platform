@@ -10,6 +10,7 @@ export type RobotBattleCategory = "move" | "attack" | "special" | "formation" | 
 export type RobotBattleSelectionRole = "destination" | "participant" | "target";
 export interface RobotBattleUnitView {
   readonly friendlyDetails?: import("../../../games/robot-tactics/friendlyInspection").RobotFriendlyInspection;
+  readonly controlledDetails?: import("../../../games/robot-tactics/controlledInspection").RobotControlledInspection;
   readonly id: string; readonly name: string; readonly kind: "controlled" | "friendly-ai" | "enemy";
   readonly cell: RobotPosition; readonly hp: number; readonly maxHp: number; readonly en: number; readonly maxEn: number;
   readonly weapons: readonly { readonly name: string; readonly level: number }[];
