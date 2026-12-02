@@ -1,3 +1,5 @@
+import { applyRobotExpansionObjectiveBalance } from "./expansionObjectiveBalance";
+import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 import { usesRobotPlaytestEventWave } from "./playtestReinforcements";
 import { applyRobotObjectiveObjectBatch, advanceRobotObjectiveTransports, createRobotObjectiveObjects, type RobotObjectiveObjectsState } from "./objectiveObjects";
 import { chooseRobotReinforcementCells } from "./reinforcementPlacement";
@@ -43,12 +45,12 @@ export interface RobotEarlyMissionState {
 }
 const same=(a:RobotPosition,b:RobotPosition)=>a.x===b.x&&a.y===b.y;
 const allied=(u:RobotBattleUnit)=>u.kind==="controlled"||u.kind==="friendly-ai";
-export function createRobotEarlyMission(key:RobotStageKey):RobotEarlyMissionState {
+export function createRobotEarlyMission(key:RobotStageKey,expansion?:RobotExpansionEnemyKey["difficulty"]):RobotEarlyMissionState {
   if(key.missionNumber<3||key.missionNumber>14&&![15,16,17,18,19,20,21,22,23,24,25,26,27,28,29].includes(key.missionNumber))throw new Error("M03-M23 objective required");
   return{...(key.missionNumber>=15?{lateSubobjectiveEvents:[]}:{}),subobjectiveHistory:{depotDamageSources:{"depot-left":[],"depot-right":[]},centralBaseOccupied:false,dataDropped:false,
     ...(key.missionNumber===3 ? {preCrossDamageIds:[]} : {}),
     ...(key.missionNumber===4 ? {depotFinalBlows:{}} : {}),
-    ...(key.missionNumber===5 ? {lastTransportGuardRound:null} : {})},missionNumber:key.missionNumber,...(key.missionNumber===9?{m09FormationHit:null}:{}),...(key.missionNumber===10?{m10DefeatedIds:[]}:{}),...(key.missionNumber===11?{m11FinalBlows:{}}:{}),...(key.missionNumber===14?{m14PursuerKill:null}:{}),objects:createRobotObjectiveObjects(getRobotStagePlan(key)),arrivedIds:[],controlOwners:[6,13,20,23,26,28].includes(key.missionNumber)?["neutral","neutral","neutral"]:[],controlStreak:0,data:[7,14,21,24,27,29].includes(key.missionNumber)?{cell:robotCellToPosition(lateData[key.missionNumber]?.[0]??(key.missionNumber===21?"I2":"J3")),carrierId:null,sent:false,collectedRound:null}:null,waveDueRound:null,waveBranch:null,spawnedWaveIds:[],result:"ongoing",resultReason:null};
+    ...(key.missionNumber===5 ? {lastTransportGuardRound:null} : {})},missionNumber:key.missionNumber,...(key.missionNumber===9?{m09FormationHit:null}:{}),...(key.missionNumber===10?{m10DefeatedIds:[]}:{}),...(key.missionNumber===11?{m11FinalBlows:{}}:{}),...(key.missionNumber===14?{m14PursuerKill:null}:{}),objects:applyRobotExpansionObjectiveBalance(createRobotObjectiveObjects(getRobotStagePlan(key)),key.missionNumber,expansion),arrivedIds:[],controlOwners:[6,13,20,23,26,28].includes(key.missionNumber)?["neutral","neutral","neutral"]:[],controlStreak:0,data:[7,14,21,24,27,29].includes(key.missionNumber)?{cell:robotCellToPosition(lateData[key.missionNumber]?.[0]??(key.missionNumber===21?"I2":"J3")),carrierId:null,sent:false,collectedRound:null}:null,waveDueRound:null,waveBranch:null,spawnedWaveIds:[],result:"ongoing",resultReason:null};
 }
 export function robotEarlyGoalCells(key:RobotStageKey):readonly RobotPosition[] {
   const o=getRobotStagePlan(key).objective.specification;
@@ -286,7 +288,7 @@ export function getRobotEarlyDataAction(s:RobotBattleCoreState,unitId:string,kin
 /** Strict additive save codec; immutable mission definitions are always reconstructed. */
 export function assertRobotEarlyMission(s:RobotBattleCoreState):void {
   if(s.objective.kind!=="early")return;
-  const m=s.objective.state,c=createRobotEarlyMission(s.key),integer=(v:number,min=0)=>{if(!Number.isSafeInteger(v)||v<min)throw new Error("Invalid early objective integer");},unique=(v:readonly string[])=>{if(!Array.isArray(v)||new Set(v).size!==v.length||v.some(id=>typeof id!=="string"||!id))throw new Error("Invalid early objective IDs");};
+  const m=s.objective.state,c=createRobotEarlyMission(s.key,s.expansionObjectiveBalanceVersion===1?s.expansionDifficulty:undefined),integer=(v:number,min=0)=>{if(!Number.isSafeInteger(v)||v<min)throw new Error("Invalid early objective integer");},unique=(v:readonly string[])=>{if(!Array.isArray(v)||new Set(v).size!==v.length||v.some(id=>typeof id!=="string"||!id))throw new Error("Invalid early objective IDs");};
   if(m.missionNumber!==s.key.missionNumber||s.allied.round>getRobotBattleRoundLimit(s)||!["ongoing","won","lost"].includes(m.result))throw new Error("Invalid early mission identity/result");
   if(m.subobjectiveHistory){const h=m.subobjectiveHistory;
     if(typeof h.centralBaseOccupied!=="boolean"||typeof h.dataDropped!=="boolean"||!h.depotDamageSources||Object.keys(h.depotDamageSources).sort().join(",")!=="depot-left,depot-right")throw new Error("Invalid subobjective history");
