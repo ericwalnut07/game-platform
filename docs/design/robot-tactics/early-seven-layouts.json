@@ -192,7 +192,21 @@
           "blocksMovement": true,
           "canAttackAnyFootprintCell": true,
           "oneDamageInstancePerAttackEvenIfMultipleFootprintCellsHit": true,
-          "lineOfSightBehindStructure": "transparent by adopted wall-only default; no blocking attribute assigned"
+          "lineOfSightBehindStructure": "transparent by adopted wall-only default; no blocking attribute assigned",
+          "statsByDifficulty": {
+            "easy": {
+              "hp": 160,
+              "def": 18
+            },
+            "normal": {
+              "hp": 160,
+              "def": 18
+            },
+            "hard": {
+              "hp": 190,
+              "def": 20
+            }
+          }
         },
         "winAt": "end of R5 if facility HP >= 1",
         "immediateLoss": "facility HP <= 0"
