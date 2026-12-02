@@ -49,7 +49,7 @@ it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action surv
 
 it.each(["hardest", "inferno"] as const)("M04 %s has separate 2-depot HP pools and a retained finish/reload ledger", difficulty => {
   const { departure, state } = start(4, difficulty);
-  const expected = difficulty === "hardest" ? { hp: 760, def: 130 } : { hp: 1520, def: 210 };
+  const expected = difficulty === "hardest" ? { hp: 320, def: 60 } : { hp: 450, def: 70 };
   const depots = getRobotBattleFacilities(state);
   expect(depots).toHaveLength(2);
   for (const depot of depots) expect(depot).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
@@ -87,7 +87,7 @@ it("rejects forged objective durability on a versioned expansion checkpoint", ()
 it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official weapon damage estimator", difficulty => {
   const coreLevel = difficulty === "hardest" ? 42 : 62;
   const weaponLevel = difficulty === "hardest" ? 9 : 14;
-  const targetDef = difficulty === "hardest" ? 130 : 210;
+  const targetDef = difficulty === "hardest" ? 60 : 70;
   const frames = ["attack-1", "reactor-1"] as const;
   const weapons = difficulty === "hardest"
     ? ["phase-lance", "pulse-assault", "linear-sniper", "plasma-blade"]
@@ -103,4 +103,8 @@ it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official we
   }
   console.log("BALANCE M04 " + difficulty + " per-hit damage without additional equipment bonuses:", JSON.stringify(values));
   expect(Object.values(values).every(x => x >= 1)).toBe(true);
+  const maxHit = Math.max(...Object.values(values));
+  const hp = difficulty === "hardest" ? 320 : 450;
+  expect(Math.ceil(hp / maxHit)).toBeGreaterThanOrEqual(3);
+  expect(Math.ceil(hp / maxHit)).toBeLessThanOrEqual(7);
 });
