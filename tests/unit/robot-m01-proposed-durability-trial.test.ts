@@ -20,14 +20,16 @@ const configs = {
  inferno: { core: 62, part: 14, hp: 260, def: 95 },
 } as const;
 
-function create(difficulty: Diff, role: "recommended" | "unleveled" | "upgraded" = "recommended") {
+function create(difficulty: Diff, role: "recommended" | "unleveled" | "upgraded" | "elite" = "recommended") {
  const config = configs[difficulty], expansion = difficulty === "hardest" || difficulty === "inferno" ? difficulty : undefined;
  const party = createRobotOfflineProgress().party.map(core => role === "unleveled" ? core : ({
     ...core, coreLevel: config.core,
     basic: Object.fromEntries(Object.entries(core.basic).map(([slot, part]) =>
       [slot, { ...part, level: config.part,
         partId: role === "upgraded" && slot === "weapon1" ? "heavy-hammer" :
-          role === "upgraded" && slot === "weapon2" ? "sniper-rifle" : part.partId }])) as typeof core.basic
+          role === "upgraded" && slot === "weapon2" ? "sniper-rifle" :
+          role === "elite" && slot === "weapon1" ? "superheavy-railgun" :
+          role === "elite" && slot === "weapon2" ? "sniper-rifle" : part.partId }])) as typeof core.basic
  }));
  const departure = { battleId: "durability-" + difficulty + "-" + role,
    key: { missionNumber: 1, difficulty: (expansion ? "hard" : difficulty) as "easy" | "normal" | "hard" },
@@ -65,7 +67,7 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"
  }
  return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
 }
-function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"|"upgraded"="recommended",additionalSpawn?:{x:number;y:number},squadShift?:"north"|"corners"){
+function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"|"upgraded"|"elite"="recommended",additionalSpawn?:{x:number;y:number},squadShift?:"north"|"corners"){
  const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
  const added=state.units.find(u=>u.id==="expansion-medium-mobile");
  if(additionalSpawn&&(!added||state.units.some(u=>u.id!==added.id&&u.position?.x===additionalSpawn.x&&u.position?.y===additionalSpawn.y)))throw Error("Spawn unavailable");
@@ -152,5 +154,15 @@ it("compares repositioned M01 base squads without cutting the enemy count or lev
     console.log("M01_SQUAD_TRIAL "+JSON.stringify({difficulty,squads,role,result:result.result,round:result.round,
       attackers:result.attackers,timeline:result.timeline}));
    }
+ }
+});
+
+it.each(["hardest","inferno"] as const)("M01 %s high-power already-unlocked Hard gear trial",difficulty=>{
+ for(const mode of ["hold-shoot","guard"] as const) {
+   try{
+    const trial=scenario(difficulty,mode,"elite");
+    console.log("M01_ELITE "+JSON.stringify({difficulty,mode,result:trial.result,round:trial.round,
+      timeline:trial.timeline,attackers:trial.attackers}));
+   } catch(e){console.log("M01_ELITE_BLOCKED "+difficulty+" "+mode+" "+String(e));}
  }
 });
