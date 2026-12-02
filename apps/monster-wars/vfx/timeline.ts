@@ -81,6 +81,12 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
         fx('EF16','ring',to,event.layer,impact,220,1,{color});
         fx('EF16','text',to,event.layer,impact,260,.5,{text:analysis?'解析':'障壁',color});
       }
+      if(w.electronicEffect){
+        const stop=w.electronicEffect==='stop';
+        const color=stop?'#b3a8ff':'#9ddcff';
+        fx('EF04','line',from,event.layer,start,105,.06,{to,color});
+        for(const cell of event.area)fx('EF16','ring',projectedCell(cell,size,event.layer),event.layer,impact,190,stop?1.3:.85,{color});
+      }
       if(event.reaction)fx('EF16','ring',from,event.sourceLayer,start,180,.8,{color:'#ffe78e'});
       if(!simple&&rule){
         if(rule.muzzle){

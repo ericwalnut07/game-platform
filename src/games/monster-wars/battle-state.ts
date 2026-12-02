@@ -50,12 +50,16 @@ export function clearIssuedSupport(b:Battle,source:Unit){
 export const electronicallyStopped=(b:Battle,u:Unit)=>!u.electronicStop?.reduced&&(u.electronicStop?.through??0)>=b.round;
 const reducedStopModels=new Set(['R06','R16','shieldron','resistStriker']);
 const highStopModels=new Set(['R17','R18','R19']);
-export const stopResistance=(u:Unit)=>highStopModels.has(u.model)?'high':
+export const usesFusionElectronics=(u:Unit)=>u.model!=='B04'&&modelFor(u.model).group==='融合';
+export const stopResistance=(u:Unit)=>usesFusionElectronics(u)?'fusion':highStopModels.has(u.model)?'high':
   u.equipment.includes('P12')||reducedStopModels.has(u.model)?'reduced':'standard';
 export const reducedElectronicStop=(u:Unit,round:number)=>!!u.electronicStop?.reduced&&u.electronicStop.through>=round;
-export const electronicMovePenalty=(u:Unit,round:number)=>Number(reducedElectronicStop(u,round)&&stopResistance(u)==='reduced');
+export const electronicMovePenalty=(u:Unit,round:number)=>reducedElectronicStop(u,round)?(u.model==='cyberWyvern'?3:Number(stopResistance(u)==='reduced')):0;
 export const disrupted=(u:Unit,round:number)=>(u.disruptionThrough??0)>=round;
+export const nexaComplement=(b:Battle,u:Unit)=>!reducedElectronicStop(u,b.round)&&
+  !!u.parts.regeneration&&!!u.parts.reactor&&!!u.parts.control;
 export function effectiveAttack(b:Battle,u:Unit){
+  if(usesFusionElectronics(u))return u.atk;
   const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
   if(u.model==='R17')return u.atk*(stop+disruption-100)/100;

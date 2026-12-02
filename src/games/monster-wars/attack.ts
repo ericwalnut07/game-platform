@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { applyElectronicStop, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -21,7 +21,7 @@ const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?
 export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   if(electronicallyStopped(b,u)||!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
-  return !w.corePending&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&!(usesFusionElectronics(u)&&u.model!=='B03'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
 function origins(u:Unit,w:Weapon){
@@ -106,7 +106,10 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
   const movementPenalty=u.usedMovement?100-(w.afterMove??100):0;
   const movementPower=100-movementPenalty*(gear.includes('P22')?0.5:1);
-  const power=effectiveAttack(b,u)*w.power*movementPower*(reaction?80:100)*group/1e8;
+  const electronicPower=usesFusionElectronics(u)&&w.operation!=='biological'?
+    (disrupted(u,b.round)?0.8:1)*(reducedElectronicStop(u,b.round)?0.7:1):1;
+  const complementPower=u.model==='B03'&&w===weaponFor(u.model,'nexaFusion')&&!nexaComplement(b,u)?0.75:1;
+  const power=effectiveAttack(b,u)*w.power*electronicPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
@@ -217,15 +220,19 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const body=new Map<string,ReturnType<typeof hitAmount>>();
     groups.set(undefined,body);
     let at=target.at,layer=target.layer,front=false,highest=-1;
-    const barrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
+    const intrinsicBarrier=v.model==='B03'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
+      (nexaComplement(b,v)?30:15):0;
+    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
+    const barrier=issuedBarrier&&issuedBarrier[1]>intrinsicBarrier?issuedBarrier:undefined;
+    const barrierPercent=barrier?.[1]??intrinsicBarrier;
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
     for(const m of cellsOf(v)){
       if((!w.both&&m.layer!==target.layer)||!includes(area,m.at))continue;
       const damage=hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction);
-      const amount=damage(bodyAnalysis?.[1]??0,barrier?.[1]??0);
+      const amount=damage(bodyAnalysis?.[1]??0,barrierPercent);
       if(amount>highest){highest=amount;at=m.at;layer=m.layer;front=frontal(v,m.at,origin.at);}
       const key=m.at.join(',');
-      if(amount>(body.get(key)?.(bodyAnalysis?.[1]??0,barrier?.[1]??0)??-1))body.set(key,damage);
+      if(amount>(body.get(key)?.(bodyAnalysis?.[1]??0,barrierPercent)??-1))body.set(key,damage);
       for(const part of modelFor(v.model).parts??[]){
         if(partLayer(v,part)!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
         const values=groups.get(part.id)??new Map<string,ReturnType<typeof hitAmount>>();
@@ -238,14 +245,14 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     for(const [part,values] of groups){
       const analysis=part===undefined?bodyAnalysis:strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===part).map(([id,e])=>[id,e.bonus]));
       const total=(a:number,d:number)=>aggregate(Array.from(values.values(),value=>value(a,d)),w.hits??1);
-      const amount=total(analysis?.[1]??0,barrier?.[1]??0);
+      const amount=total(analysis?.[1]??0,barrierPercent);
       if(part===undefined)hit.damage=amount;else hit.parts[part]=amount;
       if(!analysis&&!barrier)continue;
       const hp=part===undefined?v.hp:v.parts[part]??0;
       const actual=Math.min(hp,amount);
       const credit:SupportCredit={};
-      if(analysis)credit.analysis={source:analysis[0],bonus:actual-Math.min(hp,total(0,barrier?.[1]??0)),damage:actual};
-      if(barrier)credit.barrier={source:barrier[0],reduction:Math.min(hp,total(analysis?.[1]??0,0))-actual};
+      if(analysis)credit.analysis={source:analysis[0],bonus:actual-Math.min(hp,total(0,barrierPercent)),damage:actual};
+      if(barrier)credit.barrier={source:barrier[0],reduction:Math.min(hp,total(analysis?.[1]??0,intrinsicBarrier))-actual};
       (hit.credit??=[]).push(credit);
     }
     hits.push(hit);
@@ -332,13 +339,13 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
         if((v.chill?.through??0)<through)v.chill={source:u.id,through};
       }
-      if(modelFor(v.model).group==='ロボット'||v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
-        if((id==='W34'||id==='pulsarEmp')&&applyElectronicStop(b,v)){
+      if(usesFusionElectronics(v)||modelFor(v.model).group==='ロボット'||v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
+        if(w.electronicEffect==='stop'&&applyElectronicStop(b,v)){
           const reduced=v.electronicStop?.reduced;
           emit(b,{kind:'status',target:v.id,status:reduced?'reducedStop':'electronicStop',at:h.at,layer:h.layer});
           addLog(b,name(v)+(reduced?' 電子停止軽減':' 電子停止'));
         }
-        if(id==='W33'||id==='W35'||id==='pulsarRadiator'){
+        if(w.electronicEffect==='disruption'){
           v.disruptionThrough=b.round+Number(b.side==='enemy')+(w.effectRounds??2)-1;
           emit(b,{kind:'status',target:v.id,status:'disruption',at:h.at,layer:h.layer});
           addLog(b,name(v)+' 電磁障害');

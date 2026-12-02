@@ -17,6 +17,8 @@ export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter
 export type Weapon = {
   name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command' | 'fortify'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
+  operation?:'biological'|'mechanical'|'fusion';
+  electronicEffect?:'stop'|'disruption';
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
   afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
   originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;

@@ -1,6 +1,6 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { clearIssuedSupport, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { clearIssuedSupport, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -143,7 +143,9 @@ function startSide(b:Battle,side:Side){
     else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
-      const rate=modelFor(u.model).regeneration??0;
+      const emp=reducedElectronicStop(u,b.round);
+      const rate=u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
+        u.model==='B01'&&emp?4:modelFor(u.model).regeneration??0;
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)/100));
       if(amount>0){
         u.hp+=amount;

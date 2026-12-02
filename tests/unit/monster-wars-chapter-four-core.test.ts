@@ -623,3 +623,42 @@ it.each([
   source!.disruptionThrough=restored.round+1;
   expect(effectiveAttack(restored,source!)).toBeCloseTo(robot.atk*(model==='R17'?0.7:0.64));
 });
+
+it('blocks ordinary fusion units’ mechanical attacks under EMP and preserves biological damage',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const raider=unit({id:'raider',model:'B01',at:[5,4],facing:0},'enemy',1,100);
+  const target=unit({id:'target',model:'apc',at:[5,3],facing:0},'player',1,100);
+  b.units=[raider,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const ids=['B01Gun','B01Claw','B01Fusion'];
+  const pending=ids.map(id=>weapons[id]!.corePending!);
+  try{
+    ids.forEach(id=>delete weapons[id]!.corePending);
+    const biological=planAttack(b,raider,'B01Claw',aim)!.hits[0]!.damage;
+    const fusion=planAttack(b,raider,'B01Fusion',aim)!.hits[0]!.damage;
+    expect(planAttack(b,raider,'B01Gun',aim)).not.toBeNull();
+    expect(applyElectronicStop(b,raider)).toBe(true);
+    raider.disruptionThrough=b.round+1;
+    expect(planAttack(b,raider,'B01Gun',aim)).toBeNull();
+    expect(planAttack(b,raider,'B01Claw',aim)!.hits[0]!.damage).toBe(biological);
+    expect(planAttack(b,raider,'B01Fusion',aim)!.hits[0]!.damage).toBeLessThan(fusion);
+  }finally{
+    ids.forEach((id,index)=>{weapons[id]!.corePending=pending[index]!;});
+  }
+});
+
+it('disables Nexabeast’s intrinsic barrier and reduces its next regeneration under EMP',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,7],facing:0},'player',1,100);
+  const boss=unit({id:'boss',model:'B03',at:[5,3],facing:0},'enemy',1,100);
+  boss.hp-=500;
+  b.units=[source,boss];
+  const aim={at:[5,5],layer:'ground'} as const;
+  const shielded=planAttack(b,source,'tank',aim)!.hits[0]!.damage;
+  expect(applyElectronicStop(b,boss)).toBe(true);
+  expect(planAttack(b,source,'tank',aim)!.hits[0]!.damage).toBeGreaterThan(shielded);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.03));
+});
