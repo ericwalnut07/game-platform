@@ -652,7 +652,7 @@ for(const [id,name,cost,description] of [
   ["P37", "広域支援通信装置", 2, "指定支援武装の最大射程+1"],
   ["P38", "戦術通信装置", 3, "距離2以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
   ["P39", "防護障壁増幅装置", 4, "障壁+10pt"],
-] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27','P24','P28'].includes(id)?{}:{corePending:true})};
+] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27','P24','P28','P26'].includes(id)?{}:{corePending:true})};
 export const affinities: Record<string,string[]> = {
   W24:['heavyBomber'],
   W21:['rocketArt'],
@@ -693,9 +693,10 @@ export function weaponFor(modelId: string, id: string): Weapon {
 const bombingWeapons=new Set(['lightBomberBomb','precisionBomberBomb','heavyBomberBomb','strategicBomb','W22','W23','W24']);
 export const isBombingWeapon=(id:string)=>bombingWeapons.has(id);
 
-export const designatedEquipment=['P24','P28'] as const;
+export const designatedEquipment=['P24','P26','P28'] as const;
 export function designationTargets(equipmentId:typeof designatedEquipment[number],modelId:string,selected:readonly string[]):string[] {
-  return [...(models[modelId]?.weapons??[]),...selected].filter(id=>{
+  const candidates=equipmentId==='P26'?selected:[...(models[modelId]?.weapons??[]),...selected];
+  return candidates.filter(id=>{
     const weapon=weapons[id];
     return !!weapon&&!weapon.kind&&(equipmentId==='P28'||weapon.uses!==undefined);
   });
@@ -720,7 +721,7 @@ export function officialEquipmentCompatible(modelId:string,id:string,selectedIds
     P22:attacks.some(w=>w.afterMove!==undefined&&w.afterMove<100),
     P23:selected.some(w=>!w.kind&&finite(w)),P24:designationTargets('P24',modelId,selectedIds).length>0,
     P25:model.group==='爆撃機'&&[...model.weapons,...selectedIds].some(id=>isBombingWeapon(id)&&weapons[id]?.uses!==undefined),
-    P26:selected.some(w=>!w.kind&&finite(w)),P27:equipped.some(w=>!!w.kind&&finite(w)),
+    P26:designationTargets('P26',modelId,selectedIds).length>0,P27:equipped.some(w=>!!w.kind&&finite(w)),
     P28:attacks.length>0,P29:attacks.some(w=>!!w.overwatch),P30:attacks.some(w=>!!w.status),
     P31:attacks.length>0,P32:attacks.length>0,P33:attacks.length>0,
     P34:attacks.some(w=>w.layers.includes('air')),P35:equipped.some(w=>w.kind==='repair'||w.kind==='medic'),

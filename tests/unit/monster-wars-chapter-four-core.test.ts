@@ -3,8 +3,8 @@ import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '
 import { act, command, paths, movement, legalTargets } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
-import { freshCampaign, needsAmmoBayTarget } from '../../src/games/monster-wars/campaign';
-import { models, weapons } from '../../src/games/monster-wars/catalog';
+import { freshCampaign, needsAmmoBayTarget, rosterEntryReady, validEntry } from '../../src/games/monster-wars/campaign';
+import { designationTargets, models, weapons } from '../../src/games/monster-wars/catalog';
 import { cellsOf, movePaths, occupied, placement, poseKey, tryForcedLanding } from '../../src/games/monster-wars/grid';
 
 it.each([['K03',75], ['K12',50], ['K22',75]] as const)('uses the adopted electric affinity for %s', (model, expected) => {
@@ -366,4 +366,22 @@ it('extends only the weapon designated for P28 by one cell',()=>{
   expect(planAttack(b,shooter,'W01',aim)?.weapon.range).toEqual([1,5]);
   expect(planAttack(b,shooter,'rifle',aim)).toBeNull();
   expect(legalTargets(b,shooter,'W01').some(({target})=>target.at[1]===1)).toBe(true);
+});
+
+it('restricts P26 to a designated finite selection weapon and enforces ammunition bay exclusivity',()=>{
+  const c=freshCampaign('official');
+  c.open.push('P26','P24','W11');
+  const entry={model:'tank',weapons:['W09','W11'],equipment:['P26']};
+  expect(designationTargets('P26','tank',['W09','W47'])).toEqual(['W09']);
+  expect(rosterEntryReady(entry)).toBe(false);
+  expect(rosterEntryReady({...entry,equipmentTargets:{P26:'tank'}})).toBe(false);
+  c.roster=[{...entry,equipmentTargets:{P26:'W09'}}];
+  const designated=c.roster[0]!;
+  expect(validEntry(c,designated)).toBe(true);
+  expect(validEntry(c,{...designated,equipment:['P26','P24']})).toBe(false);
+  expect(rosterEntryReady(designated)).toBe(true);
+  const tank=unit({id:'tank',model:'tank',at:[5,5],facing:0},'player',1,100,c,0);
+  expect(tank.ammo.W09).toBe(weapons.W09!.uses!+3);
+  expect(tank.ammo.W11).toBe(weapons.W11!.uses);
+  expect(tank.equipmentTargets?.P26).toBe('W09');
 });

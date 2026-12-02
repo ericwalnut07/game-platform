@@ -63,9 +63,10 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
     if(w.uses===undefined)continue;
     const selectedBonus=e?.weapons.includes(id)&&!w.kind&&equipment.includes('P23')?1:0;
     const ammoBayBonus=!w.kind&&equipment.includes('P24')&&e?.equipmentTargets?.P24===id?2:0;
+    const specialAmmoBonus=!w.kind&&equipment.includes('P26')&&e?.weapons.includes(id)&&e.equipmentTargets?.P26===id?3:0;
     const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?1:0;
     const supportBonus=w.kind&&equipment.includes('P27')?2:0;
-    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus,ammoBayBonus)+supportBonus
+    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
   for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
