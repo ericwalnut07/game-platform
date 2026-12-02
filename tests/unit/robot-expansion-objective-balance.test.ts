@@ -1,3 +1,5 @@
+import { getRobotFrameStatPlan } from "../../src/games/robot-tactics/growth";
+import { getRobotWeaponDamageEstimate } from "../../src/games/robot-tactics/combatMath";
 import { expect, it } from "vitest";
 import { createRobotOfflineProgress } from "../../src/games/robot-tactics/offlineProgress";
 import { createRobotFormalBattleState } from "../../src/games/robot-tactics/stageDeployment";
@@ -80,4 +82,25 @@ it("rejects forged objective durability on a versioned expansion checkpoint", ()
     } : state.objective
   };
   expect(() => decodeRobotBattleCore(JSON.parse(JSON.stringify(changed)))).toThrow(/object differs|mission object|checkpoint/i);
+});
+
+it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official weapon damage estimator", difficulty => {
+  const coreLevel = difficulty === "hardest" ? 42 : 62;
+  const weaponLevel = difficulty === "hardest" ? 9 : 14;
+  const targetDef = difficulty === "hardest" ? 130 : 210;
+  const frames = ["attack-1", "reactor-1"] as const;
+  const weapons = difficulty === "hardest"
+    ? ["phase-lance", "pulse-assault", "linear-sniper", "plasma-blade"]
+    : ["fortress-mace", "pulse-assault", "aether-rail-cannon", "phase-lance"];
+  const values: Record<string, number> = {};
+  for (const frameId of frames) {
+    const base = getRobotFrameStatPlan(frameId, coreLevel).stats;
+    for (const weaponId of weapons) {
+      const estimate = getRobotWeaponDamageEstimate({ weaponId, weaponLevel,
+        attackStats: { melee: base.melee!, ranged: base.ranged! }, targetDef, mode: "normal" });
+      values[frameId + "/" + weaponId] = estimate.baseDamage;
+    }
+  }
+  console.log("BALANCE M04 " + difficulty + " per-hit damage without additional equipment bonuses:", JSON.stringify(values));
+  expect(Object.values(values).every(x => x >= 1)).toBe(true);
 });
