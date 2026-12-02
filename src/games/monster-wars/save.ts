@@ -83,10 +83,10 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
-      (!u.burn||integer(u.burn.remaining,1,3)&&b.units.some(s=>s.id===u.burn?.source))&&
+      (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
       (u.attacksLeft===undefined||b.difficulty==='hard'&&integer(u.attacksLeft,0,models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&
-      (!u.chill||integer(u.chill.through,b.round,b.round+2)&&b.units.some(s=>s.id===u.chill?.source)))&&
+      (!u.chill||integer(u.chill.through,b.round,b.round+3)&&b.units.some(s=>s.id===u.chill?.source)))&&
     occupied(b).size===b.units.filter(u=>u.hp>0).flatMap(cellsOf).length&&
     b.units.filter(u=>u.hp>0).flatMap(cellsOf).every(m=>cell(m.at))&&
     Array.isArray(b.log)&&b.log.every(l=>typeof l==='string')&&

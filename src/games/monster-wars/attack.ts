@@ -17,8 +17,8 @@ const frontal=(a:Unit,at:Cell,origin:Cell)=>{
   return !!modelFor(a.model).facing&&face>0&&face>=Math.abs(side);
 };
 const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?.cells.map(c=>rotate(u.at,c,u.facing,Number(modelFor(u.model).size)))??[];
-export function canArm(b:Battle,u:Unit,id:string){
-  if(!u.weapons.includes(id)||u.hp<=0||u.ammo[id]===0||(u.cooldown[id]??0)>b.round)return false;
+export function canArm(b:Battle,u:Unit,id:string,reserved=false){
+  if(!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
   return !w.corePending&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
@@ -109,6 +109,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
+  if(b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&ally.equipment.includes('P38')&&
+    cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2))))bonus+=5;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
   if(w.uses!==undefined&&gear.includes('P08'))bonus+=25;
   if(stationaryFire(u,w,reaction))bonus+=15;
@@ -150,7 +152,8 @@ export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:strin
   return Math.max(0,Math.min(missing,Math.floor(points/(weapon.supplyPoints??1))));
 }
 export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ reaction?:boolean; prepare?:boolean; fixed?:Cell[] }={}):Plan|null {
-  if(!canArm(b,u,id)||!inside(target.at,b.size))return null;
+  const reserved=options.fixed!==undefined&&b.warning?.source===u.id&&b.warning.weapon===id;
+  if(!canArm(b,u,id,reserved)||!inside(target.at,b.size))return null;
   const base=weaponFor(u.model,id);
   const rangeEquipment=base.kind?'P37':'P28';
   const w:Weapon=u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id?
@@ -256,17 +259,18 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
-      if(w.status==='shellBreak')v.shellBreak=3;
-      if(w.status==='burn'&&(v.burn?.remaining??0)<3)v.burn={source:u.id,remaining:3};
+      const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
+      if(w.status==='shellBreak')v.shellBreak=Math.max(v.shellBreak??0,3+extension);
+      if(w.status==='burn'&&(v.burn?.remaining??0)<3+extension)v.burn={source:u.id,remaining:3+extension};
       if(w.status==='chill'){
-        const through=b.round+1+Number(b.side==='enemy'||v.side==='player');
+        const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
         if((v.chill?.through??0)<through)v.chill={source:u.id,through};
       }
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
   }
   const warned=b.warning&&b.units.find(v=>v.id===b.warning?.source);
-  if(warned&&b.warning&&!canArm(b,warned,b.warning.weapon)){
+  if(warned&&b.warning&&!canArm(b,warned,b.warning.weapon,true)){
     warned.cooldown[b.warning.weapon]=b.round+(weaponFor(warned.model,b.warning.weapon).cooldown??0);
     delete b.warning;
     addLog(b,'予告攻撃を中断');

@@ -404,3 +404,57 @@ it('extends the designated support range and requires a valid P37 target',()=>{
   expect(planAttack(b,source,'repair',aim)?.weapon.range).toEqual([1,3]);
   expect(legalTargets(b,source,'repair').some(({plan})=>plan.support?.id==='tank')).toBe(true);
 });
+
+it('adds one turn only to the selected status weapon with P30',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'infantry',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K06',at:[5,4],facing:0},'enemy',1,100);
+  source.weapons.push('W26','W30');
+  source.equipment=['P30'];
+  source.equipmentTargets={P30:'W26'};
+  b.units=[source,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  resolveAttack(b,source,'W26',planAttack(b,source,'W26',aim)!);
+  expect(target.burn?.remaining).toBe(4);
+  resolveAttack(b,source,'W30',planAttack(b,source,'W30',aim)!);
+  expect(target.chill?.through).toBe(b.round+1);
+});
+
+it('applies only one nearby tactical communication bonus across layers',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'infantry',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K06',at:[5,4],facing:0},'enemy',1,100);
+  const first=unit({id:'first',model:'helicopter',at:[5,6],facing:0},'player',1,100);
+  const second=unit({id:'second',model:'infantry',at:[6,5],facing:0},'player',1,100);
+  b.units=[source,target,first,second];
+  source.atk=200;
+  const damage=()=>planAttack(b,source,'rifle',{at:target.at,layer:'ground'})!.hits[0]!.damage;
+  source.equipment=['P38'];
+  const base=damage();
+  first.equipment=['P38'];
+  const buff=damage();
+  expect(buff).toBeGreaterThan(base);
+  second.equipment=['P38'];
+  expect(damage()).toBe(buff);
+  first.hp=second.hp=0;
+  expect(damage()).toBe(base);
+});
+
+it('can release a prepared warning after reserving its last round',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  b.round=4;
+  const boss=unit({id:'boss',model:'K21',at:[5,5],facing:0},'enemy',1,100);
+  const target=unit({id:'target',model:'helicopter',at:[6,2],facing:0},'player',1,100);
+  b.units=[boss,target];
+  const aim={at:target.at,layer:'air'} as const;
+  boss.ammo.warningRay=0;
+  b.warning={source:'boss',weapon:'warningRay',target:aim,cells:[target.at],due:4,delays:0};
+  expect(planAttack(b,boss,'warningRay',aim,{prepare:true})).toBeNull();
+  const plan=planAttack(b,boss,'warningRay',aim,{fixed:b.warning.cells});
+  expect(plan?.hits[0]?.id).toBe('target');
+  resolveAttack(b,boss,'warningRay',plan!,false);
+  expect(boss.ammo.warningRay).toBe(0);
+});
