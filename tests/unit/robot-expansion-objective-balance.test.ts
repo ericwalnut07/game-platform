@@ -108,3 +108,32 @@ it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official we
   expect(Math.ceil(hp / maxHit)).toBeGreaterThanOrEqual(3);
   expect(Math.ceil(hp / maxHit)).toBeLessThanOrEqual(7);
 });
+
+it.each(["hardest", "inferno"] as const)("M01 %s observes complete first rounds with friendly auto and stationary controlled defenders", difficulty => {
+  const { departure, state } = start(1, difficulty);
+  let scene = scheduleRobotFormalBattle(state);
+  const data: { round: number; hp: number; result: string }[] = [];
+  let lastRound = scene.allied.round;
+  for (let i = 0; i < 125 && getRobotBattleResult(scene).result === "ongoing"; i++) {
+    const actor = getRobotBattleActor(scene);
+    const source = getRobotBattleUnit(scene, actor.unitIds[0]!);
+    const next = source.kind === "controlled"
+      ? commitRobotBattleDefend(scene, { actionId: "full-round:" + i, turnId: robotBattleTurnId(scene) })
+      : commitRobotNpcTurn(scene, { actionId: "full-round:" + i, turnId: robotBattleTurnId(scene) });
+    const after = getRobotBattleResult(next);
+    if (after.result !== "ongoing") {
+      scene = next;
+      break;
+    }
+    scene = scheduleRobotFormalBattle(next);
+    if (scene.allied.round !== lastRound) {
+      data.push({ round: lastRound, hp: getRobotBattleFacilities(scene)[0]!.hp, result: getRobotBattleResult(scene).result });
+      lastRound = scene.allied.round;
+    }
+  }
+  const end = getRobotBattleResult(scene);
+  console.log(`BALANCE M01 ${difficulty} unattended player-only defense: ` +
+    JSON.stringify({ data, finalHp: getRobotBattleFacilities(scene)[0]!.hp, finalRound: scene.allied.round, result: end.result }));
+  expect(getRobotBattleFacilities(scene)[0]!.hp).toBeLessThanOrEqual(getRobotBattleFacilities(state)[0]!.hp);
+  robotFormalRuntime.validate(JSON.parse(JSON.stringify(scene)), departure);
+});
