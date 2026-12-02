@@ -1,4 +1,4 @@
-import { ammoBayTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
+import { designatedEquipment, designationTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
@@ -75,18 +75,23 @@ export function validEntry(c:Campaign,e:RosterEntry){
       e.equipment.filter(id=>['P23','P24','P25','P26'].includes(id)).length<=1));
 }
 export function needsAmmoBayTarget(e:RosterEntry):boolean {
-  return e.equipment.includes('P24')&&!ammoBayTargets(e.model,e.weapons).some(id=>id===e.equipmentTargets?.P24);
+  return e.equipment.includes('P24')&&!designationTargets('P24',e.model,e.weapons).includes(e.equipmentTargets?.P24??'');
+}
+function missingDesignation(e:RosterEntry){
+  return designatedEquipment.find(id=>e.equipment.includes(id)&&
+    !designationTargets(id,e.model,e.weapons).includes(e.equipmentTargets?.[id]??''));
 }
 export function rosterEntryReady(e:RosterEntry):boolean {
   const model=models[e.model];
-  return !!model&&!needsAmmoBayTarget(e)&&!model.corePending&&[...model.weapons,...e.weapons].every(id=>weapons[id]&&!weapons[id].corePending)&&
+  return !!model&&!missingDesignation(e)&&!model.corePending&&[...model.weapons,...e.weapons].every(id=>weapons[id]&&!weapons[id].corePending)&&
     e.equipment.every(id=>equipment[id]&&!equipment[id].corePending);
 }
 export function sortieError(c:Campaign, id:string, d:Difficulty){
   if(!available(c,id,d))return '前のミッションをクリアしてください';
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
-  if(c.roster.some(needsAmmoBayTarget))return '高密度弾薬庫の対象武装を指定してください';
+  const missing=c.roster.map(missingDesignation).find(Boolean);
+  if(missing)return equipment[missing]!.name+'の対象武装を指定してください';
   if(c.roster.some(e=>!rosterEntryReady(e)))return '未接続のモデル・武装・追加装備が編成されています';
   const cap=c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';

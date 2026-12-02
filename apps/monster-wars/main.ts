@@ -1,5 +1,5 @@
 import './style.css';
-import { ammoBayTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
+import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
 import { available, campaignMissionIds, changeFavorite, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
 import { createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
@@ -557,13 +557,14 @@ root.addEventListener('change',ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;
   if(e.dataset.change==='model-group'){modelFilter=e.value;render();}
-  if(e.dataset.change==='ammo-bay'&&gear>=0){
+  if(e.dataset.change==='gear-target'&&gear>=0){
     const old=draftGear??campaign().roster[gear];
-    if(!old?.equipment.includes('P24'))return;
+    const key=designatedEquipment.find(id=>id===e.dataset.kind);
+    if(!key||!old?.equipment.includes(key))return;
     const entry=structuredClone(old);
-    if(e.value&&ammoBayTargets(entry.model,entry.weapons).includes(e.value)){
-      entry.equipmentTargets={...entry.equipmentTargets,P24:e.value};
-    }else if(entry.equipmentTargets)delete entry.equipmentTargets.P24;
+    if(e.value&&designationTargets(key,entry.model,entry.weapons).includes(e.value)){
+      entry.equipmentTargets={...entry.equipmentTargets,[key]:e.value};
+    }else if(entry.equipmentTargets)delete entry.equipmentTargets[key];
     draftGear=entry;
     render();
     return;
@@ -584,9 +585,11 @@ root.addEventListener('change',ev=>{
         entry.equipment=entry.equipment.filter(id=>!removed.includes(id));
       }
     }
-    const target=entry.equipmentTargets?.P24;
-    if(target&&(!entry.equipment.includes('P24')||!ammoBayTargets(entry.model,entry.weapons).includes(target))){
-      delete entry.equipmentTargets!.P24;
+    for(const key of designatedEquipment){
+      const target=entry.equipmentTargets?.[key];
+      if(target&&(!entry.equipment.includes(key)||!designationTargets(key,entry.model,entry.weapons).includes(target))){
+        delete entry.equipmentTargets![key];
+      }
     }
     if(validEntry(campaign(),entry)){
       draftGear=entry;

@@ -351,3 +351,19 @@ it('requires a legal P24 designation and adds two rounds only to that weapon',()
   expect(tank.ammo.W11).toBe(weapons.W11!.uses);
   expect(tank.equipmentTargets?.P24).toBe('W09');
 });
+
+it('extends only the weapon designated for P28 by one cell',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const shooter=unit({id:'shooter',model:'infantry',at:[5,6],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K01',at:[5,1],facing:0},'enemy',1,100);
+  shooter.weapons.push('W01');
+  b.units=[shooter,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  expect(planAttack(b,shooter,'W01',aim)).toBeNull();
+  shooter.equipment=['P28'];
+  shooter.equipmentTargets={P28:'W01'};
+  expect(planAttack(b,shooter,'W01',aim)?.weapon.range).toEqual([1,5]);
+  expect(planAttack(b,shooter,'rifle',aim)).toBeNull();
+  expect(legalTargets(b,shooter,'W01').some(({target})=>target.at[1]===1)).toBe(true);
+});

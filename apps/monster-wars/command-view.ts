@@ -1,5 +1,5 @@
 import { campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
-import { ammoBayTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
+import { designatedEquipment, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
 import { ceiling, debrief, missionFor, missionTerrain, recommended } from '../../src/games/monster-wars/missions';
@@ -66,12 +66,12 @@ function gearSlots(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',max:
       }).join('')+'</select></label>';
   }).join('');
 }
-function ammoBaySelector(entry:RosterEntry){
-  if(!entry.equipment.includes('P24'))return '';
-  return '<label>高密度弾薬庫の対象<select data-change="ammo-bay"><option value="">未指定</option>'+
-    ammoBayTargets(entry.model,entry.weapons).map(id=>'<option value="'+esc(id)+'"'+
-      (entry.equipmentTargets?.P24===id?' selected':'')+'>'+esc(weaponFor(entry.model,id).name)+'</option>').join('')+
-    '</select></label>';
+function designationSelectors(entry:RosterEntry){
+  return designatedEquipment.filter(key=>entry.equipment.includes(key)).map(key=>
+    '<label>'+esc(equipmentFor(key).name)+'の対象<select data-change="gear-target" data-kind="'+key+'"><option value="">未指定</option>'+
+    designationTargets(key,entry.model,entry.weapons).map(id=>'<option value="'+esc(id)+'"'+
+      (entry.equipmentTargets?.[key]===id?' selected':'')+'>'+esc(weaponFor(entry.model,id).name)+'</option>').join('')+
+    '</select></label>').join('');
 }
 function gearInfo(e:RosterEntry,edition?:Campaign['edition']){
   return e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
@@ -103,7 +103,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
     const ranks=meritRanks(c,entry.model);
     inspection='<div class="formation-unit-summary">'+image(entry.model,true)+'<div><h3>'+esc(def.name)+' ・ '+esc(def.group)+' Lv'+l+
       '</h3><p>'+stats(before)+'</p></div></div>'+
-      '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+ammoBaySelector(entry)+'</div>'+
+      '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+designationSelectors(entry)+'</div>'+
       (edit?'<section class="gear-comparison"><h3>装備変更の比較</h3><p>変更後 '+stats(after)+'</p><p>編成COST '+cost+' → '+afterCost+
       ' ／ 残り '+(cap-afterCost)+'</p>'+uses+'<div class="gear-diff"><div><h3>現在</h3>'+ (gearInfo(original,c.edition)||'<p>標準装備</p>')+
       '</div><div><h3>候補</h3>'+(gearInfo(entry,c.edition)||'<p>標準装備</p>')+'</div></div></section>':'')+
