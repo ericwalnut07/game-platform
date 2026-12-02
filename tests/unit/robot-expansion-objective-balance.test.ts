@@ -26,7 +26,7 @@ const start = (number: number, difficulty?: "hardest" | "inferno", recommendedPa
 it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action survivable and preserves canonical saved durability", difficulty => {
   const { departure, state } = start(1, difficulty);
   const initial = getRobotBattleFacilities(state)[0]!;
-  const expected = difficulty === "hardest" ? { hp: 640, def: 98 } : { hp: 700, def: 95 };
+  const expected = difficulty === "hardest" ? { hp: 640, def: 98 } : { hp: 670, def: 95 };
   expect(initial).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
   expect(state.expansionObjectiveBalanceVersion).toBe(1);
   const restored = decodeRobotBattleCore(JSON.parse(JSON.stringify(state)));
@@ -138,5 +138,6 @@ it.each(["hardest", "inferno"] as const)("M01 %s observes complete first rounds 
   console.log(`BALANCE M01 ${difficulty} unattended player-only defense: ` +
     JSON.stringify({ data, finalHp: getRobotBattleFacilities(scene)[0]!.hp, finalRound: scene.allied.round, result: end.result }));
   expect(getRobotBattleFacilities(scene)[0]!.hp).toBeLessThanOrEqual(getRobotBattleFacilities(state)[0]!.hp);
+  expect(end.result).toBe("lost"); // With no meaningful player intervention, the facility is not automatically safe.
   robotFormalRuntime.validate(JSON.parse(JSON.stringify(scene)), departure);
 });
