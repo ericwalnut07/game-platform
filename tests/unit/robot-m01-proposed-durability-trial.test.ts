@@ -1,0 +1,98 @@
+import { expect, it } from "vitest";
+import { createRobotOfflineProgress } from "../../src/games/robot-tactics/offlineProgress";
+import { createRobotFormalBattleState } from "../../src/games/robot-tactics/stageDeployment";
+import {
+ commitRobotBattleDefend, decodeRobotBattleCore, getRobotBattleActor, getRobotBattleFacilities,
+ getRobotBattleLegalMoves, getRobotBattleResult, getRobotBattleUnit, moveRobotBattleUnit,
+ robotBattleIsAlly, robotBattleTurnId, type RobotBattleCoreState
+} from "../../src/games/robot-tactics/battleState";
+import { getRobotBattleNormalAttackOptions, commitRobotBattleNormalAttack } from "../../src/games/robot-tactics/battleWeaponActions";
+import { commitRobotNpcTurn } from "../../src/games/robot-tactics/battleNpc";
+import { scheduleRobotFormalBattle } from "../../src/games/robot-tactics/formalRuntime";
+
+type Diff = "easy" | "normal" | "hard" | "hardest" | "inferno";
+const configs = {
+ easy: { core: 5, part: 1, hp: 160, def: 18 },
+ normal: { core: 11, part: 2, hp: 160, def: 18 },
+ hard: { core: 25, part: 5, hp: 190, def: 20 },
+ hardest: { core: 42, part: 9, hp: 230, def: 24 },
+ inferno: { core: 62, part: 14, hp: 260, def: 28 },
+} as const;
+
+function create(difficulty: Diff, role: "recommended" | "unleveled" = "recommended") {
+ const config = configs[difficulty], expansion = difficulty === "hardest" || difficulty === "inferno" ? difficulty : undefined;
+ const party = createRobotOfflineProgress().party.map(core => role === "unleveled" ? core : ({
+    ...core, coreLevel: config.core,
+    basic: Object.fromEntries(Object.entries(core.basic).map(([slot, part]) =>
+      [slot, { ...part, level: config.part }])) as typeof core.basic
+ }));
+ const departure = { battleId: "durability-" + difficulty + "-" + role,
+   key: { missionNumber: 1, difficulty: (expansion ? "hard" : difficulty) as "easy" | "normal" | "hard" },
+   ...(expansion ? { expansionDifficulty: expansion } : {}), party };
+ return { departure, state: createRobotFormalBattleState(departure, false, expansion) };
+}
+const dist=(a:{x:number;y:number},b:{x:number;y:number})=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+
+function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"):RobotBattleCoreState {
+ const actor=getRobotBattleActor(s),u=getRobotBattleUnit(s,actor.unitIds[0]!);
+ const input={ actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s) };
+ if(mode==="passive")return commitRobotBattleDefend(s,input);
+ const enemies=s.units.filter(e=>!robotBattleIsAlly(e)&&e.hp>0&&e.position);
+ const pick=(state:RobotBattleCoreState)=>{
+  const source=getRobotBattleUnit(state,u.id);
+  const choices=source.parts.flatMap(p=>{
+   const opt=getRobotBattleNormalAttackOptions(state,p.partId);
+   return opt.targetIds.map(targetId=>({weaponId:p.partId,targetId}));
+  });
+  return choices[0]??null;
+ };
+ let chosen=pick(s);
+ if(chosen)return commitRobotBattleNormalAttack(s,{...input,...chosen});
+ const moves=getRobotBattleLegalMoves(s,u.id);
+ const ranked=moves.map(m=>({pos:m.destination,d:Math.min(...enemies.map(e=>dist(m.destination,e.position!)))}))
+ .sort((a,b)=>a.d-b.d);
+ const goal=ranked.find(p=>p.d<Math.min(...enemies.map(e=>dist(u.position!,e.position!))));
+ if(goal){
+  s=moveRobotBattleUnit(s,{actionId:"trial:"+i+":move",turnId:robotBattleTurnId(s),unitId:u.id,destination:goal.pos});
+  if(getRobotBattleResult(s).result!=="ongoing")return s;
+  chosen=pick(s);
+  if(chosen)return commitRobotBattleNormalAttack(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s),...chosen});
+ }
+ return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
+}
+function scenario(difficulty:Diff,mode:"passive"|"intercept",role:"recommended"|"unleveled"="recommended"){
+ const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
+ let scene=scheduleRobotFormalBattle(state);
+ let firstEnemy:null|{damage:number,remaining:number,round:number}=null;
+ const timeline:Array<{round:number,damage:number,remaining:number,actions:number}>=[];
+ let lastRound=scene.allied.round,roundStartHp=facility.hp,actions=0;
+ for(let i=0;i<160&&getRobotBattleResult(scene).result==="ongoing";i++){
+  const actor=getRobotBattleActor(scene),source=getRobotBattleUnit(scene,actor.unitIds[0]!);
+  const before=getRobotBattleFacilities(scene)[0]!.hp,round=scene.allied.round;
+  const next=source.kind==="controlled"?playerStep(scene,i,mode):
+   commitRobotNpcTurn(scene,{actionId:"trial:"+i+":npc",turnId:robotBattleTurnId(scene)});
+  const after=getRobotBattleFacilities(next)[0]!.hp;
+  if(!robotBattleIsAlly(source)&&firstEnemy===null)firstEnemy={damage:before-after,remaining:after,round};
+  actions++;
+  scene=getRobotBattleResult(next).result==="ongoing"?scheduleRobotFormalBattle(next):next;
+  if(scene.allied.round!==lastRound||getRobotBattleResult(scene).result!=="ongoing"){
+    timeline.push({round:lastRound,damage:roundStartHp-getRobotBattleFacilities(scene)[0]!.hp,
+      remaining:getRobotBattleFacilities(scene)[0]!.hp,actions});
+    lastRound=scene.allied.round;roundStartHp=getRobotBattleFacilities(scene)[0]!.hp;actions=0;
+  }
+ }
+ const result=getRobotBattleResult(scene).result;
+ expect(()=>decodeRobotBattleCore(JSON.parse(JSON.stringify(scene)))).not.toThrow();
+ return {difficulty,mode,role,hp:facility.hp,def:facility.def,firstEnemy,timeline,result,round:scene.allied.round,
+  finalHp:getRobotBattleFacilities(scene)[0]!.hp};
+}
+
+it("logs five-difficulty M01 trial outcomes under passive and elementary intercept tactics",()=>{
+ for(const difficulty of ["easy","normal","hard","hardest","inferno"] as const){
+  for(const mode of ["passive","intercept"] as const){
+   const result=scenario(difficulty,mode);
+   console.log("M01_TRIAL "+JSON.stringify(result));
+   expect(result.firstEnemy).not.toBeNull();
+  }
+ }
+});
