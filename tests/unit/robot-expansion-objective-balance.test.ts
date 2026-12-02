@@ -63,7 +63,7 @@ it.each(["hardest", "inferno"] as const)("M04 %s has separate 2-depot HP pools a
 });
 
 it("preserves old Hard and version-one expansion checkpoint durability without a migration", () => {
-  const hard = start(1).state;
+  const hardStart=start(1), hard=hardStart.state;
   const latestHard = getRobotBattleFacilities(hard)[0]!;
   expect(latestHard).toMatchObject({ hp: 190, maxHp: 190, def: 20 });
   expect(hard.m01HardDurabilityVersion).toBe(1);
@@ -74,9 +74,10 @@ it("preserves old Hard and version-one expansion checkpoint durability without a
         ({ ...o, hp: 160, maxHp: 160, def: 18 })) } } } };
   expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(legacyHard))))[0])
     .toMatchObject({ hp: 160, maxHp: 160, def: 18 });
+  robotFormalRuntime.validate(JSON.parse(JSON.stringify(legacyHard)),hardStart.departure);
 
   for (const difficulty of ["hardest", "inferno"] as const) {
-    const expanded = start(1, difficulty).state;
+    const expandedStart = start(1, difficulty), expanded = expandedStart.state;
     if (expanded.objective.kind !== "m01") throw Error("Expected expansion M01");
     const prior = difficulty === "hardest" ? { hp: 640, def: 98 } : { hp: 670, def: 95 };
     const versionOne = { ...expanded, expansionObjectiveBalanceVersion: 1,
@@ -85,6 +86,7 @@ it("preserves old Hard and version-one expansion checkpoint durability without a
           ({ ...o, hp: prior.hp, maxHp: prior.hp, def: prior.def })) } } } };
     expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(versionOne))))[0])
       .toMatchObject({ hp: prior.hp, maxHp: prior.hp, def: prior.def });
+    robotFormalRuntime.validate(JSON.parse(JSON.stringify(versionOne)),expandedStart.departure);
     const versionZero = { ...expanded, expansionObjectiveBalanceVersion: undefined,
       objective: legacyHard.objective };
     expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(versionZero))))[0])
