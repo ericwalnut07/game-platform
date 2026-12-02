@@ -1,4 +1,5 @@
 import { getRobotFriendlyInspection } from "../../../games/robot-tactics/friendlyInspection";
+import { getRobotControlledInspection } from "../../../games/robot-tactics/controlledInspection";
 import { getRobotPlaytestReinforcement } from "../../../games/robot-tactics/playtestReinforcements";
 import { robotVfxPresentationMs } from "./RobotVfx";
 import type { RobotJson, RobotOfflineBattle, RobotOfflineDeparture, RobotOfflineSession } from "../../../games/robot-tactics/offlineSession";
@@ -39,7 +40,7 @@ export function createRobotBattleMount(session: RobotOfflineSession, adapter: Ro
           const weaponIds = [frame.basic.weapon1.partId, frame.basic.weapon2.partId];
           const families = weaponIds.map(robotWeaponArtFamily)
             .filter((family): family is NonNullable<typeof family> => family !== null);
-          return { ...unit, appearance: {
+          return { ...unit, ...(core?.units.find(source => source.id === unit.id) ? { controlledDetails: getRobotControlledInspection(core!, battle.departure, core!.units.find(source => source.id === unit.id)!) } : {}), appearance: {
             frameId: frame.frameId, weaponIds, weaponFamilies: families, palette: robotArtPalette(frame.frameId)
           } };
         }
