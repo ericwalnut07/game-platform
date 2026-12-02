@@ -62,10 +62,14 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"
  }
  return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
 }
-function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"="recommended"){
+function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"="recommended",additionalSpawn?:{x:number;y:number}){
  const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
- let scene=scheduleRobotFormalBattle(state);
- let firstEnemy:null|{damage:number,remaining:number,round:number}=null;
+ const added=state.units.find(u=>u.id==="expansion-medium-mobile");
+ if(additionalSpawn&&(!added||state.units.some(u=>u.id!==added.id&&u.position?.x===additionalSpawn.x&&u.position?.y===additionalSpawn.y)))throw Error("Spawn unavailable");
+ const projected=additionalSpawn?{...state,units:state.units.map(u=>u.id===added!.id?{...u,position:additionalSpawn}:u)}:state;
+ let scene=scheduleRobotFormalBattle(projected);
+ let firstEnemy:null|{damage:number,remaining:number,round:number,actor:string}=null;
+ const attackers:Array<{actor:string,damage:number,round:number}>=[];
  const timeline:Array<{round:number,damage:number,remaining:number,actions:number}>=[];
  let lastRound=scene.allied.round,roundStartHp=facility.hp,actions=0;
  for(let i=0;i<160&&getRobotBattleResult(scene).result==="ongoing";i++){
@@ -74,7 +78,8 @@ function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"
   const next=source.kind==="controlled"?playerStep(scene,i,mode):
    commitRobotNpcTurn(scene,{actionId:"trial:"+i+":npc",turnId:robotBattleTurnId(scene)});
   const after=getRobotBattleFacilities(next)[0]!.hp;
-  if(!robotBattleIsAlly(source)&&firstEnemy===null)firstEnemy={damage:before-after,remaining:after,round};
+  if(!robotBattleIsAlly(source)&&firstEnemy===null)firstEnemy={damage:before-after,remaining:after,round,actor:actor.id};
+  if(!robotBattleIsAlly(source)&&before>after)attackers.push({actor:actor.id,damage:before-after,round});
   actions++;
   scene=getRobotBattleResult(next).result==="ongoing"?scheduleRobotFormalBattle(next):next;
   if(scene.allied.round!==lastRound||getRobotBattleResult(scene).result!=="ongoing"){
@@ -85,7 +90,7 @@ function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"
  }
  const result=getRobotBattleResult(scene).result;
  expect(()=>decodeRobotBattleCore(JSON.parse(JSON.stringify(scene)))).not.toThrow();
- return {difficulty,mode,role,hp:facility.hp,def:facility.def,firstEnemy,timeline,result,round:scene.allied.round,
+ return {difficulty,mode,role,hp:facility.hp,def:facility.def,spawn:added?.position,trialSpawn:additionalSpawn,firstEnemy,attackers,timeline,result,round:scene.allied.round,
   finalHp:getRobotBattleFacilities(scene)[0]!.hp};
 }
 
@@ -95,6 +100,17 @@ it("logs five-difficulty M01 trial outcomes under passive and elementary interce
    const result=scenario(difficulty,mode);
    console.log("M01_TRIAL "+JSON.stringify(result));
    expect(result.firstEnemy).not.toBeNull();
+  }
+ }
+});
+
+it("compares four nearby legal opening squares for the additional M01 mobile enemy",()=>{
+ for(const difficulty of ["hardest","inferno"] as const){
+  for(const [x,y] of [[6,2],[3,1],[9,1],[1,0],[11,0],[0,0],[12,0]]){
+   try {
+    const result=scenario(difficulty,"passive","recommended",{x,y});
+    console.log("M01_SPAWN_TRIAL "+JSON.stringify(result));
+   } catch(e){console.log("M01_SPAWN_BLOCKED "+difficulty+" "+x+","+y+" "+String(e));}
   }
  }
 });
