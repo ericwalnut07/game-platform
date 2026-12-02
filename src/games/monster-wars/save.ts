@@ -1,3 +1,4 @@
+import { genesionForms } from './genesion-forms';
 import { stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
 import { available, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign } from './campaign';
@@ -84,6 +85,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+      (u.genesionForm===undefined||u.model==='B04'&&Object.hasOwn(genesionForms,u.genesionForm))&&
       (u.disruptionThrough===undefined||integer(u.disruptionThrough,b.round,b.round+2))&&
       (u.electronicStop===undefined||!!u.electronicStop&&integer(u.electronicStop.through,b.round-1,b.round+1)&&
         (u.electronicStop.reduced===undefined||u.electronicStop.reduced===true&&stopResistance(u)!=='standard')&&

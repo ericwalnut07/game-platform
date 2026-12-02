@@ -1,3 +1,4 @@
+import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
 import { weaponFor, modelFor, isBombingWeapon } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
@@ -50,7 +51,7 @@ export function clearIssuedSupport(b:Battle,source:Unit){
 export const electronicallyStopped=(b:Battle,u:Unit)=>!u.electronicStop?.reduced&&(u.electronicStop?.through??0)>=b.round;
 const reducedStopModels=new Set(['R06','R16','shieldron','resistStriker']);
 const highStopModels=new Set(['R17','R18','R19']);
-export const usesFusionElectronics=(u:Unit)=>u.model!=='B04'&&modelFor(u.model).group==='融合';
+export const usesFusionElectronics=(u:Unit)=>modelFor(u.model).group==='融合';
 export const stopResistance=(u:Unit)=>usesFusionElectronics(u)?'fusion':highStopModels.has(u.model)?'high':
   u.equipment.includes('P12')||reducedStopModels.has(u.model)?'reduced':'standard';
 export const reducedElectronicStop=(u:Unit,round:number)=>!!u.electronicStop?.reduced&&u.electronicStop.through>=round;
@@ -58,7 +59,18 @@ export const electronicMovePenalty=(u:Unit,round:number)=>reducedElectronicStop(
 export const disrupted=(u:Unit,round:number)=>(u.disruptionThrough??0)>=round;
 export const nexaComplement=(b:Battle,u:Unit)=>!reducedElectronicStop(u,b.round)&&
   !!u.parts.regeneration&&!!u.parts.reactor&&!!u.parts.control;
+export const genesionFormOf=(u:Unit)=>u.model==='B04'?genesionForms[u.genesionForm??'bio-dominant']:undefined;
+export function advanceGenesionForm(u:Unit){
+  if(u.model!=='B04'||!u.hp||u.genesionForm&&u.genesionForm!=='bio-dominant'&&u.genesionForm!=='mechanical-dominant')return;
+  if(u.hp*100<=u.maxHp*35){
+    u.genesionForm=u.parts.evolutionCore?
+      (u.parts.adaptationCore?'complete-fusion':'bio-rampage'):
+      (u.parts.adaptationCore?'mechanical-rampage':'fusion-collapse');
+  }else if(u.hp*100<=u.maxHp*70)u.genesionForm='mechanical-dominant';
+}
 export function effectiveAttack(b:Battle,u:Unit){
+  const form=genesionFormOf(u);
+  if(form)return u.atk*form.attack/100;
   if(usesFusionElectronics(u))return u.atk;
   const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;

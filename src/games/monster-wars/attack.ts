@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -18,10 +18,16 @@ const frontal=(a:Unit,at:Cell,origin:Cell)=>{
   return !!modelFor(a.model).facing&&face>0&&face>=Math.abs(side);
 };
 const partCells=(u:Unit,id:string)=>modelFor(u.model).parts?.find(p=>p.id===id)?.cells.map(c=>rotate(u.at,c,u.facing,Number(modelFor(u.model).size)))??[];
+function genesionWeaponFactor(u:Unit,w:Weapon){
+  const form=genesionFormOf(u);
+  if(!form)return 100;
+  if(w.name===weaponFor('B04','genesionNova').name)return u.genesionForm==='complete-fusion'?100:0;
+  return w.operation==='biological'?form.organic:w.operation==='mechanical'?form.mechanical:form.fusion;
+}
 export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   if(electronicallyStopped(b,u)||!u.weapons.includes(id)||u.hp<=0||(!reserved&&u.ammo[id]===0)||(u.cooldown[id]??0)>b.round)return false;
   const w=weaponFor(u.model,id);
-  return !w.corePending&&!(usesFusionElectronics(u)&&u.model!=='B03'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
 function origins(u:Unit,w:Weapon){
@@ -86,14 +92,14 @@ const affinityArmor:Partial<Record<Attribute,readonly [string,number]>>={
   heat:['P10',20],cold:['P11',20],beam:['P13',25],
 };
 export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute){
-  const base=b.rules===1&&isInfantry(u.model)?100:(modelFor(u.model).affinity?.[attr]??100);
+  const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
   return Math.max(25,Math.min(200,base-reduction+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??m.def)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -109,7 +115,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const electronicPower=usesFusionElectronics(u)&&w.operation!=='biological'?
     (disrupted(u,b.round)?0.8:1)*(reducedElectronicStop(u,b.round)?0.7:1):1;
   const complementPower=u.model==='B03'&&w===weaponFor(u.model,'nexaFusion')&&!nexaComplement(b,u)?0.75:1;
-  const power=effectiveAttack(b,u)*w.power*electronicPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
+  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
@@ -221,7 +227,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     groups.set(undefined,body);
     let at=target.at,layer=target.layer,front=false,highest=-1;
     const intrinsicBarrier=v.model==='B03'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
-      (nexaComplement(b,v)?30:15):0;
+      (nexaComplement(b,v)?30:15):
+      v.model==='B04'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?(genesionFormOf(v)?.barrier??0):0;
     const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
     const barrier=issuedBarrier&&issuedBarrier[1]>intrinsicBarrier?issuedBarrier:undefined;
     const barrierPercent=barrier?.[1]??intrinsicBarrier;
@@ -329,6 +336,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
       if(reduction)emit(b,{kind:'damage',target:v.id,amount:reduction,part,at:h.at,layer:partLayer(v,modelFor(v.model).parts!.find(p=>p.id===part)!),broken:!v.parts[part]});
       if(!v.parts[part])addLog(b,name(v)+' '+modelFor(v.model).parts!.find(p=>p.id===part)!.label+'破壊');
     }
+    advanceGenesionForm(v);
     if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];

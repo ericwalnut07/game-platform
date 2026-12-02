@@ -662,3 +662,38 @@ it('disables Nexabeast’s intrinsic barrier and reduces its next regeneration u
   b=act(b,command(b,{type:'end'}))!;
   expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.03));
 });
+
+it('applies Genesion’s threshold branch after a hit and keeps that form after later core destruction',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  const boss=unit({id:'boss',model:'B04',at:[5,3],facing:0},'enemy',1,100);
+  b.units=[source,boss];
+  boss.hp=Math.floor(boss.maxHp*0.35)+1;
+  boss.parts.adaptationCore=0;
+  const aim={at:[5,6],layer:'ground'} as const;
+  resolveAttack(b,source,'tank',planAttack(b,source,'tank',aim)!);
+  expect(boss.genesionForm).toBe('bio-rampage');
+  expect(effectiveAttack(b,boss)).toBe(boss.atk*1.25);
+  expect(movement(boss,b.round)).toBe(5);
+  expect(effectiveAffinity(b,boss,'electric')).toBe(50);
+  boss.parts.evolutionCore=0;
+  resolveAttack(b,source,'tank',planAttack(b,source,'tank',aim)!);
+  expect(boss.genesionForm).toBe('bio-rampage');
+});
+
+it('turns off Genesion’s reactor barrier with EMP and preserves regeneration',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  const boss=unit({id:'boss',model:'B04',at:[5,3],facing:0},'enemy',1,100);
+  boss.hp-=600;
+  b.units=[source,boss];
+  const aim={at:[5,6],layer:'ground'} as const;
+  const shielded=planAttack(b,source,'tank',aim)!.hits[0]!.damage;
+  expect(applyElectronicStop(b,boss)).toBe(true);
+  expect(planAttack(b,source,'tank',aim)!.hits[0]!.damage).toBeGreaterThan(shielded);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.04));
+  expect(b.units[1]!.main).toBe(true);
+});
