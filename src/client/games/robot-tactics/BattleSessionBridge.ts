@@ -1,3 +1,4 @@
+import { getRobotFriendlyInspection } from "../../../games/robot-tactics/friendlyInspection";
 import { getRobotPlaytestReinforcement } from "../../../games/robot-tactics/playtestReinforcements";
 import { robotVfxPresentationMs } from "./RobotVfx";
 import type { RobotJson, RobotOfflineBattle, RobotOfflineDeparture, RobotOfflineSession } from "../../../games/robot-tactics/offlineSession";
@@ -47,7 +48,7 @@ export function createRobotBattleMount(session: RobotOfflineSession, adapter: Ro
         const weaponIds = source.parts.map(part => part.partId).filter(partId => robotWeaponArtFamily(partId) !== null);
         const families = weaponIds.map(robotWeaponArtFamily)
           .filter((family): family is NonNullable<typeof family> => family !== null);
-        if (unit.kind === "friendly-ai") return { ...unit, appearance: {
+        if (unit.kind === "friendly-ai") return { ...unit, friendlyDetails: getRobotFriendlyInspection(core!, battle.departure, source), appearance: {
           frameId: "friendly-ai", weaponIds, weaponFamilies: families, palette: "base" as const
         } };
         if (unit.kind === "enemy") {

@@ -9,6 +9,7 @@ import type { RobotBattleEffectKind as CoreEffectKind } from "../../../games/rob
 export type RobotBattleCategory = "move" | "attack" | "special" | "formation" | "wait";
 export type RobotBattleSelectionRole = "destination" | "participant" | "target";
 export interface RobotBattleUnitView {
+  readonly friendlyDetails?: import("../../../games/robot-tactics/friendlyInspection").RobotFriendlyInspection;
   readonly id: string; readonly name: string; readonly kind: "controlled" | "friendly-ai" | "enemy";
   readonly cell: RobotPosition; readonly hp: number; readonly maxHp: number; readonly en: number; readonly maxEn: number;
   readonly weapons: readonly { readonly name: string; readonly level: number }[];

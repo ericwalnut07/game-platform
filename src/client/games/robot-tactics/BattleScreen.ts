@@ -61,6 +61,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
   let category: RobotBattleCategory | null = null, commandId: string | null = null, selected = emptyRobotBattleSelection(), role: RobotBattleSelectionRole = "target";
   let blastLocations: RobotBlastLocation[] = [], blastIndex = 0;
   // One transient inspection ID drives both the map spotlight and left summary.
+  let detailsId: string | null = null;
   let inspected: string | null = null, notice = "", disposed = false, paused = false, busy = false, working = false, aiFailed = false;
   let latestActionId = model.latestAction?.id ?? null, actorId = model.queue[0]?.id;
   let history: RobotBattleActionLogView[] = model.latestLog ? [model.latestLog] : [];
@@ -180,6 +181,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
   function toggleFocusedUnit(id: string) {
     const unit = robotBattleHighlightedUnit(model.units, id);
     inspected = unit && inspected !== id ? id : null;
+    detailsId = unit?.friendlyDetails && inspected ? unit.id : null;
     if (unit && inspected) camera = focusRobotBattleCamera(camera, unit.cell, model.board);
     render();
   }
@@ -207,7 +209,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     working = true; driver.pause(true); render();
     try { await action(); notice = ""; }
     catch (error) { notice = error instanceof Error ? error.message : "行動を保存できませんでした。"; }
-    finally { working = false; if (!disposed) { driver.pause(paused || doc.hidden); render(); } }
+    finally { working = false; if (!disposed) { driver.pause(paused || !!detailsId || doc.hidden); render(); } }
   }
   function applyCamera() {
     if (!currentSvg) return;
@@ -253,6 +255,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     const inspectCell = () => {
       const id = slot?.unitId ?? unit?.id;
       inspected = id ? inspected === id ? null : id : structure?.id ?? null;
+      detailsId = unit?.friendlyDetails && inspected ? unit.id : null;
     };
     if (camera.mode === "overview") {
       camera = focusRobotBattleCamera(camera, cell, model.board);
@@ -349,7 +352,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
   }
   function animate() {
     animationFrame = null;
-    if (disposed || paused || doc.hidden || reducedMotion.matches) return;
+    if (disposed || paused || !!detailsId || doc.hidden || reducedMotion.matches) return;
     const now = win.performance.now();
     for (const viewport of [...(effectLayer?.querySelectorAll<SVGSVGElement>("svg[data-vfx]") ?? []), ...(impactLayer?.querySelectorAll<SVGSVGElement>("svg[data-vfx]") ?? [])]) {
       const effect = viewport.dataset.vfx as RobotVfxId, frame = robotVfxFrame(effect, (now - Number(viewport.dataset.vfxStart)) * Number(viewport.dataset.vfxRate ?? "1"), viewport.dataset.vfxLoop === "true");
@@ -397,7 +400,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     renderEffects();
   }
   function playEffects(hits: readonly RobotBattleHitView[], areaCells: readonly RobotPosition[] = [], cues: readonly RobotVfxCue[] = [], speed: RobotBattlePlaybackSpeed = "standard") {
-    clearEffects(); if (paused || doc.hidden || reducedMotion.matches || speed === "skip") return;
+    clearEffects(); if (paused || !!detailsId || doc.hidden || reducedMotion.matches || speed === "skip") return;
     const scale = speed === "fast" ? 0.55 : 1;
     const plan = planRobotVfx(hits, cues).map(event => ({
       ...event, delayMs: Math.round(event.delayMs * scale), durationMs: Math.max(1, Math.round(event.durationMs * scale)),
@@ -406,7 +409,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     if (areaCells.length) { const timer = win.setTimeout(() => { effectTimers.delete(timer); actionArea = []; renderEffects(); }, Math.max(800, ...plan.map(e => e.delayMs + e.durationMs))); effectTimers.add(timer); }
     plan.forEach((event, i) => {
       const start = win.setTimeout(() => {
-        effectTimers.delete(start); if (disposed || paused || doc.hidden) return;
+        effectTimers.delete(start); if (disposed || paused || !!detailsId || doc.hidden) return;
         effects.set(i, { ...event, startedAt: win.performance.now(), rate: 1 / scale }); renderEffects(); startAnimation();
         if (event.announceHit) root.dispatchEvent(new CustomEvent("robot-battle-hit", { detail: event.hit, bubbles: true }));
         if (event.effect) root.dispatchEvent(new CustomEvent("robot-battle-vfx", { detail: { effect: event.effect, cell: event.hit.cell, durationMs: event.durationMs }, bubbles: true }));
@@ -456,7 +459,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     post: RobotBattleMovementPlan = { movers: [], durationMs: 0 },
   ) {
     const timeline = planRobotBattlePresentation(hits, cues, !!log || !!hits.length, playbackSpeed);
-    if (paused || doc.hidden || reducedMotion.matches || playbackSpeed === "skip") {
+    if (paused || !!detailsId || doc.hidden || reducedMotion.matches || playbackSpeed === "skip") {
       if (log) history = appendRobotBattleActionHistory(history, log);
       if (log) highlightedLogId = log.id;
       return;
@@ -947,7 +950,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
       clearEffects();
       render();
       driver.update(model, busy);
-      driver.pause(paused || doc.hidden || working);
+      driver.pause(paused || !!detailsId || doc.hidden || working);
     };
     actorStatus.append(actorInfo, speedButton);
     const menu = node("div", undefined, "battle-command-menu");
@@ -988,13 +991,37 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
     leftRail.append(order); leftRail.insertBefore(summary, allies);
     rightRail.append(actorStatus, bar, menu, enemies);
     shell.append(tools, leftRail, map, rightRail); root.replaceChildren(shell); applyCamera();
+    const detailUnit = model.units.find(u => u.id === detailsId);
+    const detail = detailUnit?.friendlyDetails;
+    if (detail && detailUnit) {
+      shell.inert = true;
+      const overlay = node("div", undefined, "friendly-details-overlay");
+      const dialog = node("section", undefined, "friendly-details-dialog"); dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true"); dialog.setAttribute("aria-label", "友軍AI詳細");
+      const close = node("button", "閉じる"); close.type = "button";
+      const closeDetails = () => { const id = detailsId; detailsId = null; inspected = null; render(); driver.pause(paused || doc.hidden || working); root.querySelector<HTMLButtonElement>(`[data-unit-id="${id}"]`)?.focus(); };
+      close.onclick = closeDetails;
+      const heading = node("div", undefined, "friendly-details-heading"); heading.append(node("h2", `${detailUnit.name} · ${detail.roleName}`), close);
+      dialog.append(heading, node("p", `${detail.frameName} · M${String(detail.missionNumber).padStart(2, "0")} · ${detail.difficulty.toUpperCase()} · コアLv${detail.coreLevel} · 基準パーツLv${detail.partLevel}`), node("p", `HP ${detailUnit.hp}/${detailUnit.maxHp} · EN ${detailUnit.en}/${detailUnit.maxEn} · CAP ${detail.capUsed}/${detail.capLimit}`), node("p", `友軍AI強化パーツ ${detail.boostCount}個：+${detail.boostPercent}%（移動力は対象外）`));
+      const labels = { hp: "HP", en: "EN", melee: "近接", ranged: "射撃", def: "防御", mov: "移動力", spd: "速度" };
+      const stats = node("table"); stats.append(node("caption", "能力：基本値 ＋ 強化増加量 ＝ 最終値"));
+      for (const stat of detail.stats) { const row = node("tr"); row.append(node("th", labels[stat.key]), node("td", `${stat.base} ＋ ${stat.increase} ＝ ${stat.final}`)); stats.append(row); }
+      dialog.append(stats);
+      const slotNames: Record<string, string> = { engine: "エンジン", weapon1: "近接武器", weapon2: "射撃武器", armor: "装甲", control: "制御", special: "特殊パーツ" };
+      const equipment = node("ul", undefined, "friendly-details-equipment");
+      for (const part of detail.equipment) equipment.append(node("li", `${slotNames[part.slot] ?? part.slot}：${part.name} Lv${part.level} · CAP${part.cap}${part.power === null ? "" : ` · 威力${part.power}`}${part.range ? ` · 射程${part.range.min}–${part.range.max}` : ""}${part.enCosts.map(mode => ` · ${mode.label}EN${mode.cost}`).join("")}`));
+      dialog.append(equipment, node("small", "閲覧専用。表示能力は出撃時の装備と友軍AI強化補正を反映。戦闘中の一時効果はマップの状態表示を参照。"));
+      overlay.append(dialog); root.append(overlay);
+      overlay.onclick = event => { if (event.target === overlay) closeDetails(); };
+      overlay.onkeydown = event => { if (event.key === "Escape") { event.preventDefault(); closeDetails(); } if (event.key === "Tab") { event.preventDefault(); close.focus(); } };
+      close.focus(); driver.pause(true);
+    }
     // The first battle screen may be built before OfflineApp attaches its shell.
     // Observe the actual SVG size so initial camera and later checkpoints agree.
     mapResizeObserver?.disconnect();
     if (currentSvg) mapResizeObserver?.observe(currentSvg);
   }
   const visibility = () => {
-    driver.pause(paused || doc.hidden || working);
+    driver.pause(paused || !!detailsId || doc.hidden || working);
     if (doc.hidden) { cancelPresentation(); cancelMovement(true); movementTiming = null; clearEffects(); }
     else { render(); startAnimation(); }
   };
@@ -1033,7 +1060,7 @@ export function mountRobotBattleScreen(root: HTMLElement, options: RobotBattleSc
           else presentResolvedAction(next.latestLog, next.latestAction.hits, next.latestAction.areaCells ?? [], cues, after);
         }
       }
-      render(); driver.update(model, busy); driver.pause(paused || doc.hidden || working);
+      render(); driver.update(model, busy); driver.pause(paused || !!detailsId || doc.hidden || working);
     },
     presentationMs() { return displayDuration(model); },
     pause(value) { if (paused === value) return; paused = value; driver.pause(value || doc.hidden || working); if (value) { cancelPresentation(); cancelMovement(true); movementTiming = null; clearEffects(); } render(); startAnimation(); },

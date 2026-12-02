@@ -494,6 +494,12 @@ export function isRobotExpansionSpecialWeapon(id: string): id is ExpansionSpecia
   return Object.hasOwn(expansionSpecials, id);
 }
 
+/** Shared with readonly equipment inspection; never depends on current actor selection. */
+export function getRobotExpansionSpecialEnergyCost(source: RobotBattleUnit, weaponId: ExpansionSpecialId, boosted = false) {
+  if (boosted && weaponId !== "aether-rail-cannon") throw new Error("Only the aether rail cannon supports additional EN");
+  return weaponId === "meteor-buster" ? Math.ceil(source.energy.maxEn / 2) : getRobotFixedAttackCost(expansionSpecials[weaponId].cost + (boosted ? 20 : 0), source.energy, source.addons);
+}
+
 export function getRobotHitAndAwayOptions(s: RobotBattleCoreState) {
   const source = controlledActor(s, true);
   const normal = getRobotBattleNormalAttackOptions(s, "accel-lancer");
@@ -585,7 +591,7 @@ export function getRobotExpansionSpecialOptions(s: RobotBattleCoreState, weaponI
   if (boosted && weaponId !== "aether-rail-cannon") throw new Error("Only the aether rail cannon supports additional EN");
   const spec = expansionSpecials[weaponId];
   const label = boosted ? spec.label + "・出力強化" : spec.label;
-  const cost = weaponId === "meteor-buster" ? Math.ceil(source.energy.maxEn / 2) : getRobotFixedAttackCost(spec.cost + (boosted ? 20 : 0), source.energy, source.addons);
+  const cost = getRobotExpansionSpecialEnergyCost(source, weaponId, boosted);
   const blocked = getRobotActionEnergyBlock(source.energy, cost);
   const targets = blocked ? [] : comboTargets(s, source, true);
   const direct = targets.flatMap(target => target.cells.filter(cell => spatial(s, source, { position: cell }, weapon).canReach)

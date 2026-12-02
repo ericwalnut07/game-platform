@@ -169,3 +169,24 @@ for (const difficulty of ["Easy", "Normal", "Hard", "Hardest", "Inferno"]) {
     await expect(objective).toContainText("R20までに敵を殲滅");
   });
 }
+
+test("friendly AI readonly details open from roster and map, pause automation and resume after closing",async({page,context})=>{
+  await context.setOffline(true);const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(app);await page.getByRole("button",{name:"ミッション選択",exact:true}).click();
+  await page.getByRole("button",{name:/^M01 /}).click();await page.getByRole("button",{name:"Easy",exact:true}).click();
+  const roster=page.getByRole("button",{name:"友軍1 の位置を表示",exact:true});
+  await roster.click();const dialog=page.getByRole("dialog",{name:"友軍AI詳細",exact:true});
+  await expect(dialog).toBeVisible();await expect(dialog).toContainText("前衛援護型");await expect(dialog).toContainText("防御型Ⅰ");
+  await expect(dialog).toContainText("コアLv1");await expect(dialog).toContainText("スタンダードソード");await expect(dialog).toContainText("ライトピストル");
+  await expect(dialog).toContainText("CAP");await expect(dialog).toContainText("0個：+0%");
+  await expect(dialog.getByRole("table")).toContainText("70 ＋ 0 ＝ 70");
+  const box=await dialog.boundingBox();expect(box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);expect(box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await dialog.getByRole("button",{name:"閉じる",exact:true}).click();await expect(dialog).toHaveCount(0);
+  await expect(roster).toBeFocused();
+  // Grid cell metadata comes from the actual Core position, including any preceding AI movement.
+  const mapCell=page.locator('[role="gridcell"][data-unit-id="friendly-1"]');
+  await expect(mapCell).toBeVisible();await mapCell.click();
+  await expect(dialog).toBeVisible();await page.keyboard.press("Escape");await expect(dialog).toHaveCount(0);
+  await page.reload();await roster.click();await expect(dialog).toContainText("スタンダードソード");
+  await dialog.getByRole("button",{name:"閉じる",exact:true}).click();expect(errors).toEqual([]);
+});

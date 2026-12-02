@@ -28,7 +28,9 @@ function early(s: RobotBattleCoreState) {
 const id = (s: RobotBattleCoreState, actionId: string) => ({ actionId, turnId: robotBattleTurnId(s) });
 
 it("M20 skips a diagonal charge if walls block the attack from its landing", () => {
-  const base = scene(20);
+  // This regression exercises the sword charge, independently of current NPC loadouts.
+  const seed = scene(20);
+  const base = { ...seed, units: seed.units.map(u => u.id === "friendly-1" ? { ...u, parts: u.parts.map(p => p.partId === "lance" ? { ...p, partId: "standard-sword" } : p) } : u) };
   const target = base.units.find(u => u.kind === "light")!;
   const walls = (x: number, y: number) => base.board.walls.some(w => w.x === x && w.y === y);
   const empty = (x: number, y: number) => x >= 0 && y >= 0 && x < base.board.width && y < base.board.height &&

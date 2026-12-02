@@ -1,3 +1,4 @@
+import { findRobotEnemyCoreLevel } from "./enemyCoreLevels";
 import { chooseRobotPlaytestReinforcement, getRobotPlaytestReinforcement, usesRobotPlaytestEventWave } from "./playtestReinforcements";
 import { assertRobotM30GiantAttacks, getRobotM30GravityPenalty, resolveRobotM30GiantRoundStart } from "./m30GiantAttacks";
 import { getRobotM30GiantCells, getRobotM30GiantMoves, getRobotM30GiantProfile, getRobotM30GiantResult, getRobotM30GiantWalls, isRobotM30GiantAnchor, ROBOT_M30_GIANT_ID, ROBOT_M30_GIANT_ROUND_LIMIT, ROBOT_M30_GIANT_SECOND_ACTOR, type RobotM30GiantState } from "./m30Giant";
@@ -48,6 +49,7 @@ export interface RobotBattleUnit {
   readonly parts: readonly RobotPartSelection[]; readonly statuses: readonly string[];
   /** Missing in legacy checkpoints = none. Cleared at own-turn end or defeat. */
   readonly coreLevel?: number;
+  readonly friendlyRole?: "frontline-support" | "ranged-support";
   readonly mineSlowUntilOwnTurn?: number;
   readonly burning?: RobotBurning;
   readonly formationDefense?: readonly RobotFormationDefense[];
@@ -106,6 +108,8 @@ export interface RobotBattleCoreState {
   readonly sortieSubobjectiveEligible?: boolean;
   /** Absent in older sorties, which retain their original enemy loadouts. */
   readonly hardEnemyWeaponUpgrade?: true;
+  /** New equipment profiles; absent checkpoints retain their original allies. */
+  readonly friendlyPresetVersion?: 2;
   readonly expansionDifficulty?: RobotExpansionEnemyKey["difficulty"];
   readonly initiative?: RobotBattleRoundInitiative;
   readonly turn: { readonly actorId: string | null; readonly serial: number; readonly actedActorIds: readonly string[] };
@@ -532,6 +536,7 @@ function coreCell(s: Pick<RobotBattleCoreState, "board">, cell: RobotPosition): 
  * unimplemented statuses, range, initiative timing or complete attack legality.
  */
 export function assertRobotBattleCore(s: RobotBattleCoreState): void {
+  if (s.friendlyPresetVersion !== undefined && s.friendlyPresetVersion !== 2) throw new Error("Invalid friendly preset version");
   if (s.expansionDifficulty !== undefined && (s.key.difficulty !== "hard" || (s.key.missionNumber === 30 && s.objective.kind !== "m30-elimination" && s.objective.kind !== "m30-giant") || s.hardEnemyWeaponUpgrade !== undefined ||
       (s.expansionDifficulty !== "hardest" && s.expansionDifficulty !== "inferno"))) throw new Error("Invalid expansion checkpoint");
   if (s.hardEnemyWeaponUpgrade !== undefined && (s.hardEnemyWeaponUpgrade !== true || !usesRobotHardEnemyWeaponUpgrade(s.key))) throw new Error("Invalid Hard enemy weapon policy");
@@ -569,6 +574,7 @@ export function assertRobotBattleCore(s: RobotBattleCoreState): void {
     if (u.stats.mov < 1) throw new Error("Movement is below the adopted minimum");
     if (u.movement && (u.movement.mov !== u.stats.mov || !u.movement.types.length || u.movement.types.some(t => !["omni", "straight", "forward", "diagonal"].includes(t)) || !["north", "south", "east", "west"].includes(u.movement.facing) || u.movement.mov < 1 || u.movement.mov > 7)) throw new Error("Invalid movement snapshot");
     for (const expiry of [u.rootedUntilOwnTurn, u.energy.lockedUntilOwnTurn, u.reactionsSuppressedUntilOwnTurn]) if (expiry !== undefined && (!Number.isSafeInteger(expiry) || expiry < u.energy.ownTurn || expiry > u.energy.ownTurn + 1 || !u.energy.turnOpen && expiry === u.energy.ownTurn || u.hp === 0)) throw new Error("Invalid restriction expiry");
+    if (u.friendlyRole !== undefined && (u.kind !== "friendly-ai" || !["frontline-support", "ranged-support"].includes(u.friendlyRole))) throw new Error("Invalid friendly role");
     if (u.coreLevel !== undefined && (!Number.isSafeInteger(u.coreLevel) || u.coreLevel < 1 || u.coreLevel > ROBOT_CORE_LEVEL_MAX)) throw new Error("Invalid core level");
     if (u.burning) { assertRobotBurning(u.burning); const owner = s.units.find(v => v.id === u.burning!.sourceId); if (owner?.coreLevel !== undefined && owner.coreLevel !== u.burning.sourceCoreLevel) throw new Error("Burning power differs from owner core level"); if (s.units.some(v => v.id === u.burning!.sourceId && robotBattleIsAlly(v) === robotBattleIsAlly(u))) throw new Error("Friendly burning owner"); if (u.hp === 0 || !s.units.some(v => v.id === u.burning!.sourceId) || u.burning.lastTargetOwnTurn > u.energy.ownTurn) throw new Error("Invalid burning owner/turn"); }
     if (u.adaptedWeaponFamilies !== undefined && (!Array.isArray(u.adaptedWeaponFamilies) || !u.adaptedWeaponFamilies.length ||
@@ -799,6 +805,13 @@ function updateRobotSavedObjectiveDefense(s: RobotBattleCoreState): RobotBattleC
 export function decodeRobotBattleCore(raw: unknown): RobotBattleCoreState {
   if (typeof raw !== "object" || raw === null) throw new Error("Invalid battle snapshot");
   let snapshot = updateRobotSavedObjectiveDefense(JSON.parse(JSON.stringify(raw)) as RobotBattleCoreState);
+  // Known formal roster entries can recover metadata omitted by old factories.
+  // Unknown/custom scenarios remain strict at the mine boundary.
+  if (snapshot.initiative) snapshot = { ...snapshot, units: snapshot.units.map(u => {
+    if (robotBattleIsAlly(u) || u.coreLevel !== undefined) return u;
+    const level = findRobotEnemyCoreLevel(snapshot, u);
+    return level === null ? u : { ...u, coreLevel: level };
+  }) };
   const departing = snapshot.units.filter(u => u.kind === "controlled" && u.hp > 0 && u.position && robotHasExtracted(snapshot, u.id));
   if (departing.length) {
     const ids = new Set(departing.map(u => u.id));

@@ -37,7 +37,7 @@ export function getRobotFormationOptions(s: RobotBattleCoreState, kind: RobotFor
       for (const target of targets) {
         const cell = target.cells.find(position => {
           const tx = position.x - source.position!.x, ty = position.y - source.position!.y;
-          if (kind === "pincer") return Math.abs(tx) + Math.abs(ty) === 1 && dx === tx * 2 && dy === ty * 2;
+          if (kind === "pincer") return Math.max(Math.abs(tx), Math.abs(ty)) === 1 && dx === tx * 2 && dy === ty * 2 && robotWeaponReaches(s, source, { position }, weapon);
           return (tx !== 0 || ty !== 0) && (tx === 0 || ty === 0 || Math.abs(tx) === Math.abs(ty)) &&
             dx === -Math.sign(tx) && dy === -Math.sign(ty) && robotWeaponReaches(s, source, { position }, weapon);
         });

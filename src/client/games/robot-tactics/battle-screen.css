@@ -312,3 +312,9 @@
 .convoy-route-ahead{stroke:#78e8ff;stroke-width:.12;stroke-dasharray:.21 .16}
 .convoy-route-next{fill:#78e8ff;fill-opacity:.2;stroke:#78e8ff;stroke-width:.065}
 .battle-convoy-legend{color:#98edff;font-size:inherit}
+
+.friendly-details-overlay{position:absolute;inset:0;z-index:80;display:grid;place-items:center;background:#06101be6;padding:12px;box-sizing:border-box}
+.friendly-details-dialog{box-sizing:border-box;width:min(850px,96vw);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;background:#102536;color:#eef6ff;border:1px solid #6c9ab6;border-radius:12px;padding:12px 18px;font-size:14px;line-height:1.5}
+.friendly-details-heading{position:sticky;top:-12px;background:#102536;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:1}
+.friendly-details-heading h2{margin:8px 0;font-size:18px}.friendly-details-heading button{min-height:44px;min-width:64px}
+.friendly-details-dialog table{border-collapse:collapse;width:100%}.friendly-details-dialog th,.friendly-details-dialog td{padding:3px 10px;border-bottom:1px solid #385367;text-align:left}.friendly-details-equipment{padding-left:20px;overflow-wrap:anywhere}.friendly-details-equipment li{margin:8px 0}
