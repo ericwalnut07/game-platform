@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { effectiveAffinity, effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
-import { act, command, paths, movement } from '../../src/games/monster-wars/battle';
+import { act, command, paths, movement, legalTargets } from '../../src/games/monster-wars/battle';
 import { missions } from '../../src/games/monster-wars/missions';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign } from '../../src/games/monster-wars/campaign';
@@ -317,4 +317,24 @@ it('keeps bombing ammunition and finite support charges in their own capacity po
   expect(supply.capacity.supply).toBe(weapons.supply!.uses!+2);
   expect(bomber.ammo).toEqual(bomber.capacity);
   expect(supply.ammo).toEqual(supply.capacity);
+});
+
+it('lists only affordable resupply actions and spends a charge only on legal resupply',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'supply',model:'supply',at:[5,5],facing:0},'player',1,100);
+  const target=unit({id:'missile',model:'superMissileCar',at:[5,4],facing:0},'player',1,100);
+  b.units.push(source,target);
+  target.ammo.superMissile=0;
+  const aim={at:target.at,layer:'ground',ammo:'superMissile'} as const;
+  const action={type:'attack',id:source.id,weapon:'supply',target:aim} as const;
+  const charges=source.ammo.supply!;
+  expect(legalTargets(b,source,'supply').some(({target})=>target.ammo==='superMissile')).toBe(false);
+  expect(act(b,command(b,action))).toBeNull();
+  expect(source.ammo.supply).toBe(charges);
+  source.equipment=['P36'];
+  expect(legalTargets(b,source,'supply').find(({target})=>target.ammo==='superMissile')?.plan.support?.amount).toBe(1);
+  const next=act(b,command(b,action))!;
+  expect(next.units.find(u=>u.id===source.id)?.ammo.supply).toBe(charges-1);
+  expect(next.units.find(u=>u.id===target.id)?.ammo.superMissile).toBe(1);
 });

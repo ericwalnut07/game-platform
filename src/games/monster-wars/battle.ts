@@ -1,5 +1,5 @@
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { canArm, planAttack, resolveAttack, type Plan } from './attack';
+import { canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
 import { addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended, missionFor } from './missions';
@@ -442,10 +442,11 @@ export function autoAction(b:Battle):Action{
     const offensive=u.weapons.filter(id=>!weaponFor(u.model,id).kind&&canArm(b,u,id));
     const opponents=enemies.filter(v=>offensive.some(id=>cellsOf(v).some(c=>weaponFor(u.model,id).layers.includes(c.layer))));
     const primary=focus&&opponents.includes(focus)?[focus]:opponents;
-    const supportKinds=u.weapons.filter(id=>canArm(b,u,id)).map(id=>weaponFor(u.model,id).kind);
+    const supportWeapons=u.weapons.filter(id=>canArm(b,u,id)).map(id=>weaponFor(u.model,id));
+    const supportKinds=supportWeapons.map(w=>w.kind);
     const allies=playerUnits(b).filter(v=>v.id!==u.id&&(
       v.hp<v.maxHp&&(supportKinds.includes('repair')&&!isInfantry(v.model)||supportKinds.includes('medic')&&isInfantry(v.model))||
-      supportKinds.includes('supply')&&Object.entries(v.capacity).some(([id,n])=>!weaponFor(v.model,id).kind&&(v.ammo[id]??0)<n)
+      supportWeapons.some(w=>w.kind==='supply'&&Object.keys(v.capacity).some(id=>resupplyAmount(u,w,v,id)>0))
     ));
     const goals=guard?[guard]:primary.length?primary:allies;
     if(!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)goals.push(protect);

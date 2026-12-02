@@ -142,6 +142,13 @@ function aggregate(values:Map<string,number>,hits:number){
   const [first,...rest]=sorted;
   return first===undefined?0:Math.max(1,Math.floor(first+0.3*rest.reduce((a,b)=>a+b,0)+1e-9))*hits;
 }
+export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:string):number {
+  const weapon=weaponFor(target.model,id);
+  if(supply.kind!=='supply'||weapon.kind||weapon.uses===undefined)return 0;
+  const missing=(target.capacity[id]??0)-(target.ammo[id]??0);
+  const points=supply.power+Number(source.equipment.includes('P36'));
+  return Math.max(0,Math.min(missing,Math.floor(points/(weapon.supplyPoints??1))));
+}
 export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ reaction?:boolean; prepare?:boolean; fixed?:Cell[] }={}):Plan|null {
   if(!canArm(b,u,id)||!inside(target.at,b.size))return null;
   const w=weaponFor(u.model,id);
@@ -173,14 +180,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
     if(w.kind!=='supply')return null;
-    const points=w.power+Number(u.equipment.includes('P36'));
-    const ammo=v.weapons.find(id=>{
-      const item=weaponFor(v.model,id);
-      return (!target.ammo||id===target.ammo)&&!item.kind&&(item.supplyPoints??1)<=points&&
-        (v.ammo[id]??0)<(v.capacity[id]??0);
-    });
-    const amount=ammo?Math.min((v.capacity[ammo]??0)-(v.ammo[ammo]??0),
-      Math.floor(points/(weaponFor(v.model,ammo).supplyPoints??1))):0;
+    const ammo=v.weapons.find(id=>(!target.ammo||id===target.ammo)&&resupplyAmount(u,w,v,id)>0);
+    const amount=ammo?resupplyAmount(u,w,v,ammo):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
   const area=options.fixed?options.fixed.filter(c=>w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
