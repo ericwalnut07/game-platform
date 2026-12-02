@@ -20,12 +20,14 @@ const configs = {
  inferno: { core: 62, part: 14, hp: 260, def: 95 },
 } as const;
 
-function create(difficulty: Diff, role: "recommended" | "unleveled" = "recommended") {
+function create(difficulty: Diff, role: "recommended" | "unleveled" | "upgraded" = "recommended") {
  const config = configs[difficulty], expansion = difficulty === "hardest" || difficulty === "inferno" ? difficulty : undefined;
  const party = createRobotOfflineProgress().party.map(core => role === "unleveled" ? core : ({
     ...core, coreLevel: config.core,
     basic: Object.fromEntries(Object.entries(core.basic).map(([slot, part]) =>
-      [slot, { ...part, level: config.part }])) as typeof core.basic
+      [slot, { ...part, level: config.part,
+        partId: role === "upgraded" && slot === "weapon1" ? "heavy-hammer" :
+          role === "upgraded" && slot === "weapon2" ? "sniper-rifle" : part.partId }])) as typeof core.basic
  }));
  const departure = { battleId: "durability-" + difficulty + "-" + role,
    key: { missionNumber: 1, difficulty: (expansion ? "hard" : difficulty) as "easy" | "normal" | "hard" },
@@ -63,7 +65,7 @@ function playerStep(s:RobotBattleCoreState,i:number,mode:"passive"|"intercept"|"
  }
  return commitRobotBattleDefend(s,{actionId:"trial:"+i+":act",turnId:robotBattleTurnId(s)});
 }
-function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"="recommended",additionalSpawn?:{x:number;y:number}){
+function scenario(difficulty:Diff,mode:"passive"|"intercept"|"hold-shoot",role:"recommended"|"unleveled"|"upgraded"="recommended",additionalSpawn?:{x:number;y:number}){
  const {state}=create(difficulty,role), facility=getRobotBattleFacilities(state)[0]!;
  const added=state.units.find(u=>u.id==="expansion-medium-mobile");
  if(additionalSpawn&&(!added||state.units.some(u=>u.id!==added.id&&u.position?.x===additionalSpawn.x&&u.position?.y===additionalSpawn.y)))throw Error("Spawn unavailable");
@@ -123,4 +125,13 @@ it.each(["hardest","inferno"] as const)("M01 %s M1 spawn prevents every R1 facil
  expect(trial.attackers[0]).toMatchObject({actor:"expansion-medium-mobile",round:2});
  expect(trial.timeline[0]).toMatchObject({round:1,damage:0});
  expect(trial.result).toBe("lost");
+});
+
+it.each(["hardest","inferno"] as const)("M01 %s upgraded previously unlocked weapons can engage approaching attackers",difficulty=>{
+ for(const mode of ["hold-shoot","intercept","guard"] as const) {
+  const trial=scenario(difficulty,mode,"upgraded");
+  console.log("M01_UPGRADED "+JSON.stringify({difficulty,mode,result:trial.result,round:trial.round,
+    timeline:trial.timeline,attackers:trial.attackers}));
+  expect(trial.firstEnemy?.damage).toBe(0);
+ }
 });
