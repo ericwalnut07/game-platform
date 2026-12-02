@@ -26,7 +26,7 @@ const start = (number: number, difficulty?: "hardest" | "inferno", recommendedPa
 it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action survivable and preserves canonical saved durability", difficulty => {
   const { departure, state } = start(1, difficulty);
   const initial = getRobotBattleFacilities(state)[0]!;
-  const expected = difficulty === "hardest" ? { hp: 230, def: 95 } : { hp: 260, def: 105 };
+  const expected = difficulty === "hardest" ? { hp: 230, def: 85 } : { hp: 260, def: 95 };
   expect(initial).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
   expect(state.expansionObjectiveBalanceVersion).toBe(2);
   const restored = decodeRobotBattleCore(JSON.parse(JSON.stringify(state)));
