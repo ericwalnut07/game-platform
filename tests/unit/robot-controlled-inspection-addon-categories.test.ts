@@ -34,7 +34,7 @@ it("shows real controlled-core equipment and statistics for each of the three un
     expect(inspection.coreLevel).toBe(selected.coreLevel);
     expect(inspection.equipment).toHaveLength(6);
     expect(inspection.stats.find(s => s.key === "hp")!.value).toBe(unit.maxHp);
-    expect(inspection.stats.find(s => s.key === "en")!.value).toBe(unit.maxEn);
+    expect(inspection.stats.find(s => s.key === "en")!.value).toBe(unit.energy.maxEn);
     expect(inspection.capUsed).toBeLessThanOrEqual(inspection.capLimit!);
     expect(inspection.equipment.find(p => p.slot === "weapon1")!.name).toBeTruthy();
   }
