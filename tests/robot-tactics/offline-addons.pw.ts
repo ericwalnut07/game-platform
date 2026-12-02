@@ -61,3 +61,26 @@ test("equipped departure survives retry and direct resume without battle editing
   await page.getByRole("button", { name: "オプション", exact: true }).click(); page.once("dialog", d => d.accept()); await page.getByRole("button", { name: "再挑戦", exact: true }).click(); await expect(page.getByText("確定済み行動 0件")).toBeVisible(); await page.reload(); await expect(page.getByText("確定済み行動 0件")).toBeVisible(); await expect(page.getByRole("button", { name: "機体カスタマイズ", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "次の確定行動を検証", exact: true }).click(); await expect(page.getByText("確定済み行動 1件")).toBeVisible(); const s = await saved(page); expect(s.battle!.departure.party).toEqual(p.party); expect(s.progress).toEqual(p); await page.reload(); expect(await saved(page)).toEqual(s);
 });
+
+
+test("addon categories and sorting filter eighty kinds without changing the saved loadout", async ({ page, context }) => {
+  await context.setOffline(true); await openAddons(page);
+  const before = await savedRaw(page);
+  const category = page.getByLabel("追加パーツのカテゴリ");
+  const sort = page.getByLabel("追加パーツの並び順");
+  await expect(category).toHaveValue("all");
+  await category.selectOption("movement");
+  await expect(page.getByLabel("追加パーツ一覧")).toContainText("移動タイプ追加");
+  await expect(page.getByLabel("追加パーツ一覧")).not.toContainText("高速充電回路");
+  await sort.selectOption("name");
+  await expect(sort).toHaveValue("name");
+  await category.selectOption("energy");
+  await expect(page.getByLabel("追加パーツ一覧")).toContainText("高速充電回路");
+  await expect(page.getByLabel("追加パーツ一覧")).not.toContainText("移動タイプ追加");
+  await category.selectOption("equipped");
+  await expect(page.getByLabel("追加パーツ一覧")).toContainText("該当する追加パーツはありません");
+  await category.selectOption("all");
+  await sort.selectOption("cap-high");
+  await expect(sort).toHaveValue("cap-high");
+  expect(await savedRaw(page)).toBe(before);
+});
