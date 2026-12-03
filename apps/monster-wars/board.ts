@@ -1,7 +1,6 @@
-import { layerName, name, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
+import { battleMission, layerName, name, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monster-wars/grid';
-import { missionFor } from '../../src/games/monster-wars/missions';
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
 import { arrows, controlModeClass, esc, icons } from './presentation';
 import { artDrop, battleSprite, bossPartArt, groundArt, objectArt, watchSprite, type DisplayTerrain } from './art';
@@ -18,7 +17,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   const selectionMode=selectedUnit?controlModeClass(selectedUnit.automatic):'';
   const shadows:string[]=[],figures:string[]=[],hud:string[]=[],outlines:string[]=[];
   const matches=(layer:Layer)=>view==='both'||view===layer;
-  const zone=missionFor(b.mission,b.rules,b.difficulty).zone;
+  const zone=battleMission(b).zone;
   const live=b.units.filter(u=>u.hp>0).map(u=>({u,footprint:cellsOf(u)}));
   const groundCells=new Set(live.flatMap(({u,footprint})=>u.model==='facility'?[]:footprint.filter(c=>c.layer==='ground').map(c=>String(c.at))));
   for(const {u,footprint} of live){

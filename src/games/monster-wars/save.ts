@@ -1,10 +1,9 @@
 import { genesionForms } from './genesion-forms';
-import { genesionEvolutionGroups, stopResistance } from './battle-state';
+import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
 import { available, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign } from './campaign';
 import type { Battle } from './battle-state';
 import { cellsOf, inside, occupied } from './grid';
-import { missionFor } from './missions';
 import { enemyModels } from './encyclopedia';
 import { meritId } from './official-ids';
 import type { Cell, RulesVersion } from './types';
@@ -69,7 +68,8 @@ function validateReport(b:Battle,c:Campaign){
       integer(m.before)&&integer(m.after,m.before+1));
 }
 function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
-  const m=missionFor(b.mission,rules,b.difficulty);
+  const m=battleMission(b);
+  if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
   return (!b.automation||(rules>=2&&b.side==='player'&&!b.result&&['run','end'].includes(b.automation)))&&integer(b.id,1,c.nextBattle-1)&&integer(b.round,1,m.limit)&&integer(b.revision)&&
     b.size===m.size&&(['easy','normal'].includes(b.difficulty)||c.edition==='official'&&b.difficulty==='hard')&&['player','enemy'].includes(b.side)&&

@@ -1,3 +1,4 @@
+import { missionFortyStage } from './mission-forty';
 import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
 import { weaponFor, modelFor, isBombingWeapon } from './catalog';
@@ -37,10 +38,12 @@ export type BattleEvent =
   | {kind:'warning';source:string;weapon:string;area:Cell[];layer:Layer}
   | {kind:'spawn';entity:string};
 export type Battle = {
-  id:number; mission:string; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
+  id:number; mission:string; stage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
   rules?:RulesVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
+export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
+  missionFor(b.mission,b.rules,b.difficulty);
 export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&u.model!=='facility');
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
 export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),message];};
@@ -214,11 +217,39 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty){
   addLog(b,m.briefing);
   return b;
 }
+export function advanceMissionForty(b:Battle){
+  if(b.mission!=='M40'||b.stage===2||b.result!=='win')return;
+  const mission=missionFortyStage(b.difficulty,2);
+  const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
+  const units=mission.enemies.map(p=>unit(p,'enemy',recommended(mission,b.difficulty),enemyScale(b.difficulty)));
+  const size=mission.size,terrain=missionTerrain(mission);
+  const board={size,terrain,units};
+  const [left,top,right,bottom]=mission.zone;
+  for(const survivor of survivors){
+    const used=occupied(board);
+    let pose:Pose|undefined;
+    for(let y=top;y<=bottom&&!pose;y++)for(let x=left;x<=right&&!pose;x++){
+      const candidate={at:[x,y] as Cell,facing:0 as const};
+      if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
+    }
+    if(!pose)throw Error('第2段階の出撃区画に空きがありません');
+    const {burn,chill,shellBreak,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
+      ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
+      cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});
+  }
+  Object.assign(b,{stage:2,size,terrain,units,round:1,side:'player',spawned:[]});
+  delete b.result;
+  delete b.reason;
+  delete b.warning;
+  delete b.automation;
+  addLog(b,mission.briefing);
+}
 export const cellsInZone=(p:Pose&{model:string},zone:Rectangle)=>footprint(modelFor(p.model),p).every(c=>inRect(c.at,zone));
 export function deploy(b:Battle,id:string,pose:Pose):Battle|null {
   const u=b.units.find(u=>u.id===id&&u.side==='player'&&u.model!=='facility');
   if(b.revision||!u||!dirs.includes(pose.facing))return null;
-  const mission=missionFor(b.mission,b.rules,b.difficulty);
+  const mission=battleMission(b);
   const zones=mission.deployment?.zones??[{area:mission.zone}];
   if(!zones.some(({area,layer})=>(!layer||modelFor(u.model).layer===layer)&&cellsInZone({...pose,model:u.model},area))||
     !placement(b,u.model,pose,occupied(b,id)))return null;

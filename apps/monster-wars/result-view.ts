@@ -1,5 +1,5 @@
 import { meritRanksGained, type MeritChange } from '../../src/games/monster-wars/battle-report';
-import type { Battle } from '../../src/games/monster-wars/battle-state';
+import { battleMission, type Battle } from '../../src/games/monster-wars/battle-state';
 import { available, type Campaign } from '../../src/games/monster-wars/campaign';
 import { compatible, equipment, modelFor, models, weapons } from '../../src/games/monster-wars/catalog';
 import { debrief, missionFor } from '../../src/games/monster-wars/missions';
@@ -57,7 +57,7 @@ function itemCard(id:string,c:Campaign){
 }
 
 export function resultView(b:Battle,c:Campaign){
-  const r=b.report,m=missionFor(b.mission,b.rules,b.difficulty),xp=r?r.xpAfter-r.xpBefore:c.receipts[b.id]??0;
+  const r=b.report,m=battleMission(b),xp=r?r.xpAfter-r.xpBefore:c.receipts[b.id]??0;
   // Old completed saves contain the award receipt but omit the historical balances and unlock delta.
   const first=r?r.clear==='first':xp===debrief(b.difficulty,true);
   const clear=b.result==='win'?(first?'初回クリア':'再挑戦クリア'):'';

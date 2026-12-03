@@ -1,8 +1,9 @@
+import { act, command } from '../../src/games/monster-wars/battle';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { available, freshCampaign } from '../../src/games/monster-wars/campaign';
-import { createBattle } from '../../src/games/monster-wars/battle-state';
+import { createBattle, unit, type Battle } from '../../src/games/monster-wars/battle-state';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { models, weapons } from '../../src/games/monster-wars/catalog';
 import { missionFor, recommendedLevel } from '../../src/games/monster-wars/missions';
@@ -75,4 +76,30 @@ it.each([
   expect(second.enemies.map(enemy=>enemy.model)).toEqual(['B04']);
   expect(second.defeatTargets).toEqual([second.enemies[0]!.id]);
   expect(second.waves).toEqual([]);
+});
+
+it('moves M40 survivors into the final stage without settling an intermediate victory',()=>{
+  const campaign={...freshCampaign(),nextBattle:2};
+  const m=missionFortyStage('normal',1);
+  const survivor=unit({id:'P01',model:'tank',at:[2,22],facing:0},'player',1,100);
+  survivor.hp=1;
+  survivor.ammo={tank:0};
+  survivor.capacity={tank:5};
+  survivor.shellBreak=3;
+  survivor.cooldown={tank:4};
+  const lost={...survivor,id:'P02',hp:0};
+  const b:Battle={id:1,mission:'M40',stage:1,difficulty:'normal',rules:3,size:m.size,
+    terrain:Array(m.size*m.size).fill('plain'),units:[survivor,lost],round:6,side:'enemy',revision:4,
+    spawned:m.waves.map(w=>w.id),log:[],stats:{tank:{damage:123}}};
+  const next=act(b,command(b,{type:'end'}))!;
+  expect(next).toMatchObject({stage:2,round:1,side:'player',size:32,revision:5,stats:b.stats,spawned:[]});
+  expect(next.result).toBeUndefined();
+  expect(next.units.map(u=>u.id)).toEqual([missionFortyStage('normal',2).enemies[0]!.id,'P01']);
+  const carried=next.units[1]!;
+  expect(carried).toMatchObject({hp:1+Math.ceil(survivor.maxHp/2),ammo:{tank:3},cooldown:{},move:true,main:true});
+  expect(carried.shellBreak).toBeUndefined();
+  expect(settleBattle(campaign,next).campaign.receipts).toEqual({});
+  expect(act(next,command(b,{type:'end'}))).toBeNull();
+  const restored=decode(JSON.parse(JSON.stringify(encode({campaign,battle:next},'m40-stage2')))).payload.battle!;
+  expect(restored.units[1]?.hp).toBe(carried.hp);
 });
