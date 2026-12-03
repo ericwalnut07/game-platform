@@ -11,7 +11,7 @@ it("grows chassis stats across both difficulties and only rounds the final resul
   const hard = getRobotSoloEnemyPlan(heavy.modelId, 40, true);
   const first = getRobotExpansionEnemyPlan({ difficulty: "hardest", missionNumber: 1 }, heavy, weapons);
   expect(first.referenceCoreLevel).toBe(40);
-  expect(first.baseStats).toEqual({ hp: 256, melee: 214, ranged: 192, def: 109, spd: 84, en: 233, mov: 3 });
+  expect(first.baseStats).toEqual({ hp: 256, melee: 178, ranged: 160, def: 109, spd: 84, en: 233, mov: 3 });
   const end = getRobotExpansionEnemyPlan({ difficulty: "hardest", missionNumber: 30 }, heavy, weapons);
   const infernoStart = getRobotExpansionEnemyPlan({ difficulty: "inferno", missionNumber: 1 }, heavy, weapons);
   const infernoEnd = getRobotExpansionEnemyPlan({ difficulty: "inferno", missionNumber: 30 }, heavy, weapons);
@@ -20,8 +20,8 @@ it("grows chassis stats across both difficulties and only rounds the final resul
   expect(infernoStart.baseStats.hp).toBe(Math.round(hp * 1.08));
   expect(infernoEnd.baseStats).toEqual({
     hp: Math.round(hp * 1.08 * 1.007 ** 29),
-    melee: Math.round(hard.baseStats!.melee! * 1.08 * 1.008 ** 29 * 1.05 * 1.005 ** 29),
-    ranged: Math.round(hard.baseStats!.ranged! * 1.08 * 1.008 ** 29 * 1.05 * 1.005 ** 29),
+    melee: Math.round(hard.baseStats!.melee! * 0.90 * 1.008 ** 29 * 0.96 * 1.004 ** 29),
+    ranged: Math.round(hard.baseStats!.ranged! * 0.90 * 1.008 ** 29 * 0.96 * 1.004 ** 29),
     def: Math.round(((hard.baseStats!.def! + 2) * 1.0015 ** 29 + 1) * 1.0008 ** 29),
     spd: Math.round(((hard.baseStats!.spd! + 2) * 1.003 ** 29 + 2) * 1.002 ** 29),
     en: Math.round(hard.baseStats!.en! * 1.05 * 1.005 ** 29 * 1.03 * 1.003 ** 29),
