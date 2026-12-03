@@ -14,8 +14,9 @@ export interface RobotExpansionEnemyKey {
 
 const stats = ["hp", "melee", "ranged", "def", "spd", "en", "mov"] as const;
 // [entry multiplier, entry addition, subsequent growth per mission]
+// Offensive-only candidate: preserve weapon IDs, levels and nonoffensive growth.
 const hardest = {
-  hp: [1.08, 0, 1.012], melee: [1.08, 0, 1.008], ranged: [1.08, 0, 1.008],
+  hp: [1.08, 0, 1.012], melee: [0.90, 0, 1.008], ranged: [0.90, 0, 1.008],
   def: [1, 2, 1.0015], spd: [1, 2, 1.003], en: [1.05, 0, 1.005], mov: [1, 0, 1],
 } as const;
 // Adopted medium HP checkpoints from the expansion design record.
@@ -27,7 +28,7 @@ const mediumHp: Readonly<Record<string, readonly number[]>> = {
   mobile: [70, 82, 97, 120, 145, 165],
 };
 const inferno = {
-  hp: [1.08, 0, 1.007], melee: [1.05, 0, 1.005], ranged: [1.05, 0, 1.005],
+  hp: [1.08, 0, 1.007], melee: [0.96, 0, 1.004], ranged: [0.96, 0, 1.004],
   def: [1, 1, 1.0008], spd: [1, 2, 1.002], en: [1.03, 0, 1.003], mov: [1, 0, 1],
 } as const;
 
