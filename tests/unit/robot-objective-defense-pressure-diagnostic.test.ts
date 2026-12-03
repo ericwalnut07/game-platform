@@ -60,3 +60,30 @@ it.each(["hardest","inferno"] as const)("M05 %s officially adopted convoy durabi
  expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(legacy))))[0]).toMatchObject({kind:"transport",hp:400,maxHp:400,def:28});
  robotFormalRuntime.validate(JSON.parse(JSON.stringify(legacy)),departure);
 });
+
+it("M05 compares additional-medium opening placements while preserving every enemy",()=>{
+ for(const difficulty of ["hardest","inferno"] as const){
+  const departure={battleId:"m05-placement-"+difficulty,key:{difficulty:"hard" as const,missionNumber:5},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+  const original=createRobotFormalBattleState(departure,false,difficulty);
+  for(const candidate of [{x:8,y:9},{x:0,y:0},{x:16,y:0},{x:16,y:3},{x:0,y:3},{x:8,y:0},{x:12,y:2},{x:3,y:2}]){
+   const shift=original.units.map(u=>u.id==="expansion-medium-mobile"?{...u,position:candidate}:u);
+   if(shift.some(u=>u.id!=="expansion-medium-mobile"&&u.position?.x===candidate.x&&u.position?.y===candidate.y))continue;
+   let scene=scheduleRobotFormalBattle({...original,units:shift});
+   const initial=getRobotBattleFacilities(scene)[0]!;
+   let r1Damage=0,lastRound=1,totalActions=0,firstFacilityHit:null|{actor:string,round:number}=null;
+   for(let i=0;i<100&&getRobotBattleResult(scene).result==="ongoing"&&scene.allied.round<=3;i++){
+    const actor=getRobotBattleActor(scene);
+    const source=getRobotBattleUnit(scene,actor.unitIds[0]!);
+    const before=getRobotBattleFacilities(scene)[0]!.hp;
+    const next=source.kind==="controlled"?commitRobotBattleDefend(scene,{actionId:`placement-${i}`,turnId:robotBattleTurnId(scene)})
+      :commitRobotNpcTurn(scene,{actionId:`placement-${i}`,turnId:robotBattleTurnId(scene)});
+    const dmg=before-getRobotBattleFacilities(next)[0]!.hp;
+    if(dmg>0&&!firstFacilityHit)firstFacilityHit={actor:actor.id,round:scene.allied.round};
+    if(scene.allied.round===1)r1Damage+=dmg;
+    scene=getRobotBattleResult(next).result==="ongoing"?scheduleRobotFormalBattle(next):next;
+    lastRound=scene.allied.round;totalActions++;
+   }
+   console.log("M05_PLACEMENT "+JSON.stringify({difficulty,candidate,hp:initial.hp,def:initial.def,r1Damage,firstFacilityHit,result:getRobotBattleResult(scene).result,finalRound:lastRound,remaining:getRobotBattleFacilities(scene)[0]!.hp,totalActions}));
+  }
+ }
+});
