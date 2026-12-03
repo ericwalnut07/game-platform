@@ -72,7 +72,7 @@ it("tests whether aggressive legal interception can preserve a staggered M05 con
   const origin=createRobotFormalBattleState(departure,false,difficulty);
   const units=origin.units.map(u=>changes[u.id]?{...u,position:robotCellToPosition(changes[u.id]!)}:u);
   let s=scheduleRobotFormalBattle({...origin,units});
-  const actions:Record<string,number>={}; const hits:Record<number,number>={};
+  const actions:Record<string,number>={}; const hits:Record<number,number>={}; const attackSources:Record<number,Record<string,number>>={};
   const errors:string[]=[];
   let steps=0;
   for(let i=0;i<300&&getRobotBattleResult(s).result==="ongoing";i++){
@@ -84,12 +84,13 @@ it("tests whether aggressive legal interception can preserve a staggered M05 con
    if("error" in resolution)errors.push(String(resolution.error));
    const after=getRobotBattleFacilities(resolution.state)[0]!.hp;
    hits[s.allied.round]=(hits[s.allied.round]??0)+before-after;
+   if(before>after){const sourceRecord=attackSources[s.allied.round]??{};sourceRecord[actor.id]=(sourceRecord[actor.id]??0)+before-after;attackSources[s.allied.round]=sourceRecord;}
    s=getRobotBattleResult(resolution.state).result==="ongoing"?scheduleRobotFormalBattle(resolution.state):resolution.state;
    steps++;
   }
   console.log("LEGAL_INTERCEPTION "+JSON.stringify({missionNumber,difficulty,name,
     result:getRobotBattleResult(s).result,reason:s.objective.kind==="early"?s.objective.state.resultReason:null,
-    round:s.allied.round,remaining:getRobotBattleFacilities(s)[0]!.hp,hits,actions,steps,errors:errors.slice(0,3)}));
+    round:s.allied.round,remaining:getRobotBattleFacilities(s)[0]!.hp,hits,attackSources,actions,steps,errors:errors.slice(0,3)}));
   expect(steps).toBeGreaterThan(0);
  }
 });
