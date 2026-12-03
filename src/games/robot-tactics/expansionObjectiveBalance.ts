@@ -7,12 +7,12 @@ const V1 = {
   inferno: { 1: { hp: 670, def: 95 }, 4: { hp: 450, def: 70 } },
 } as const;
 
-/** M01 candidate v2: lower HP, repositioned bonus enemy, stronger DEF to keep counterplay.
+/** M01 candidate v2: lower HP, repositioned bonus enemy, with the adopted lower facility DEF values.
  * M04 preserves its existing v1 profile.
  */
 const V2 = {
-  hardest: { 1: { hp: 230, def: 85 }, 4: { hp: 320, def: 60 } },
-  inferno: { 1: { hp: 260, def: 95 }, 4: { hp: 450, def: 70 } },
+  hardest: { 1: { hp: 230, def: 24 }, 4: { hp: 320, def: 60 } },
+  inferno: { 1: { hp: 260, def: 28 }, 4: { hp: 450, def: 70 } },
 } as const;
 
 export type RobotExpansionObjectiveBalanceVersion = 1 | 2;
