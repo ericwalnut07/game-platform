@@ -7,6 +7,8 @@ import { scheduleRobotFormalBattle, robotFormalRuntime } from "../../src/games/r
 import { getRobotStagePlan } from "../../src/games/robot-tactics/stageCatalog";
 import { getRobotExpansionEnemyWeaponLevel } from "../../src/games/robot-tactics/expansionEnemyPresets";
 import { createRobotObjectiveObjects } from "../../src/games/robot-tactics/objectiveObjects";
+import { getRobotWeaponDamageEstimate } from "../../src/games/robot-tactics/combatMath";
+import { resolveRobotBasicPart } from "../../src/games/robot-tactics/equipment";
 
 it("records M05 convoy and M08 facility pressure with player units staying passive",()=>{
  for(const missionNumber of [5,8] as const)for(const difficulty of ["hard","hardest","inferno"] as const){
@@ -180,5 +182,29 @@ it("M05 evaluates adjusting the fixed convoy hunter only in the light-squad back
     }
     console.log("M05_HUNTER "+JSON.stringify({difficulty,hunter,initialHp:initial.hp,r1,hitBy,result:getRobotBattleResult(scene).result,round:scene.allied.round,remaining:getRobotBattleFacilities(scene)[0]!.hp}));
   }
+ }
+});
+
+it("breaks down Hard to Hardest/Inferno enemy attack growth by stage, equipped weapon and target DEF",()=>{
+ for(const missionNumber of [5,8] as const){
+   const rows=[] as unknown[];
+   for(const difficulty of ["hard","hardest","inferno"] as const){
+     const expansion=difficulty==="hard"?undefined:difficulty;
+     const departure={battleId:`enemy-damage-${missionNumber}-${difficulty}`,key:{missionNumber,difficulty:"hard" as const},party:createRobotOfflineProgress().party,...(expansion?{expansionDifficulty:expansion}:{})};
+     const state=createRobotFormalBattleState(departure,false,expansion), target=getRobotBattleFacilities(state)[0]!;
+     const ids=missionNumber===5?["route-assault:1","convoy-hunter","expansion-medium-mobile"]:["center-fire-support","right-raiders:1","expansion-medium-mobile"];
+     rows.push({difficulty,facility:{hp:target.maxHp,def:target.def},units:ids.flatMap(id=>{
+       const u=state.units.find(x=>x.id===id);
+       if(!u)return [];
+       const weapons=u.parts.map(p=>{
+         const weapon=resolveRobotBasicPart(p.partId,p.level);
+         const d=getRobotWeaponDamageEstimate({weaponId:p.partId,weaponLevel:p.level,
+           attackStats:{melee:u.stats.melee,ranged:u.stats.ranged},targetDef:target.def,mode:"normal"});
+         return {id:p.partId,level:p.level,power:weapon.weaponPower,family:weapon.weaponFamily,damage:d.baseDamage,attackStatKind:d.attackStatKind};
+       });
+       return [{id:u.id,coreLevel:u.coreLevel,stats:{melee:u.stats.melee,ranged:u.stats.ranged},weapons}];
+     })});
+   }
+   console.log("ENEMY_POWER_BREAKDOWN "+JSON.stringify({missionNumber,rows}));
  }
 });
