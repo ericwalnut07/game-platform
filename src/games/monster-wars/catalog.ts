@@ -160,16 +160,16 @@ export const weapons: Record<string, Weapon> = {
   titanSweep: gun('大型薙ぎ払い','impact',180,1,1,2,both,{parts:['armL'],shape:'cone',directed:'front',cooldown:2,corePending:'モード別近接補正・演出'}),
   genesionClaw: gun('超生体強襲爪','impact',240,1,1,2,ground,{operation:'biological',parts:['bioArm'],pierce:20,directed:'front',origin:'bioArm'}),
   genesionHeat: gun('原始灼熱線','heat',220,1,2,7,both,{operation:'biological',parts:['bioHead'],afterMove:80,cooldown:2,status:'burn',directed:'front',origin:'bioHead'}),
-  genesionBind: gun('再生拘束触腕','impact',150,1,1,3,ground,{operation:'biological',parts:['bioTail'],cooldown:3,effectRounds:1,corePending:'生体武装・拘束1R・演出'}),
+  genesionBind: gun('再生拘束触腕','impact',150,1,1,3,ground,{operation:'biological',parts:['bioTail'],cooldown:3,effectRounds:1,status:'bound',origin:'bioTail'}),
   genesionWing: gun('生体翼衝撃波','impact',150,1,1,2,both,{operation:'biological',anyPart:['wingL','wingR'],cooldown:3,both:true,indirect:true,shape:'perimeter'}),
-  genesionRail: gun('極限電磁加速砲','shell',250,1,3,9,both,{operation:'mechanical',parts:['mechArm'],afterMove:80,pierce:30,corePending:'機械武装・右前半面・演出'}),
+  genesionRail: gun('極限電磁加速砲','shell',250,1,3,9,both,{operation:'mechanical',parts:['mechArm'],afterMove:80,pierce:30,directed:'frontRight',origin:'mechArm'}),
   genesionMachineGun: gun('高密度連装機関砲','gun',55,6,1,6,both,{operation:'mechanical',parts:['mechHead'],directed:'front',origin:'mechHead'}),
   genesionEmp: gun('広域電子停止砲','electric',140,1,2,6,both,{operation:'mechanical',electronicEffect:'stop',parts:['mechHead'],afterMove:80,cooldown:4,effectRounds:1,shape:'cross',directed:'front',origin:'mechHead'}),
   genesionMissile: gun('重拡散誘導弾','blast',170,1,3,8,ground,{operation:'mechanical',parts:['mechTail'],afterMove:80,cooldown:3,shape:'square',indirect:true,origin:'mechTail'}),
   genesionBeam: gun('融合制圧光線','beam',230,1,2,8,both,{operation:'fusion',parts:['chest'],afterMove:80,cooldown:2,pierce:25,directed:'front',origin:'chest'}),
   genesionShockwave: gun('超融合衝撃波','impact',180,1,1,3,both,{operation:'fusion',parts:['chest'],cooldown:3,both:true,indirect:true,shape:'perimeter'}),
-  genesionPiercer: gun('極大融合貫通砲','beam',320,1,3,12,both,{operation:'fusion',parts:['chest','fusionCore'],both:true,shape:'line',telegraph:true,stationary:true, cooldown:4,pierce:35,directed:'cardinal',corePending:'融合武装・予告・演出'}),
-  genesionNova: gun('ジェネシス・ノヴァ','beam',380,1,1,5,both,{operation:'fusion',parts:['chest','evolutionCore','adaptationCore','fusionCore'],shape:'perimeter',both:true,indirect:true,telegraph:true,stationary:true,pierce:40,uses:1,corePending:'完全融合限定・戦1回・外周5・充填予告・演出'}),
+  genesionPiercer: gun('極大融合貫通砲','beam',320,1,3,12,both,{operation:'fusion',parts:['chest','fusionCore'],both:true,shape:'line',telegraph:true,stationary:true, cooldown:4,pierce:35,directed:'cardinal',origin:'chest'}),
+  genesionNova: gun('ジェネシス・ノヴァ','beam',380,1,1,5,both,{operation:'fusion',parts:['chest','evolutionCore','adaptationCore','fusionCore'],shape:'perimeter',both:true,indirect:true,telegraph:true,stationary:true,pierce:40,uses:1}),
   valneckLongArm: gun('長腕打撃','impact',150,1,1,2,ground),
   valneckJaw: gun('捕食顎撃','impact',170,1,1,2,air),
   valneckBeam: gun('生体光線','beam',130,1,2,5,both,{cooldown:2}),
@@ -456,7 +456,6 @@ export const models: Record<string, Model> = {
   }),
   B04: model('ジェネシオン','融合',[7000,210,genesionInitial.defense,genesionInitial.move,0],['genesionClaw', 'genesionHeat', 'genesionBind', 'genesionWing', 'genesionRail', 'genesionMachineGun', 'genesionEmp', 'genesionMissile', 'genesionBeam', 'genesionShockwave', 'genesionPiercer', 'genesionNova'],{
     size:4,facing:true,crush:true,airCells:[[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [1, 3], [2, 3]],affinity:genesionInitial.affinity,
-    corePending:'六形態遷移・器官行動権・適応進化・特殊予告・部位補正',
     parts:[
       {id:'bioHead',label:'生体頭',layer:'air',hp:1200,cells:[[1, 0]]},
       {id:'mechHead',label:'機械頭',layer:'air',hp:1200,cells:[[2, 0]]},
@@ -698,7 +697,7 @@ export function designationTargets(equipmentId:typeof designatedEquipment[number
   const candidates=equipmentId==='P26'?selected:[...(models[modelId]?.weapons??[]),...selected];
   return candidates.filter(id=>{
     const weapon=weapons[id];
-    if(equipmentId==='P30')return !!weapon&&(!!weapon.status||!!weapon.suppressionRounds);
+    if(equipmentId==='P30')return !!weapon&&(!!weapon.status&&weapon.status!=='bound'||!!weapon.suppressionRounds);
     if(equipmentId==='P37')return !!weapon?.kind;
     return !!weapon&&!weapon.kind&&(equipmentId==='P28'||weapon.uses!==undefined);
   });

@@ -67,6 +67,10 @@ export const trials:readonly Spec[]=[
   preview('R10','airSoldoGun','helicopter',[6,5],'air'),
   preview('R10','airSoldoMissile','helicopter',[6,4],'air'),
   preview('R10','airSoldoRocket','tank',[6,4]),
+  preview('B04','genesionBind','tank',[5,10]),
+  preview('B04','genesionRail','tank',[10,4]),
+  preview('B04','genesionPiercer','tank',[7,4]),
+  preview('B04','genesionNova','tank',[7,4]),
   preview('B04','genesionClaw','tank',[6,6]),
   preview('B04','genesionHeat','tank',[7,4]),
   preview('B04','genesionMachineGun','helicopter',[8,4],'air'),
@@ -94,6 +98,7 @@ export function trial(spec:Spec){
   const size=12,side:Side=(/^[BKR]/.test(spec.model)||spec.model==='valneck')?'enemy':'player',other=side==='enemy'?'player':'enemy';
   const shooter=unit({id:'demo-source',model:spec.model,at:spec.from,facing:spec.facing??0},side,1,100);
   shooter.main=true;
+  if(spec.weapon==='genesionNova')shooter.genesionForm='complete-fusion';
   const weapon=weaponFor(spec.model,spec.weapon);
   if(!shooter.weapons.includes(spec.weapon)){
     shooter.weapons.push(spec.weapon);
@@ -117,7 +122,12 @@ export function trial(spec:Spec){
   const fire={type:'attack',id:shooter.id,weapon:spec.weapon,target} as const;
   const after=act(before,command(before,fire));
   if(after?.warning){
-    const ready={...before,round:after.warning.due,warning:after.warning};
+    let ready={...before,round:after.warning.due,warning:after.warning};
+    if(spec.weapon==='genesionNova'){
+      let charging=after;
+      for(let i=0;i<4;i++)charging=act(charging,command(charging,{type:'end'}))!;
+      ready={...charging,warning:charging.warning!};
+    }
     return {before:ready,after:act(ready,command(ready,fire)),warning:{before,after}};
   }
   return {before,after};

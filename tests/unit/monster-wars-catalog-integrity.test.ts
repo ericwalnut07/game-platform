@@ -73,7 +73,7 @@ it('uses the adopted costs for official loadouts while preserving trial costs',(
 it('registers Genesion forms and the adopted Trigenos air occupancy',()=>{
   expect(Object.keys(genesionForms)).toHaveLength(6);
   expect(genesionForms['fusion-collapse']).toMatchObject({defense:20,regeneration:0,fusion:0});
-  expect(models.B04).toMatchObject({hp:7000,def:55,corePending:expect.any(String)});
+  expect(models.B04).toMatchObject({hp:7000,def:55});
   expect(models.B04?.parts).toHaveLength(19);
   expect(models.K23?.airCells).toEqual([[0,0],[1,0],[2,0]]);
   expect(models.K23?.parts?.find(part=>part.id==='shell')).toMatchObject({layer:'ground',hp:1200});

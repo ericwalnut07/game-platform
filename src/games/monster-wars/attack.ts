@@ -53,6 +53,7 @@ function origins(u:Unit,w:Weapon){
 }
 function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
   const d=sub(at,origin),f=dot(d,vector[u.facing]),side=dot(d,vector[((u.facing+1)%4) as Unit['facing']]);
+  if(w.directed==='frontRight')return f>=0&&side>=0;
   if(w.directed==='rearCone')return f<0&&Math.abs(side)<=-f;
   if(w.directed==='cardinal')return f>0&&side===0;
   if(w.shape==='cone')return f>0&&Math.abs(side)<=f;
@@ -373,6 +374,10 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
       if(w.status==='shellBreak'&&v.model!=='B01'){
         v.shellBreak=Math.max(v.shellBreak??0,3+extension);
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
+      }
+      if(w.status==='bound'&&b.round>(v.bound?.immuneThrough??0)){
+        const through=b.round+Number(b.side==='enemy'||v.side===b.side);
+        v.bound={source:u.id,through,immuneThrough:through+1};
       }
       if(w.status==='armorBreak'&&!v.shellBreak&&v.model!=='facility'&&modelFor(v.model).group!=='怪獣')
         v.armorBreak=Math.max(v.armorBreak??0,(w.effectRounds??3)+extension);

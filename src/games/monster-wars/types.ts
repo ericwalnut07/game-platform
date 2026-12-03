@@ -20,9 +20,9 @@ export type Weapon = {
   operation?:'biological'|'mechanical'|'fusion';
   electronicEffect?:'stop'|'disruption';
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
-  afterMove?: number; stationary?: boolean; directed?: 'front' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
+  afterMove?: number; stationary?: boolean; directed?: 'front' | 'frontRight' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
   originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;
-  status?: 'shellBreak' | 'armorBreak' | 'burn' | 'chill'; suppressionRounds?:number; push?: number; cooldown?: number; telegraph?: boolean;
+  status?: 'shellBreak' | 'armorBreak' | 'bound' | 'burn' | 'chill'; suppressionRounds?:number; push?: number; cooldown?: number; telegraph?: boolean;
   corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer; sameLayer?:boolean;
   parts?: string[]; anyPart?: string[]; pierce?: number; partBonus?: number; largeBonus?: number; facility?: boolean;
 };

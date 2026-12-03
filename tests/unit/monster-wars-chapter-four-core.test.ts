@@ -747,28 +747,22 @@ it('reserves Nova once and restores the fixed warning and organ use through a sa
   b=act(b,command(b,{type:'end'}))!;
   const aim={at:source.at,layer:'ground'} as const;
   const nova={type:'attack',id:boss.id,weapon:'genesionNova',target:aim} as const;
-  const pending=weapons.genesionNova!.corePending!;
-  try{
-    delete weapons.genesionNova!.corePending;
-    expect(act(b,command(b,nova))).toBeNull();
-    b.units[1]!.attacksLeft=1;
-    b=act(b,command(b,nova))!;
-    expect(b.warning?.due).toBe(5);
-    expect(b.units[1]!.ammo.genesionNova).toBe(0);
-    const campaign={...freshCampaign(),nextBattle:2};
-    b=decode(JSON.parse(JSON.stringify(encode({campaign,battle:b},'nova')))).payload.battle!;
-    expect(b.units[1]!.usedOrgans).toEqual(['chest']);
-    expect(b.warning?.cells).toContainEqual(source.at);
-    for(let i=0;i<4;i++)b=act(b,command(b,{type:'end'}))!;
-    expect(b.round).toBe(5);
-    b.units[1]!.attacksLeft=1;
-    b=act(b,command(b,nova))!;
-    expect(b.warning).toBeUndefined();
-    expect(b.units[0]!.hp).toBeLessThan(source.hp);
-    expect(b.units[1]!.ammo.genesionNova).toBe(0);
-  }finally{
-    weapons.genesionNova!.corePending=pending;
-  }
+  expect(act(b,command(b,nova))).toBeNull();
+  b.units[1]!.attacksLeft=1;
+  b=act(b,command(b,nova))!;
+  expect(b.warning?.due).toBe(5);
+  expect(b.units[1]!.ammo.genesionNova).toBe(0);
+  const campaign={...freshCampaign(),nextBattle:2};
+  b=decode(JSON.parse(JSON.stringify(encode({campaign,battle:b},'nova')))).payload.battle!;
+  expect(b.units[1]!.usedOrgans).toEqual(['chest']);
+  expect(b.warning?.cells).toContainEqual(source.at);
+  for(let i=0;i<4;i++)b=act(b,command(b,{type:'end'}))!;
+  expect(b.round).toBe(5);
+  b.units[1]!.attacksLeft=1;
+  b=act(b,command(b,nova))!;
+  expect(b.warning).toBeUndefined();
+  expect(b.units[0]!.hp).toBeLessThan(source.hp);
+  expect(b.units[1]!.ammo.genesionNova).toBe(0);
 });
 
 it('uses Bastion’s adopted front, side, rear and guard multipliers',()=>{
@@ -863,4 +857,36 @@ it('uses the full footprint for the Genesion wing wave and responds to wing dest
   expect(effectiveAffinity(b,boss,'heat','bioArm')).toBe(effectiveAffinity(b,boss,'heat')+25);
   expect(effectiveAffinity(b,boss,'electric','reactor')).toBe(effectiveAffinity(b,boss,'electric')+25);
   expect(effectiveAffinity(b,boss,'beam','chest')).toBe(effectiveAffinity(b,boss,'beam')+25);
+});
+
+it('binds a ground unit for its next turn and then grants one turn of immunity',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');b.side='enemy';
+  const boss=unit({id:'boss',model:'B04',at:[6,8],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[5,11],facing:0},'player',1,100);
+  boss.main=true;tank.hp=tank.maxHp=5000;b.units=[boss,tank];
+  const aim={at:tank.at,layer:'ground'} as const;
+  resolveAttack(b,boss,'genesionBind',planAttack(b,boss,'genesionBind',aim)!);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(paths(b,b.units[1]!).size).toBe(0);
+  b=act(b,command(b,{type:'end'}))!;
+  const [enemy,ally]=b.units;
+  enemy!.cooldown.genesionBind=0;
+  resolveAttack(b,enemy!,'genesionBind',planAttack(b,enemy!,'genesionBind',aim)!);
+  expect(ally!.bound?.through).toBeLessThan(ally!.bound!.immuneThrough);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(paths(b,b.units[1]!).size).toBeGreaterThan(0);
+});
+
+it('adopts the Genesion railgun right-front arc and shuts down with the mechanical arm',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const boss=unit({id:'boss',model:'B04',at:[6,8],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[10,4],facing:0},'player',1,100);
+  b.units=[boss,tank];
+  const aim={at:tank.at,layer:'ground'} as const;
+  expect(planAttack(b,boss,'genesionRail',aim)?.origin).toEqual([9,8]);
+  expect(planAttack(b,boss,'genesionRail',{at:[8,4],layer:'ground'})).toBeNull();
+  boss.parts.mechArm=0;
+  expect(planAttack(b,boss,'genesionRail',aim)).toBeNull();
 });

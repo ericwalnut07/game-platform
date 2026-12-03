@@ -12,7 +12,7 @@ export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
-  cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
+  cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; bound?:{source:string; through:number; immuneThrough:number}; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
   disruptionThrough?:number;
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
@@ -33,7 +33,7 @@ export type BattleEvent =
   | {kind:'defeat';source:string;target:string;model:string;playerCredit:boolean}
   | {kind:'move';entity:string;from:Cell;to:Cell; facing?:Pose['facing']; forced?:boolean}
   | {kind:'stance';entity:string; stance:'guard'|'watch'}
-  | {kind:'status';target:string;status:'shellBreak'|'armorBreak'|'regenerationSuppressed'|'burn'|'chill'|'flightBlock'|'electronicStop'|'reducedStop'|'disruption';at:Cell;layer:Layer;cleared?:true}
+  | {kind:'status';target:string;status:'shellBreak'|'armorBreak'|'bound'|'regenerationSuppressed'|'burn'|'chill'|'flightBlock'|'electronicStop'|'reducedStop'|'disruption';at:Cell;layer:Layer;cleared?:true}
   | {kind:'terrain-break';at:Cell}
   | {kind:'warning';source:string;weapon:string;area:Cell[];layer:Layer}
   | {kind:'spawn';entity:string};
@@ -237,7 +237,7 @@ export function advanceMissionForty(b:Battle){
       if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
     }
     if(!pose)throw Error('第2段階の出撃区画に空きがありません');
-    const {burn,chill,shellBreak,armorBreak,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    const {burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
     units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
       ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
       cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});

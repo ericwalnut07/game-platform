@@ -138,7 +138,7 @@ it('keeps M40 closed after the progression requirement while either stage has pe
   const campaign=freshCampaign('official');
   expect(sortieError(campaign,'M40','normal')).toBe('未解禁');
   campaign.wins['easy:M39']=1;
-  expect(missionFortyPendingEnemies('normal')).toContain('B04');
+  expect(missionFortyPendingEnemies('normal')).not.toContain('B04');
   expect(missionFortyPendingEnemies('normal').some(model=>model!=='B04')).toBe(true);
   expect(sortieError(campaign,'M40','normal')).toBe('敵の戦闘処理を実装中');
   expect(()=>createBattle(campaign,'M40','normal')).toThrow();

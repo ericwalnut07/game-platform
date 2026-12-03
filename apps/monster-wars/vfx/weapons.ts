@@ -7,6 +7,10 @@ type WeaponEffect={
 };
 
 export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object.freeze({
+  genesionBind:{pattern:'P08',duration:480},
+  genesionRail:{pattern:'P03',muzzle:'VFX02',duration:650},
+  genesionPiercer:{pattern:'P11',duration:740,beam:.29},
+  genesionNova:{pattern:'P11',duration:830,beam:.35},
   genesionWing:{pattern:'P10',duration:535,strength:1.1},
   genesionClaw:{pattern:'P08',duration:485,strength:1.4},
   genesionHeat:{pattern:'P11',duration:560,beam:.21},
