@@ -153,3 +153,32 @@ it("M08 compares relocating the bonus medium without rewriting formal objective 
   }
  }
 });
+
+it("M05 evaluates adjusting the fixed convoy hunter only in the light-squad backfield trial",()=>{
+ for(const difficulty of ["hardest","inferno"] as const){
+  const departure={battleId:"m05-hunter-"+difficulty,key:{difficulty:"hard" as const,missionNumber:5},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+  const original=createRobotFormalBattleState(departure,false,difficulty);
+  for(const hunter of [{x:12,y:9},{x:16,y:4},{x:14,y:2},{x:0,y:5},{x:15,y:7}]){
+    const trial={...original,units:original.units.map(u=>{
+       if(u.id==="expansion-medium-mobile")return {...u,position:{x:0,y:0}};
+       if(u.id==="convoy-hunter")return {...u,position:hunter};
+       if(u.id.startsWith("route-assault:")){
+        const idx=Number(u.id.split(":")[1]);return {...u,position:{x:idx,y:4}};
+       }return u;
+    })};
+    let scene=scheduleRobotFormalBattle(trial),r1=0,hitBy:Record<string,number>={};
+    const initial=getRobotBattleFacilities(scene)[0]!;
+    for(let i=0;i<160&&getRobotBattleResult(scene).result==="ongoing";i++){
+       const actor=getRobotBattleActor(scene),source=getRobotBattleUnit(scene,actor.unitIds[0]!);
+       const before=getRobotBattleFacilities(scene)[0]!.hp;
+       const next=source.kind==="controlled"?commitRobotBattleDefend(scene,{actionId:`hunter-${i}`,turnId:robotBattleTurnId(scene)})
+       :commitRobotNpcTurn(scene,{actionId:`hunter-${i}`,turnId:robotBattleTurnId(scene)});
+       const damage=before-getRobotBattleFacilities(next)[0]!.hp;
+       if(damage>0)hitBy[actor.id]=(hitBy[actor.id]??0)+damage;
+       if(scene.allied.round===1)r1+=damage;
+       scene=getRobotBattleResult(next).result==="ongoing"?scheduleRobotFormalBattle(next):next;
+    }
+    console.log("M05_HUNTER "+JSON.stringify({difficulty,hunter,initialHp:initial.hp,r1,hitBy,result:getRobotBattleResult(scene).result,round:scene.allied.round,remaining:getRobotBattleFacilities(scene)[0]!.hp}));
+  }
+ }
+});
