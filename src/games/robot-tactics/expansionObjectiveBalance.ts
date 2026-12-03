@@ -25,14 +25,26 @@ const V3: Readonly<Record<BalancedMission, DifficultyProfiles>> = {
   25: { hardest: { hp: 670, def: 90 }, inferno: { hp: 950, def: 98 } },
   29: { hardest: { hp: 720, def: 97 }, inferno: { hp: 1020, def: 106 } },
 };
-const PROFILES = { 1: V1, 2: V2, 3: V3 } as const;
-export type RobotExpansionObjectiveBalanceVersion = 1 | 2 | 3;
+/** Growth-aware depot candidate: DEF stays at Hard; HP is calibrated against
+ * five representative weapons at recommended core levels. M01 unchanged.
+ */
+const V4: Readonly<Record<BalancedMission, DifficultyProfiles>> = {
+  1: { hardest: { hp: 380, def: 24 }, inferno: { hp: 460, def: 28 } },
+  4: { hardest: { hp: 320, def: 50 }, inferno: { hp: 450, def: 50 } },
+  11: { hardest: { hp: 440, def: 60 }, inferno: { hp: 590, def: 60 } },
+  18: { hardest: { hp: 540, def: 72 }, inferno: { hp: 690, def: 72 } },
+  23: { hardest: { hp: 570, def: 80 }, inferno: { hp: 740, def: 80 } },
+  25: { hardest: { hp: 610, def: 82 }, inferno: { hp: 790, def: 82 } },
+  29: { hardest: { hp: 610, def: 88 }, inferno: { hp: 780, def: 88 } },
+};
+const PROFILES = { 1: V1, 2: V2, 3: V3, 4: V4 } as const;
+export type RobotExpansionObjectiveBalanceVersion = 1 | 2 | 3 | 4;
 
 export function hasRobotExpansionObjectiveBalance(missionNumber: number, difficulty?: Difficulty): boolean {
   return !!difficulty && BALANCED_MISSIONS.some(n => n === missionNumber);
 }
 export function getRobotExpansionObjectiveBalanceVersion(missionNumber: number, difficulty?: Difficulty): RobotExpansionObjectiveBalanceVersion | undefined {
-  return hasRobotExpansionObjectiveBalance(missionNumber, difficulty) ? 3 : undefined;
+  return hasRobotExpansionObjectiveBalance(missionNumber, difficulty) ? 4 : undefined;
 }
 
 export function applyRobotExpansionObjectiveBalance(
