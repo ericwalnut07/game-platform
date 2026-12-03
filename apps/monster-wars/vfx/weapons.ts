@@ -9,6 +9,11 @@ type WeaponEffect={
 export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object.freeze({
   armSoldoGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
   armSoldoRocket:{pattern:'P04',duration:570,impact:198,arc:.8},
+  bastionGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
+  bastionCannon:{pattern:'P03',muzzle:'VFX02',duration:560},
+  airSoldoGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
+  airSoldoMissile:{pattern:'P04',duration:625,impact:235,arc:.56},
+  airSoldoRocket:{pattern:'P05',duration:585,impact:225,arc:1.1},
   interceptCannon:{pattern:'P01',muzzle:'VFX01-M',duration:420},
   interceptMissile:{pattern:'P04',duration:625,impact:235,arc:.56},
   interceptBeam:{pattern:'P11',duration:515,beam:.17},

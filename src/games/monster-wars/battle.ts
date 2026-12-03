@@ -382,8 +382,9 @@ export function enemyAction(b:Battle):Action{
     }
   }
   if(best&&best.score>0)return best.action;
-  if(u.model==='R02'&&u.main&&canArm(b,u,'armSoldoGun')){
-    return {type:'watch',id:u.id,weapon:'armSoldoGun'};
+  if(u.main&&(u.model==='R02'||u.model==='R04')){
+    const weapon=u.weapons.find(id=>weaponFor(u.model,id).overwatch&&canArm(b,u,id));
+    if(weapon)return {type:'watch',id:u.id,weapon};
   }
   return {type:u.main?'guard':'wait',id:u.id};
 }

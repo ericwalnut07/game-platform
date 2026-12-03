@@ -770,3 +770,23 @@ it('reserves Nova once and restores the fixed warning and organ use through a sa
     weapons.genesionNova!.corePending=pending;
   }
 });
+
+it('uses Bastion’s adopted front, side, rear and guard multipliers',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[5,8],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'R04',at:[5,5],facing:2},'enemy',1,100);
+  b.units=[source,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const damage=()=>planAttack(b,source,'tank',aim)!.hits[0]!.damage;
+  const front=damage();
+  target.facing=1;
+  const side=damage();
+  target.facing=0;
+  const rear=damage();
+  expect(front).toBe(Math.floor(side*.75));
+  expect(rear).toBe(Math.floor(side*1.25));
+  target.facing=1;
+  target.guarding=true;
+  expect(damage()).toBe(65);
+});

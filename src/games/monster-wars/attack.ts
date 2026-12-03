@@ -152,9 +152,9 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const forest=layer==='ground'&&['forest','rubble'].includes(terrainAt(b,at))&&['一般歩兵','狙撃兵'].includes(m.group);
   const isFront=frontal(v,at,origin);
   let arc=100;
-  if(m.frontArmor&&!same(origin,at)){
+  if((m.frontArmor||v.model==='R04')&&!same(origin,at)){
     const rear=frontal({...v,facing:((v.facing+2)%4) as Unit['facing']},at,origin);
-    arc=isFront?100:rear?130:115;
+    arc=v.model==='R04'?(isFront?75:rear?125:100):(isFront?100:rear?130:115);
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
