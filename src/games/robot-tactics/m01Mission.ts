@@ -13,11 +13,14 @@ export interface RobotM01State {
   readonly resultReason: "facility-destroyed" | "same-round-controlled-wipe" | "facility-survived" | null;
   readonly spawnedWaveIds: readonly string[];
 }
-export function createRobotM01State(difficulty: RobotDifficulty, expansion?: RobotExpansionEnemyKey["difficulty"], expansionBalanceVersion?: RobotExpansionObjectiveBalanceVersion, revisedHard = false): RobotM01State {
+export function createRobotM01State(difficulty: RobotDifficulty, expansion?: RobotExpansionEnemyKey["difficulty"], expansionBalanceVersion?: RobotExpansionObjectiveBalanceVersion, hardDurabilityVersion: 0 | 1 | 2 = 0): RobotM01State {
   const raw = createRobotObjectiveObjects(getRobotStagePlan({ missionNumber: 1, difficulty }));
-  // Previous Hard and pre-overlay expansion checkpoints had HP160/DEF18.
-  const original = difficulty === "hard" && !revisedHard
-    ? { ...raw, objects: raw.objects.map(o => ({ ...o, hp: 160, maxHp: 160, def: 18 })) } : raw;
+  // Preserve both pre-overlay Hard HP160 and previous Hard v1 HP190 sorties.
+  const oldHard = difficulty === "hard" && !expansion && hardDurabilityVersion < 2;
+  const formerHp = hardDurabilityVersion === 1 ? 190 : 160;
+  const formerDef = hardDurabilityVersion === 1 ? 20 : 18;
+  const original = oldHard
+    ? { ...raw, objects: raw.objects.map(o => ({ ...o, hp: formerHp, maxHp: formerHp, def: formerDef })) } : raw;
   return { objects: expansionBalanceVersion !== undefined ? applyRobotExpansionObjectiveBalance(original, 1, expansion, expansionBalanceVersion) : original,
     result: "ongoing", resultReason: null, spawnedWaveIds: [] };
 }
