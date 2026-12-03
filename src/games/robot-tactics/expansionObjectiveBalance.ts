@@ -16,7 +16,7 @@ const V2: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
   1: { hardest: { hp: 230, def: 24 }, inferno: { hp: 260, def: 28 } },
 };
 /** Current candidate: M01 HP increase; depot HP retained, DEF growth reduced. */
-const V3: Readonly<Record<BalancedMission, DifficultyProfiles>> = {
+const V3: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
   1: { hardest: { hp: 380, def: 24 }, inferno: { hp: 460, def: 28 } },
   4: { hardest: { hp: 320, def: 55 }, inferno: { hp: 450, def: 60 } },
   11: { hardest: { hp: 440, def: 66 }, inferno: { hp: 620, def: 72 } },
@@ -28,7 +28,7 @@ const V3: Readonly<Record<BalancedMission, DifficultyProfiles>> = {
 /** Growth-aware depot candidate: DEF stays at Hard; HP is calibrated against
  * five representative weapons at recommended core levels. M01 unchanged.
  */
-const V4: Readonly<Record<BalancedMission, DifficultyProfiles>> = {
+const V4: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
   1: { hardest: { hp: 380, def: 24 }, inferno: { hp: 460, def: 28 } },
   4: { hardest: { hp: 320, def: 50 }, inferno: { hp: 450, def: 50 } },
   11: { hardest: { hp: 440, def: 60 }, inferno: { hp: 590, def: 60 } },
