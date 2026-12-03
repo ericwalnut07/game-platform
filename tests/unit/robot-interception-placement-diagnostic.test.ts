@@ -92,5 +92,6 @@ it("tests whether aggressive legal interception can preserve a staggered M05 con
     result:getRobotBattleResult(s).result,reason:s.objective.kind==="early"?s.objective.state.resultReason:null,
     round:s.allied.round,remaining:getRobotBattleFacilities(s)[0]!.hp,hits,attackSources,actions,steps,errors:errors.slice(0,3)}));
   expect(steps).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
  }
 });
