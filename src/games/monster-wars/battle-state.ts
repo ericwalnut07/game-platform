@@ -14,6 +14,8 @@ export type Unit = Pose & {
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; bound?:{source:string; through:number; immuneThrough:number}; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
   disruptionThrough?:number;
+  robotAdaptation?:{attribute:Attribute;until:number};
+  chimeraMode?:{biological:boolean;since:number};
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
   barriers?:Record<string,number>;
@@ -129,6 +131,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   const reduced=stopResistance(target)!=='standard';
   target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
   if(target.model==='B04')delete target.genesionAdaptation;
+  delete target.robotAdaptation;
   if(reduced)return true;
   target.move=false;
   target.main=false;

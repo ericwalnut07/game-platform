@@ -53,20 +53,17 @@ try {
       const normalBefore=await inspect(page,'monster-wars-official');
       await click(page,'内部試遊・直接出撃');
       assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),0);
-      for(const d of ['normal','hard']){
+      for(const d of ['easy','normal','hard']){
         await page.locator('[data-value="M40:'+d+'"]').click();
-        assert.equal(await page.getByRole('button',{name:'配置へ',exact:true}).isDisabled(),true);
-        await page.getByText(/敵の戦闘処理を実装中：/).waitFor();
-        await click(page,'戻る');
+        await click(page,'配置へ');
+        await click(page,'出撃');
+        await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+        const m40=await inspect(page,'monster-wars-direct-'+d+'-M40');
+        assert.equal(m40.payload.battle.stage,1);
+        assert.equal(m40.payload.battle.difficulty,d);
+        await page.reload();
+        await click(page,'内部試遊・直接出撃');
       }
-      await page.locator('[data-value="M40:easy"]').click();
-      await click(page,'配置へ');
-      await click(page,'出撃');
-      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const m40=await inspect(page,'monster-wars-direct-easy-M40');
-      assert.equal(m40.payload.battle.stage,1);
-      await page.reload();
-      await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
       await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('');
       await click(page,'装備変更を適用');

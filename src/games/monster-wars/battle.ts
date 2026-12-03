@@ -16,7 +16,7 @@ export type Action =
 export type Command = { battleId:number; revision:number; action:Action };
 const largeBound=(u:Unit)=>typeof modelFor(u.model).size==='number'&&Number(modelFor(u.model).size)>=2;
 const boundAt=(u:Unit,round:number|undefined)=>!!u.bound&&(round===undefined||u.bound.through>=round);
-export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??modelFor(u.model).move))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(u.model==='K21'?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(u.model==='K21'?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
   return !u.move||!u.hp||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'));
 }
@@ -138,6 +138,7 @@ function startSide(b:Battle,side:Side){
     if(u.side===side){
       clearIssuedSupport(b,u);
       delete u.usedOrgans;
+      if(u.robotAdaptation&&u.robotAdaptation.until<=b.round)delete u.robotAdaptation;
       if(u.genesionAdaptation)u.genesionAdaptation=u.genesionAdaptation.filter(e=>e.until>b.round);
     }
     if(u.disruptionThrough!==undefined&&u.disruptionThrough<b.round)delete u.disruptionThrough;
@@ -150,8 +151,16 @@ function startSide(b:Battle,side:Side){
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
       if(u.model==='B04')beginGenesionEvolution(u);
+      if(u.model==='B02'&&!reducedElectronicStop(u,b.round)&&b.round>=(u.chimeraMode?.since??1)+2){
+        const biological=!!u.parts.regenOrgan&&(u.hp<u.maxHp*0.7||!u.parts.reactor||
+          legalTargets(b,u,'B02Rush').length>0);
+        if(biological!==!!u.chimeraMode?.biological){
+          u.chimeraMode={biological,since:b.round};
+          addLog(b,name(u)+(biological?' 生体モード':' 機械モード'));
+        }
+      }
       const emp=reducedElectronicStop(u,b.round);
-      const rate=u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
+      const rate=u.model==='B02'?(u.chimeraMode?.biological&&u.parts.regenOrgan?5:0):u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
         u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
         (u.model==='B01'||u.model==='bioJaguar')&&emp?(modelFor(u.model).regeneration??0)/2:modelFor(u.model).regeneration??0;
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)*(u.regenerationSuppressed ? .25 : 1)/100));
@@ -364,7 +373,12 @@ export function enemyAction(b:Battle):Action{
       for(const hit of plan.hits){
         const defender=b.units.find(v=>v.id===hit.id)!;
         score+=(Math.min(hit.damage,defender.hp)+(hit.damage>=defender.hp?55:0))*weight(defender);
-        if(u.model==='R03'&&defender.model!=='facility'){
+        if(u.model==='R06'&&plan.weapon.electronicEffect&&defender.model!=='facility'&&!isInfantry(defender.model)){
+          const vulnerable=plan.weapon.electronicEffect==='stop'?
+            (defender.electronicStop?.immuneThrough??0)<b.round:!(defender.disruptionThrough&&defender.disruptionThrough>=b.round+1);
+          if(vulnerable)score+=defender.weapons.some(key=>weaponFor(defender.model,key).kind)?36:24;
+        }
+        if((u.model==='R03'||u.model==='bioJaguar')&&defender.model!=='facility'){
           const backline=defender.weapons.some(id=>{
             const weapon=weaponFor(defender.model,id);
             return !!weapon.kind||weapon.range[0]>=3;

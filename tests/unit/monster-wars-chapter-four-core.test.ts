@@ -890,3 +890,38 @@ it('adopts the Genesion railgun right-front arc and shuts down with the mechanic
   boss.parts.mechArm=0;
   expect(planAttack(b,boss,'genesionRail',aim)).toBeNull();
 });
+
+it('adapts Adaptotron to the last direct attack and clears adaptation only when EMP succeeds',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[4,6],facing:0},'player',1,100);
+  const robot=unit({id:'robot',model:'R16',at:[4,3],facing:0},'enemy',1,100);
+  robot.hp=robot.maxHp=1000;
+  b.units=[source,robot];
+  const aim={at:robot.at,layer:'ground'} as const;
+  resolveAttack(b,source,'tank',planAttack(b,source,'tank',aim)!);
+  expect(robot.robotAdaptation).toEqual({attribute:'shell',until:3});
+  expect(effectiveAffinity(b,robot,'shell')).toBe(75);
+  expect(effectiveAffinity(b,robot,'gun')).toBe(100);
+  expect(applyElectronicStop(b,robot)).toBe(true);
+  expect(robot.robotAdaptation).toBeUndefined();
+  expect(effectiveAffinity(b,robot,'shell')).toBe(100);
+  expect(movement(robot,b.round)).toBe(4);
+});
+
+it('switches Chimeragear after two enemy turns and regenerates only in biological mode',()=>{
+  let b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  const source=unit({id:'source',model:'tank',at:[6,10],facing:0},'player',1,100);
+  const chimera=unit({id:'chimera',model:'B02',at:[6,4],facing:0},'enemy',1,100);
+  chimera.hp=500;chimera.maxHp=1000;
+  b.units=[source,chimera];
+  for(let i=0;i<4;i++)b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.chimeraMode).toBeUndefined();
+  expect(effectiveDefense(b.units[1]!)).toBe(50);
+  expect(b.units[1]!.hp).toBe(500);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units[1]!.chimeraMode).toEqual({biological:true,since:3});
+  expect(effectiveDefense(b.units[1]!)).toBe(30);
+  expect(b.units[1]!.hp).toBe(550);
+});

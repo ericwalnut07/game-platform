@@ -67,6 +67,24 @@ export const trials:readonly Spec[]=[
   preview('R10','airSoldoGun','helicopter',[6,5],'air'),
   preview('R10','airSoldoMissile','helicopter',[6,4],'air'),
   preview('R10','airSoldoRocket','tank',[6,4]),
+  preview('R06','pulsarGun','tank',[6, 5]),
+  preview('R06','pulsarRadiator','tank',[6, 5]),
+  preview('R06','pulsarEmp','tank',[6, 5]),
+  preview('crystalga','crystalgaHorn','tank',[6, 7]),
+  preview('crystalga','crystalgaShot','tank',[6, 5]),
+  preview('crystalga','crystalgaShards','tank',[6, 5]),
+  preview('R16','R16Gun','tank',[6, 5]),
+  preview('R16','R16Analyze','tank',[6, 5]),
+  preview('R16','R16Cutter','tank',[6, 7]),
+  preview('B02','B02Rush','tank',[6, 7]),
+  preview('B02','B02Cannon','tank',[6, 5]),
+  preview('B02','B02Heat','tank',[6, 5]),
+  preview('B02','B02Emp','tank',[6, 5]),
+  preview('B02','B02Wave','tank',[6, 7]),
+  preview('bioJaguar','bioJaguarClaw','tank',[6, 7]),
+  preview('bioJaguar','bioJaguarCombo','tank',[6, 7]),
+  preview('bioJaguar','bioJaguarGun','tank',[6, 5]),
+  preview('bioJaguar','bioJaguarPiercer','tank',[6, 5]),
   preview('B04','genesionBind','tank',[5,10]),
   preview('B04','genesionRail','tank',[10,4]),
   preview('B04','genesionPiercer','tank',[7,4]),
@@ -95,7 +113,7 @@ export const trials:readonly Spec[]=[
   preview('valneck','valneckBeam','tank',[6,4]),
 ];
 export function trial(spec:Spec){
-  const size=12,side:Side=(/^[BKR]/.test(spec.model)||spec.model==='valneck')?'enemy':'player',other=side==='enemy'?'player':'enemy';
+  const size=12,side:Side=(/^[BKR]/.test(spec.model)||['valneck','crystalga','bioJaguar'].includes(spec.model))?'enemy':'player',other=side==='enemy'?'player':'enemy';
   const shooter=unit({id:'demo-source',model:spec.model,at:spec.from,facing:spec.facing??0},side,1,100);
   shooter.main=true;
   if(spec.weapon==='genesionNova')shooter.genesionForm='complete-fusion';

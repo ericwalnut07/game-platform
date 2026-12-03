@@ -51,6 +51,8 @@ export function unitDetails(b:Battle,u:Unit){
     (m.parts??[]).map(p=>'<div class="row"><span>'+esc(p.label)+'（'+layerName(p.layer)+'）</span><small>'+u.parts[p.id]+'/'+u.partMax[p.id]+' ／ '+partEffect(p)+'</small></div>').join('')+
     u.equipment.map(id=>'<p>'+esc(equipment[id]?.name)+' <small>'+esc(equipment[id]?.description)+'</small></p>').join('')+
     (u.burn?'<p>燃焼 残り'+u.burn.remaining+'R</p>':'')+(u.chill?'<p>冷却 R'+u.chill.through+'の対象手番終了まで</p>':'')+
+    (u.model==='B02'?'<p>'+(u.chimeraMode?.biological?'生体モード':'機械モード')+'</p>':'')+
+    (u.robotAdaptation?'<p>適応 '+attributes[u.robotAdaptation.attribute]+'耐性＋25pt</p>':'')+
     (u.bound&&u.bound.through>=b.round?'<p>拘束</p>':'')+
     (u.armorBreak?'<p>装甲破壊 残り'+u.armorBreak+'手番</p>':'')+
     (u.regenerationSuppressed?'<p>再生抑制 残り'+u.regenerationSuppressed+'手番</p>':'')+

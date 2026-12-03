@@ -7,7 +7,7 @@ import { officialRewards } from '../../src/games/monster-wars/official-unlocks';
 import { decode, encode } from '../../src/games/monster-wars/save';
 
 it.each([['easy',10,130],['normal',15,145],['hard',25,175]] as const)(
-  'uses M40 %s progression assets and recommended levels while retaining the pending-enemy gate',(difficulty,lv,cost)=>{
+  'uses M40 %s progression assets and recommended levels and prepares its direct sortie',(difficulty,lv,cost)=>{
     const mission='M40';
     const normal=freshCampaign('official');
     normal.wins={'easy:M01':1,'easy:M02':1};
@@ -21,11 +21,8 @@ it.each([['easy',10,130],['normal',15,145],['hard',25,175]] as const)(
     expect(c.open.some(id=>firstClear.includes(id))).toBe(false);
     expect(c.open).toEqual(expect.arrayContaining(officialRewards(difficulty,39)));
     expect(sortieError(normal,mission,difficulty)).toBe('未解禁');
-    expect(directPendingEnemies(mission,difficulty)).not.toContain('B04');
-    if(difficulty==='easy'){
-      expect(directPendingEnemies(mission,difficulty)).toEqual([]);
-      expect(createBattle(c,mission,difficulty,true)).toMatchObject({mission,stage:1});
-    }else expect(()=>createBattle(c,mission,difficulty,true)).toThrow('敵の戦闘処理を実装中');
+    expect(directPendingEnemies(mission,difficulty)).toEqual([]);
+    expect(createBattle(c,mission,difficulty,true)).toMatchObject({mission,stage:1,difficulty});
     expect(normal).toEqual(initial);
   },
 );

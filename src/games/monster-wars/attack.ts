@@ -110,16 +110,19 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
+  const robotAdaptation=!part&&u.robotAdaptation?.attribute===attr?25:0;
   const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
+  const chimeraWeakPart=u.model==='B02'&&part&&(['bioShell','regenOrgan'].includes(part)?
+    attr==='heat'||attr==='cold':attr==='shell'||attr==='electric');
   const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):undefined;
   const weakPart=kind==='biological'?(attr==='heat'||attr==='cold'):
     kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
-  return Math.max(25,Math.min(200,base+25*Number(weakPart)-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
+  return Math.max(25,Math.min(200,base+25*Number(weakPart||!!chimeraWeakPart)-reduction-adaptation-robotAdaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -143,7 +146,10 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
     -30*Number(w.operation==='fusion'&&u.parts.fusionCore===0):100;
   const wingPower=u.model==='B04'&&w===weaponFor(u.model,'genesionWing')&&
     (u.parts.wingL===0||u.parts.wingR===0)?0.7:1;
-  const power=effectiveAttack(b,u)*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
+  const chimeraPower=u.model==='B02'?
+    (100+20*Number(w.operation===(u.chimeraMode?.biological?'biological':'mechanical'))
+      -30*Number(w.operation==='mechanical'&&u.parts.reactor===0))/100:1;
+  const power=effectiveAttack(b,u)*chimeraPower*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;
@@ -172,6 +178,11 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   if((m.frontArmor||v.model==='R04')&&!same(origin,at)){
     const rear=frontal({...v,facing:((v.facing+2)%4) as Unit['facing']},at,origin);
     arc=v.model==='R04'?(isFront?75:rear?125:100):(isFront?100:rear?130:115);
+  }
+  if(v.model==='B02'&&isFront&&!v.chimeraMode?.biological&&v.parts.mechArmor)arc*=0.8;
+  if(u.model==='bioJaguar'&&w.operation==='biological'&&m.facing&&!isFront){
+    const rear=frontal({...v,facing:((v.facing+2)%4) as Unit['facing']},at,origin);
+    arc*=rear?1.5:1.25;
   }
   const frontMerit=isFront&&m.frontArmor?100-4*(v.ranks[2]??0):100;
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
@@ -371,7 +382,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
-      if(w.status==='shellBreak'&&v.model!=='B01'){
+      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'){
         v.shellBreak=Math.max(v.shellBreak??0,3+extension);
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
       }
@@ -408,6 +419,8 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
       if(w.attribute){
         if(b.side==='player'&&u.side==='player'&&!w.indirect)recordGenesionDamage(v,w.attribute,actual);
         updateGenesionAdaptation(b,v,w.attribute);
+        if(v.model==='R16'&&!w.indirect&&!reducedElectronicStop(v,b.round))
+          v.robotAdaptation={attribute:w.attribute,until:b.round+2+Number(b.side==='enemy')};
       }
       if(w.status&&v[w.status]!==previous)emit(b,{kind:'status',target:v.id,status:w.status,at:h.at,layer:h.layer});
     }
