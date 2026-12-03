@@ -87,3 +87,44 @@ it("M05 compares additional-medium opening placements while preserving every ene
   }
  }
 });
+
+it("M05 investigates existing route-assault group placement alongside bonus medium",()=>{
+ const plans=[
+  {name:"shift-north-1",positions:[[7,6],[8,6],[9,6]]},
+  {name:"shift-north-2",positions:[[7,5],[8,5],[9,5]]},
+  {name:"shift-north-3",positions:[[7,4],[8,4],[9,4]]},
+  {name:"left-upper",positions:[[1,4],[2,4],[3,4]]},
+  {name:"right-upper",positions:[[13,4],[14,4],[15,4]]},
+  {name:"left-center",positions:[[2,6],[3,6],[4,6]]},
+  {name:"right-center",positions:[[12,6],[13,6],[14,6]]},
+ ] as const;
+ for(const difficulty of ["hardest","inferno"] as const){
+  const departure={battleId:"m05-squad-"+difficulty,key:{difficulty:"hard" as const,missionNumber:5},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+  const initial=createRobotFormalBattleState(departure,false,difficulty);
+  for(const plan of plans){
+   const trial={...initial,units:initial.units.map(u=>{
+    if(u.id==="expansion-medium-mobile")return {...u,position:{x:0,y:0}};
+    if(u.id.startsWith("route-assault:")){
+      const p=plan.positions[Number(u.id.split(":")[1])-1]!;
+      return {...u,position:{x:p[0],y:p[1]}};
+    }
+    return u;
+   })};
+   let scene=scheduleRobotFormalBattle(trial);
+   let r1Damage=0;
+   const initialHp=getRobotBattleFacilities(scene)[0]!.hp;
+   let actions=0;
+   for(let i=0;i<160&&getRobotBattleResult(scene).result==="ongoing";i++){
+    const actor=getRobotBattleActor(scene),source=getRobotBattleUnit(scene,actor.unitIds[0]!);
+    const before=getRobotBattleFacilities(scene)[0]!.hp;
+    const next=source.kind==="controlled"
+       ?commitRobotBattleDefend(scene,{actionId:`m05-squad-${i}`,turnId:robotBattleTurnId(scene)})
+       :commitRobotNpcTurn(scene,{actionId:`m05-squad-${i}`,turnId:robotBattleTurnId(scene)});
+    if(scene.allied.round===1)r1Damage+=before-getRobotBattleFacilities(next)[0]!.hp;
+    scene=getRobotBattleResult(next).result==="ongoing"?scheduleRobotFormalBattle(next):next;
+    actions++;
+   }
+   console.log("M05_SQUAD "+JSON.stringify({difficulty,plan:plan.name,hp:initialHp,r1Damage,result:getRobotBattleResult(scene).result,finalRound:scene.allied.round,remaining:getRobotBattleFacilities(scene)[0]!.hp,actions}));
+  }
+ }
+});
