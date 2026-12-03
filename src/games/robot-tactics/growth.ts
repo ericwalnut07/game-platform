@@ -103,7 +103,7 @@ export function getRobotFrameStatPlan(frameId: string, coreLevel: number): Robot
   return { coreHp, frameHpBonus, stats: values, blockingIssues: issues };
 }
 
-/** Adopted 40-step core EXP table; shared pool, upgrades only. */
+/** Adopted Lv1–100 core EXP table; preserves all forty pre-expansion costs. */
 export function getRobotCoreUpgradeExp(fromLevel: number, toLevel: number): number {
   const rule = rules.progression.cores;
   if (![fromLevel, toLevel].every(lv => Number.isSafeInteger(lv) && lv >= rule.levelMin && lv <= ROBOT_PRICED_CORE_LEVEL_MAX) || toLevel < fromLevel) throw new Error("Invalid core upgrade interval");

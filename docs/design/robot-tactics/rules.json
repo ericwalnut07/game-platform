@@ -78,7 +78,7 @@
           "en": 135
         }
       ],
-      "upgradeCostStatus": "adopted-2026-10-31; original 40-step reference table unchanged",
+      "upgradeCostStatus": "adopted-2026-10-31 original 40 costs preserved; Lv41-100 adopted-2026-12-03",
       "upgradeExpByLevel": [
         70,
         90,
@@ -119,9 +119,68 @@
         345,
         350,
         355,
-        360
+        360,
+        365,
+        370,
+        375,
+        380,
+        385,
+        390,
+        395,
+        400,
+        405,
+        410,
+        415,
+        420,
+        425,
+        430,
+        435,
+        440,
+        445,
+        450,
+        455,
+        460,
+        465,
+        470,
+        475,
+        480,
+        485,
+        490,
+        495,
+        500,
+        505,
+        510,
+        515,
+        520,
+        525,
+        530,
+        535,
+        540,
+        545,
+        550,
+        555,
+        560,
+        565,
+        570,
+        575,
+        580,
+        585,
+        590,
+        595,
+        600,
+        605,
+        610,
+        615,
+        620,
+        625,
+        630,
+        635,
+        640,
+        645,
+        650,
+        655
       ],
-      "totalExpPerCore": 10135,
+      "totalExpPerCore": 40225,
       "movementFixedBase": 3,
       "movementGrowthRule": "All directly controlled cores have base MOV3 at every core level 1-41; future growth in base MOV requires an explicit new design decision.",
       "frameMovementGrowthAdopted": {
@@ -171,7 +230,16 @@
           "equipment CAP costs and upgrade EXP costs",
           "CAP per core level"
         ]
-      }
+      },
+      "extendedUpgradeExpPolicy": {
+        "adoptedAt": "2026-12-03",
+        "fromLevel": 41,
+        "toLevel": 100,
+        "formula": "360 + 5 * (currentLevel - 40)",
+        "totalExp": 30090,
+        "preserveEarlierCosts": true
+      },
+      "totalExpThroughLevel41": 10135
     },
     "equipment": {
       "basicLevels": {
@@ -186,9 +254,19 @@
           330,
           360,
           415,
-          465
+          465,
+          520,
+          575,
+          630,
+          685,
+          740,
+          795,
+          850,
+          905,
+          960,
+          1015
         ],
-        "totalExp": 2450,
+        "totalExp": 10125,
         "status": "confirmed",
         "weaponCheckpointInterpolation": {
           "status": "adopted-2026-10-29",
@@ -227,7 +305,23 @@
           ],
           "notes": "For effect fractions interpolate as fractions; for percentage-point rounding or energy cost rounding, keep existing numeric representation and document a deterministic implementation policy. CAP anchors unchanged; newly introduced Lv8 anchors for eight parts are derived by interpolating legacy Lv5/Lv10 CAP."
         },
-        "growthRebalanceRef": "docs/design/robot-tactics/equipment-growth-rebalance-2026-10-30.md"
+        "growthRebalanceRef": "docs/design/robot-tactics/equipment-growth-rebalance-2026-10-30.md",
+        "extendedUpgradeExpPolicy": {
+          "adoptedAt": "2026-12-03",
+          "fromLevel": 10,
+          "toLevel": 20,
+          "formula": "520 + 55 * (currentLevel - 10)",
+          "totalExp": 7675,
+          "appliesTo": [
+            "weapon",
+            "engine",
+            "armor",
+            "control",
+            "special"
+          ],
+          "preserveEarlierCosts": true
+        },
+        "totalExpThroughLevel10": 2450
       },
       "downgradeRefundFraction": 0.5,
       "upgradesSharedAcrossRarity": true,
