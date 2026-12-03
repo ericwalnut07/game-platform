@@ -1,0 +1,58 @@
+name: Robot Tactics EXP verification
+on:
+  push:
+    branches:
+      - feature/robot-tactics-expansion-exp-*
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-playtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Strict game and test types
+        run: >-
+          npx tsc --noEmit --strict --noUnusedLocals --noUnusedParameters
+          --noUncheckedIndexedAccess --exactOptionalPropertyTypes --target ES2022
+          --module ESNext --moduleResolution Bundler --resolveJsonModule --skipLibCheck
+          src/games/robot-tactics/*.ts src/client/games/robot-tactics/*.ts
+          apps/robot-tactics/*.ts apps/robot-tactics/*.mts tests/unit/robot-*.test.ts
+          tests/robot-tactics/expansion-exp.pw.ts
+      - name: Rewards, progression, compatibility and short smoke
+        run: >-
+          npx vitest run
+          tests/unit/robot-expansion-exp.test.ts
+          tests/unit/robot-customization.test.ts
+          tests/unit/robot-shared-parts.test.ts
+          tests/unit/robot-offline-session.test.ts
+          tests/unit/robot-offline-progress.test.ts
+          tests/unit/robot-extended-growth.test.ts
+          tests/unit/robot-growth-rebalance.test.ts
+          tests/unit/robot-adopted-20261031.test.ts
+          tests/unit/robot-result-rewards.test.ts
+          tests/unit/robot-expansion-stage-catalog.test.ts
+          tests/unit/robot-expansion-runtime.test.ts
+          tests/unit/robot-m30-giant.test.ts
+          tests/unit/robot-m30-elimination.test.ts
+          tests/unit/robot-equipment.test.ts
+          --maxWorkers=2
+      - run: npx vite build --config apps/robot-tactics/vite.config.mts
+      - run: npx vite build --config tests/robot-tactics/offline.vite.config.mts
+      - run: npx playwright install --with-deps chromium
+      - name: PC and touch landscape EXP, upgrades and offline save
+        run: >-
+          npx playwright test --config tests/robot-tactics/offline.playwright.config.ts
+          offline-app.pw.ts offline-customization.pw.ts offline-shared-parts.pw.ts expansion-exp.pw.ts --workers=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: robot-tactics-exp-offline-html
+          path: dist/robot-tactics-offline/index.html
+          if-no-files-found: error
+          retention-days: 30

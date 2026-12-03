@@ -1,3 +1,4 @@
+import { getRobotExpansionExpRewards } from "../../../games/robot-tactics/expansionRewards";
 import { getRobotSubobjectiveText } from "../../../games/robot-tactics/subobjectives";
 import { getRobotOfflineEquipmentName, robotMissionRow, type RobotOfflineProgress } from "../../../games/robot-tactics/offlineProgress";
 import type { RobotOfflineResult } from "../../../games/robot-tactics/offlineSession";
@@ -22,11 +23,14 @@ export interface RobotResultRewardBreakdown {
 export function robotResultRewardBreakdown(
   result: RobotOfflineResult, progress: Pick<RobotOfflineProgress, "cleared" | "subobjectives">,
 ): RobotResultRewardBreakdown {
-  if (result.departure.expansionDifficulty) return {
-    condition: null, achieved: false, subobjectiveStatus: "missed", mainExp: result.expGained,
-    subobjectiveExp: 0, totalExp: result.expGained, firstClear: null,
-    mainNewEquipment: result.equipmentUnlocked.map(getRobotOfflineEquipmentName), subobjectiveNewEquipment: [],
-  };
+  if (result.departure.expansionDifficulty) {
+    const exp = getRobotExpansionExpRewards({ missionNumber: result.departure.key.missionNumber, difficulty: result.departure.expansionDifficulty });
+    return {
+      condition: null, achieved: false, subobjectiveStatus: "missed", mainExp: result.expGained,
+      subobjectiveExp: 0, totalExp: result.expGained, firstClear: result.result === "lost" ? null : result.expGained === exp.firstClearExp ? true : result.expGained === exp.repeatClearExp ? false : null,
+      mainNewEquipment: result.equipmentUnlocked.map(getRobotOfflineEquipmentName), subobjectiveNewEquipment: [],
+    };
+  }
   const row = robotMissionRow(result.departure.key), key = result.departure.key;
   const condition = getRobotSubobjectiveText(key.missionNumber, key.difficulty === "easy");
   const achieved = result.subobjectiveAchieved;

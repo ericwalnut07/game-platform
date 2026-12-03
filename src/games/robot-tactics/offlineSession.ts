@@ -1,4 +1,4 @@
-import { areRobotExpansionMissionsUnlocked, getRobotExpansionFirstClearEquipment, robotExpansionMissionId } from "./expansionRewards";
+import { areRobotExpansionMissionsUnlocked, getRobotExpansionExpRewards, getRobotExpansionFirstClearEquipment, robotExpansionMissionId } from "./expansionRewards";
 import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 import { applyRobotCustomization, type RobotCustomizationChange } from "./customization";
 import { applyRobotExpansionOutcome, applyRobotOfflineOutcome, createRobotOfflineProgress, getRobotOfflineAvailability, isRobotMissionUnlocked, robotMissionId, robotMissionRow, robotRecord, robotSafeInteger, robotString, robotStringList, migrateRobotOfflineProgressV1, validateRobotOfflineParty, validateRobotOfflineProgress, type RobotOfflineOutcome, type RobotOfflineProgress } from "./offlineProgress";
@@ -15,6 +15,8 @@ export interface RobotOfflineBattle {
   readonly snapshot: RobotJson; readonly latestSummary: string;
 }
 export interface RobotOfflineResult extends RobotOfflineOutcome {
+  /** Absent only on pre-EXP expansion receipts, whose zero award is retained. */
+  readonly expansionRewardVersion?: 1;
   readonly departure: RobotOfflineDeparture; readonly expGained: number;
   readonly unlocked: readonly string[]; readonly equipmentUnlocked: readonly string[];
 }
@@ -96,16 +98,19 @@ export function decodeRobotOfflineSave(raw: string, runtime: RobotOfflineRuntime
     const reward = d.expansionDifficulty ? null : robotMissionRow(d.key).firstClear.unlock;
     const legacyGroupId = reward?.type === "frame-group" && progress.cleared.includes(robotMissionId(d.key)) ? reward.id : null;
     if (equipmentUnlocked.some(id => id !== legacyGroupId && ![...available.frames, ...available.basicParts, ...available.addons].includes(id))) throw new Error("Invalid equipment reward reference");
+    if (r.expansionRewardVersion !== undefined && (r.expansionRewardVersion !== 1 || !d.expansionDifficulty)) throw new Error("Invalid expansion reward version");
     if (d.expansionDifficulty) {
       const key = { missionNumber: d.key.missionNumber, difficulty: d.expansionDifficulty };
       const won = r.result === "won";
-      if (r.subobjectiveAchieved || r.expGained !== 0 || unlocked.length ||
+      const exp = getRobotExpansionExpRewards(key);
+      const validExp = r.expansionRewardVersion === 1 && won ? r.expGained === exp.firstClearExp || r.expGained === exp.repeatClearExp : r.expGained === 0;
+      if (r.subobjectiveAchieved || !validExp || unlocked.length ||
           (won && !progress.expansionCleared?.includes(robotExpansionMissionId(key))) ||
           (equipmentUnlocked.length > 0 && (!won || JSON.stringify(equipmentUnlocked) !== JSON.stringify(getRobotExpansionFirstClearEquipment(key))))) {
         throw new Error("Invalid expansion reward receipt");
       }
     }
-    result = { departure: d, result: r.result as "won" | "lost", endedRound: robotSafeInteger(r.endedRound, 1), subobjectiveAchieved: r.subobjectiveAchieved, expGained: robotSafeInteger(r.expGained), unlocked, equipmentUnlocked };
+    result = { ...(r.expansionRewardVersion === 1 ? { expansionRewardVersion: 1 as const } : {}), departure: d, result: r.result as "won" | "lost", endedRound: robotSafeInteger(r.endedRound, 1), subobjectiveAchieved: r.subobjectiveAchieved, expGained: robotSafeInteger(r.expGained), unlocked, equipmentUnlocked };
   }
   if (battle && result) throw new Error("Battle and pending result cannot coexist");
   return { format: "robot-tactics-offline", version: 2, revision: data.revision as number, progress, battle, result, settledBattleIds };
@@ -115,7 +120,7 @@ function settleOfflineBattle(s: RobotOfflineSave, departure: RobotOfflineDepartu
     ? applyRobotExpansionOutcome(s.progress, { missionNumber: departure.key.missionNumber, difficulty: departure.expansionDifficulty }, outcome)
     : applyRobotOfflineOutcome(s.progress, departure.key, outcome);
   return { ...s, progress: reward.progress, battle: null, settledBattleIds: [...s.settledBattleIds, departure.battleId],
-    result: { ...outcome, departure, expGained: reward.expGained, unlocked: reward.unlocked, equipmentUnlocked: reward.equipmentUnlocked } };
+    result: { ...outcome, ...(departure.expansionDifficulty ? { expansionRewardVersion: 1 as const } : {}), departure, expGained: reward.expGained, unlocked: reward.unlocked, equipmentUnlocked: reward.equipmentUnlocked } };
 }
 
 export class RobotOfflineSession {

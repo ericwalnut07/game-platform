@@ -137,7 +137,7 @@ describe("expansion campaign saves", () => {
       departure: { ...bad.battle!.departure, expansionDifficulty: "hardest" } } }), robotFormalRuntime)).toThrow();
   });
 
-  it("grants first-clear gear atomically and keeps shared EXP and ordinary campaign data", async () => {
+  it("grants first-clear gear and EXP atomically while preserving ordinary campaign data", async () => {
     const storage = new MemoryStorage();
     const progress = offlineExpansionFixtureProgress();
     storage.raw = JSON.stringify({ ...createRobotOfflineSave(), progress });
@@ -153,8 +153,8 @@ describe("expansion campaign saves", () => {
     await session.act(win);
     const resumed = new RobotOfflineSession(storage, offlineExpansionFixtureRuntime, () => "reward-" + ++id);
     await resumed.load();
-    expect(resumed.state.result).toMatchObject({ expGained: 0, equipmentUnlocked: ["plasma-blade", "high-density-storage-engine"] });
-    expect(resumed.state.progress).toMatchObject(progress);
+    expect(resumed.state.result).toMatchObject({ expGained: 1625, expansionRewardVersion: 1, equipmentUnlocked: ["plasma-blade", "high-density-storage-engine"] });
+    expect(resumed.state.progress).toMatchObject({ ...progress, exp: progress.exp + 1625 });
     expect(resumed.state.progress.partLevels["plasma-blade"]).toBe(1);
     await resumed.act(win);
     expect(resumed.state).toEqual(session.state);
@@ -165,7 +165,7 @@ describe("expansion campaign saves", () => {
     ] as const) {
       await resumed.start({ ...hard, missionNumber }, difficulty);
       await resumed.act(command(resumed, "result", action));
-      expect(resumed.state.result).toMatchObject({ expGained: 0, equipmentUnlocked: [], subobjectiveAchieved: false });
+      expect(resumed.state.result).toMatchObject({ expGained: "lose" in action ? 0 : difficulty === "hardest" ? 350 : 2600, equipmentUnlocked: [], subobjectiveAchieved: false });
     }
     expect(resumed.state.progress.expansionCleared).toEqual(["hardest-01", "inferno-01"]);
     await resumed.start({ ...hard, missionNumber: 2 }, "hardest");

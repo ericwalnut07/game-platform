@@ -1,4 +1,4 @@
-import { areRobotExpansionMissionsUnlocked, getRobotExpansionFirstClearEquipment, readRobotExpansionMissionId, robotExpansionMissionId } from "./expansionRewards";
+import { areRobotExpansionMissionsUnlocked, getRobotExpansionExpRewards, getRobotExpansionFirstClearEquipment, readRobotExpansionMissionId, robotExpansionMissionId } from "./expansionRewards";
 import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 import { getRobotFrameName } from "./equipmentLabels";
 import missions from "../../../docs/design/robot-tactics/missions.json";
@@ -222,14 +222,13 @@ export function applyRobotExpansionOutcome(progress: RobotOfflineProgress, key: 
   if (!areRobotExpansionMissionsUnlocked(progress)) throw new Error("Expansion missions are locked");
   if (!["won", "lost"].includes(outcome.result) || outcome.subobjectiveAchieved !== false) throw new Error("Invalid expansion outcome");
   const previous = progress.expansionCleared ?? [];
-  if (outcome.result === "lost" || previous.includes(id)) {
-    return { progress, expGained: 0, unlocked: [], equipmentUnlocked: [] };
-  }
-  const next = { ...progress, expansionCleared: [...previous, id] };
+  if (outcome.result === "lost") return { progress, expGained: 0, unlocked: [], equipmentUnlocked: [] };
+  const firstClear = !previous.includes(id), rewards = getRobotExpansionExpRewards(key);
+  const expGained = firstClear ? rewards.firstClearExp : rewards.repeatClearExp;
+  const next = { ...progress, exp: robotSafeInteger(progress.exp + expGained), expansionCleared: firstClear ? [...previous, id] : previous };
   const availability = getRobotOfflineAvailability(next);
   const partLevels = Object.fromEntries(availability.basicParts.map(partId => [partId, progress.partLevels[partId] ?? 1]));
-  // The adopted expansion EXP table has not been recovered yet.
-  return { progress: { ...next, partLevels }, expGained: 0, unlocked: [], equipmentUnlocked: getRobotExpansionFirstClearEquipment(key) };
+  return { progress: { ...next, partLevels }, expGained, unlocked: [], equipmentUnlocked: firstClear ? getRobotExpansionFirstClearEquipment(key) : [] };
 }
 
 export function getRobotOfflineEquipmentName(id: string): string {

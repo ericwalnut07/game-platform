@@ -81,7 +81,7 @@ it("loads prior saves and preserves the expanded loadout through backup and a re
   expect(() => validateRobotOfflineProgress({ ...progress, partLevels: { ...partLevels, "light-blade": 21 } })).toThrow();
 });
 
-it("blocks unpriced upgrades without treating them as free or consuming shared EXP", () => {
+it("quotes priced extended upgrades without mutating the source progress", () => {
   const save = createRobotOfflineSave();
   const partLevels = { ...save.progress.partLevels, "light-blade": 10 };
   const party = applyRobotSharedPartLevels(save.progress.party.map(core => ({ ...core, coreLevel: 41 })), partLevels);
@@ -91,9 +91,9 @@ it("blocks unpriced upgrades without treating them as free or consuming shared E
     { kind: "part-upgrade", coreId: "core-a", partId: "light-blade" },
   ] as const) {
     const quote = previewRobotCustomization(progress, change);
-    expect(quote.canApply).toBe(false);
-    expect(quote.reasons).toContain("次のLvの必要EXPは未確定です。");
-    expect(quote.partyAfter).toEqual(party);
-    expect(quote.partLevelsAfter).toEqual(partLevels);
+    expect(quote.canApply).toBe(true);
+    expect(quote.expCost).toBe(change.kind === "core-upgrade" ? 365 : 520);
+    expect(progress.party).toEqual(party);
+    expect(progress.partLevels).toEqual(partLevels);
   }
 });

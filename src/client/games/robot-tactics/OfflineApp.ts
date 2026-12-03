@@ -1,4 +1,4 @@
-import { areRobotExpansionMissionsUnlocked, getRobotExpansionFirstClearEquipment, robotExpansionMissionId } from "../../../games/robot-tactics/expansionRewards";
+import { areRobotExpansionMissionsUnlocked, getRobotExpansionExpRewards, getRobotExpansionFirstClearEquipment, robotExpansionMissionId } from "../../../games/robot-tactics/expansionRewards";
 import type { RobotExpansionEnemyKey } from "../../../games/robot-tactics/expansionEnemyPresets";
 import { getRobotSubobjectiveText } from "../../../games/robot-tactics/subobjectives";
 import { robotResultRewardBreakdown } from "./RobotResultRewards";
@@ -124,8 +124,7 @@ export async function mountRobotOfflineApp(root: HTMLElement, options: RobotOffl
       const mainReward = node("section", undefined, "robot-result-main");
       mainReward.setAttribute("aria-label", "メイン報酬");
       mainReward.append(node("h3", "メイン報酬"));
-      if (expansionDifficulty && result.result === "won") mainReward.append(node("p", "裏ミッションのクリアEXPは準備中です。", "robot-result-main-exp"));
-      else if (!expansionDifficulty) mainReward.append(node("p", `ミッションクリアEXP +${receipt.mainExp ?? "内訳確認不可"} EXP`, "robot-result-main-exp"));
+      mainReward.append(node("p", `${expansionDifficulty && receipt.firstClear !== null ? receipt.firstClear ? "初回クリア報酬" : "再クリア報酬" : "ミッションクリアEXP"} +${receipt.mainExp ?? "内訳確認不可"} EXP`, "robot-result-main-exp"));
       if (receipt.mainNewEquipment.length) mainReward.append(node("p", `今回の解放：${receipt.mainNewEquipment.join("、")}`, "robot-result-new-equipment"));
       screen.append(mainReward);
       if (receipt.condition) {
@@ -141,7 +140,7 @@ export async function mountRobotOfflineApp(root: HTMLElement, options: RobotOffl
         screen.append(side);
       }
       if (receipt.mainExp === null || receipt.subobjectiveExp === null) screen.append(node("p", "保存済みEXPと報酬表の内訳が一致しないため、合計値のみを正本として表示しています。", "robot-result-mismatch"));
-      if (!expansionDifficulty) screen.append(node("p", `合計獲得EXP ${receipt.totalExp}`, "result-exp"));
+      screen.append(node("p", `合計獲得EXP ${receipt.totalExp}`, "result-exp"));
       main.append(screen);
       const unlocked = [...result.unlocked.map(id => { const [d, n] = id.split("-"); return `M${n} ${difficultyName[d as keyof typeof difficultyName]}`; }), ...result.equipmentUnlocked.map(getRobotOfflineEquipmentName)];
       main.append(node("p", unlocked.length ? `新たな解放：${unlocked.join("、")}` : "新たな解放なし"));
@@ -177,6 +176,8 @@ export async function mountRobotOfflineApp(root: HTMLElement, options: RobotOffl
             const detail = node("div");
             const blocked = session.runtime?.readiness(key, difficulty) ?? ["準備中"];
             detail.append(button(difficultyName[difficulty], () => { missionScroll = main.scrollTop; start(key, difficulty); }, blocked.length > 0));
+            const exp = getRobotExpansionExpRewards({ missionNumber, difficulty });
+            detail.append(node("small", `初回クリア EXP ${exp.firstClearExp} · 再クリア EXP ${exp.repeatClearExp}`));
             if (blocked.length) detail.append(node("small", blocked.join("、")));
             else if (!cleared(difficulty)) {
               const rewards = getRobotExpansionFirstClearEquipment({ missionNumber, difficulty });

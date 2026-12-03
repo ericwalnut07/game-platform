@@ -1,0 +1,31 @@
+{
+  "adoptedAt": "2026-12-03",
+  "missionMin": 1,
+  "missionMax": 30,
+  "subobjectiveExp": 0,
+  "stackDifficultyMultiplier": false,
+  "hardest": {
+    "firstClear": {
+      "base": 1625,
+      "perMission": 62.5,
+      "round": "nearest"
+    },
+    "repeatClear": {
+      "base": 350,
+      "perMission": 15
+    },
+    "firstClearTotal": 75945
+  },
+  "inferno": {
+    "firstClear": {
+      "base": 2600,
+      "perMission": 85,
+      "round": "nearest"
+    },
+    "repeatClear": {
+      "base": 750,
+      "perMission": 25
+    },
+    "firstClearTotal": 114975
+  }
+}
