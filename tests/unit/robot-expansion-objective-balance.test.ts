@@ -26,9 +26,9 @@ const start = (number: number, difficulty?: "hardest" | "inferno", recommendedPa
 it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action survivable and preserves canonical saved durability", difficulty => {
   const { departure, state } = start(1, difficulty);
   const initial = getRobotBattleFacilities(state)[0]!;
-  const expected = difficulty === "hardest" ? { hp: 230, def: 24 } : { hp: 260, def: 28 };
+  const expected = difficulty === "hardest" ? { hp: 380, def: 24 } : { hp: 460, def: 28 };
   expect(initial).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
-  expect(state.expansionObjectiveBalanceVersion).toBe(2);
+  expect(state.expansionObjectiveBalanceVersion).toBe(3);
   const restored = decodeRobotBattleCore(JSON.parse(JSON.stringify(state)));
   expect(getRobotBattleFacilities(restored)).toEqual(getRobotBattleFacilities(state));
   let scene = scheduleRobotFormalBattle(restored), damage = 0, hostileActs = 0;
@@ -52,11 +52,11 @@ it.each(["hardest", "inferno"] as const)("M01 %s keeps first hostile action surv
 
 it.each(["hardest", "inferno"] as const)("M04 %s has separate 2-depot HP pools and a retained finish/reload ledger", difficulty => {
   const { departure, state } = start(4, difficulty);
-  const expected = difficulty === "hardest" ? { hp: 320, def: 60 } : { hp: 450, def: 70 };
+  const expected = difficulty === "hardest" ? { hp: 320, def: 55 } : { hp: 450, def: 60 };
   const depots = getRobotBattleFacilities(state);
   expect(depots).toHaveLength(2);
   for (const depot of depots) expect(depot).toMatchObject({ hp: expected.hp, maxHp: expected.hp, def: expected.def });
-  expect(state.expansionObjectiveBalanceVersion).toBe(1);
+  expect(state.expansionObjectiveBalanceVersion).toBe(3);
   const restored = decodeRobotBattleCore(JSON.parse(JSON.stringify(state)));
   expect(getRobotBattleFacilities(restored)).toEqual(depots);
   robotFormalRuntime.validate(JSON.parse(JSON.stringify(restored)), departure);
@@ -65,8 +65,8 @@ it.each(["hardest", "inferno"] as const)("M04 %s has separate 2-depot HP pools a
 it("preserves old Hard and version-one expansion checkpoint durability without a migration", () => {
   const hardStart=start(1), hard=hardStart.state;
   const latestHard = getRobotBattleFacilities(hard)[0]!;
-  expect(latestHard).toMatchObject({ hp: 190, maxHp: 190, def: 20 });
-  expect(hard.m01HardDurabilityVersion).toBe(1);
+  expect(latestHard).toMatchObject({ hp: 300, maxHp: 300, def: 20 });
+  expect(hard.m01HardDurabilityVersion).toBe(2);
   if (hard.objective.kind !== "m01") throw Error("Expected M01");
   const legacyHard = { ...hard, m01HardDurabilityVersion: undefined,
     objective: { ...hard.objective, state: { ...hard.objective.state, objects: {
@@ -92,6 +92,9 @@ it("preserves old Hard and version-one expansion checkpoint durability without a
     expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(versionZero))))[0])
       .toMatchObject({ hp: 160, maxHp: 160, def: 18 });
   }
+  const previousHard = { ...hard, m01HardDurabilityVersion: 1, objective: { ...hard.objective, state: { ...hard.objective.state, objects: { ...hard.objective.state.objects, objects: hard.objective.state.objects.objects.map(o=>({...o,hp:190,maxHp:190,def:20})) } } } };
+  expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(previousHard))))[0]).toMatchObject({hp:190,maxHp:190,def:20});
+  robotFormalRuntime.validate(JSON.parse(JSON.stringify(previousHard)),hardStart.departure);
   const hardM04 = start(4).state;
   expect(getRobotBattleFacilities(hardM04)[0]).toMatchObject({ hp: 190, def: 50 });
 });
@@ -111,7 +114,7 @@ it("rejects forged objective durability on a versioned expansion checkpoint", ()
 it.each(["hardest", "inferno"] as const)("M04 %s diagnostic uses the official weapon damage estimator", difficulty => {
   const coreLevel = difficulty === "hardest" ? 42 : 62;
   const weaponLevel = difficulty === "hardest" ? 9 : 14;
-  const targetDef = difficulty === "hardest" ? 60 : 70;
+  const targetDef = difficulty === "hardest" ? 55 : 60;
   const frames = ["attack-1", "reactor-1"] as const;
   const weapons = difficulty === "hardest"
     ? ["phase-lance", "pulse-assault", "linear-sniper", "plasma-blade"]
