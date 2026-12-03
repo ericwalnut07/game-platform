@@ -34,3 +34,7 @@
 2026-12-01: [正式版統合武装互換性](official-weapon-compatibility.md)・[JSON](official-weapon-compatibility.json) 採用済み。実装未検証。
 
 2026-12-01: K15左右翼配置追補を採用。[第二章敵設計](chapter-two-enemies.md)末尾参照。実装未検証。
+
+
+## 2026-12-03 最優先の採用変更
+- [3難易度制・育成・解禁再設計](three-difficulty-redesign.md)：旧5難易度、推奨Lv、EXP、解禁条件、報酬割当を置換。敵編成資料の旧E/N/Hは参照用。功績・敵編成再調整は未確定。
