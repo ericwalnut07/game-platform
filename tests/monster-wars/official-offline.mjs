@@ -64,6 +64,22 @@ try {
         await page.reload();
         await click(page,'内部試遊・直接出撃');
       }
+      for(const d of ['easy','normal','hard'])for(const stage of [1,2]){
+        const option=page.locator('[data-value="M40:'+d+':'+stage+'"]');
+        await option.click();
+        await click(page,'配置へ');
+        await click(page,'出撃');
+        await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+        const battle=(await inspect(page,'monster-wars-direct-'+d+'-M40-'+stage)).payload.battle;
+        assert.equal(battle.stage,stage);
+        assert.equal(battle.trialStage,stage);
+        await page.reload();
+        await click(page,'内部試遊・直接出撃');
+        await option.click();
+        await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+        await page.reload();
+        await click(page,'内部試遊・直接出撃');
+      }
       await page.locator('[data-value="M02:hard"]').click();
       await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('');
       await click(page,'装備変更を適用');

@@ -5,7 +5,7 @@ const key='progress', backupKey='backup';
 
 export async function openStorage(edition:SaveEdition='prototype',direct?:DirectSortie){
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-    const q=indexedDB.open(direct?'monster-wars-direct-'+direct.difficulty+'-'+direct.mission:edition==='official'?'monster-wars-official':'monster-wars',1);
+    const q=indexedDB.open(direct?'monster-wars-direct-'+direct.difficulty+'-'+direct.mission+(direct.stage===undefined?'':'-'+direct.stage):edition==='official'?'monster-wars-official':'monster-wars',1);
     q.onupgradeneeded=()=>{q.result.createObjectStore('local');};
     q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
     q.onblocked=()=>reject(Error('保存データベースが使用中です'));

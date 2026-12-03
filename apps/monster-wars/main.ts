@@ -132,7 +132,7 @@ function schedule(b:Battle){
 function exportSave(e=saved){
   if(!e)return;
   const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:'application/json'}));
-  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+'.json':official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+(direct.stage===undefined?'':'-'+direct.stage)+'.json':official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const status=(text:string)=>'<p class="notice" role="status">'+esc(text)+'</p>';
 function titlePage(){
@@ -148,12 +148,12 @@ function titlePage(){
 const effectSetting=()=>'<label class="vfx-setting">演出速度 <select data-vfx-mode>'+modes.map(mode=>
     '<option value="'+mode+'"'+(mode===effectMode?' selected':'')+'>'+modeLabels[mode]+'</option>').join('')+
     '</select></label>';
-async function enterDirect(id:string,d:Difficulty){
-  if(!internal||screen!=='direct-picker'||!directMission(id,d))return;
+async function enterDirect(id:string,d:Difficulty,stage?:1|2){
+  if(!internal||screen!=='direct-picker'||!directMission(id,d,stage))return;
   busy=true;
   let next:typeof store;
   let envelope:Envelope|undefined,prior:Envelope|undefined;
-  const selection={mission:id,difficulty:d};
+  const selection:DirectSortie={mission:id,difficulty:d,...(stage===undefined?{}:{stage})};
   try{
     next=await openStorage('official',selection);
     const raw=await next.read();
@@ -313,8 +313,8 @@ function render(){
     (saved?btn('書き出す','export'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
-    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter,!!direct):
-      screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty,!!direct):missionsView(campaign(),mission,difficulty,internal));
+    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter,!!direct,direct?.stage):
+      screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty,!!direct,direct?.stage):missionsView(campaign(),mission,difficulty,internal));
   const command=root.querySelector<HTMLElement>('.command-screen');
   if(command){
     command.dataset.screen=screen;
@@ -399,8 +399,8 @@ root.addEventListener('click',async ev=>{
     case 'direct-suspend':if(direct&&screen==='battle')leaveDirect();break;
     case 'direct-back':if(screen==='direct-picker')screen=pickerFrom;break;
     case 'direct-select':{
-      const [id,d]=value.split(':');
-      if(id&&(d==='easy'||d==='normal'||d==='hard'))await enterDirect(id,d);
+      const [id,d,stage]=value.split(':');
+      if(id&&(d==='easy'||d==='normal'||d==='hard'))await enterDirect(id,d,stage==='1'?1:stage==='2'?2:undefined);
       render();return;
     }
     case 'retry':retrySave?.();return;
@@ -502,9 +502,9 @@ root.addEventListener('click',async ev=>{
     }
     case 'prepare':resetBattleView();
       {
-        const gate=sortieError(campaign(),mission,difficulty,!!direct);
+        const gate=sortieError(campaign(),mission,difficulty,!!direct,direct?.stage);
         if(gate)return error(gate);
-        try{draft=createBattle(campaign(),mission,difficulty,!!direct);}catch(e){return error((e as Error).message);}
+        try{draft=createBattle(campaign(),mission,difficulty,!!direct,direct?.stage);}catch(e){return error((e as Error).message);}
         screen='setup';layerView='both';const v=playerUnits(draft)[0];if(v)selectUnit(v);
       }
       break;

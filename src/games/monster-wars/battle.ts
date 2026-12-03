@@ -373,6 +373,10 @@ export function enemyAction(b:Battle):Action{
       for(const hit of plan.hits){
         const defender=b.units.find(v=>v.id===hit.id)!;
         score+=(Math.min(hit.damage,defender.hp)+(hit.damage>=defender.hp?55:0))*weight(defender);
+        if(u.model==='K27'&&defender.model!=='facility'){
+          // Favor fragile targets among legal strikes, including projected positions.
+          score+=Math.max(0,30-defender.hp/10);
+        }
         if(u.model==='R06'&&plan.weapon.electronicEffect&&defender.model!=='facility'&&!isInfantry(defender.model)){
           const vulnerable=plan.weapon.electronicEffect==='stop'?
             (defender.electronicStop?.immuneThrough??0)<b.round:!(defender.disruptionThrough&&defender.disruptionThrough>=b.round+1);

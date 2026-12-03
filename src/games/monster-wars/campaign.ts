@@ -97,14 +97,15 @@ export function missionFortySortieError(c:Campaign,d:Difficulty){
   if(missionFortyPendingEnemies(d).length)return '敵の戦闘処理を実装中';
   return '二段階作戦の出撃接続を実装中';
 }
-export type DirectSortie = {mission:string; difficulty:Difficulty};
-export function directMission(id:string,d:Difficulty){
-  if(id==='M40')return missionFortyStage(d,1);
+export type DirectSortie = {mission:string; difficulty:Difficulty; stage?:1|2};
+export function directMission(id:string,d:Difficulty,stage?:1|2){
+  if(id==='M40')return missionFortyStage(d,stage??1);
+  if(stage!==undefined)return undefined;
   return officialVariant(id,d)?missionFor(id,undefined,d):undefined;
 }
-export function directPendingEnemies(id:string,d:Difficulty){
-  if(id==='M40')return missionFortyPendingEnemies(d);
-  const m=directMission(id,d);
+export function directPendingEnemies(id:string,d:Difficulty,stage?:1|2){
+  if(id==='M40'&&stage===undefined)return missionFortyPendingEnemies(d);
+  const m=directMission(id,d,stage);
   return [...new Set((m?[...m.enemies,...m.waves]:[]).filter(({model})=>
     !rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
 }
@@ -123,11 +124,11 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
   c.levels=Object.fromEntries(campaignGroups(c).map(group=>[group,totalXp(recommended(m,d))]));
   return c;
 }
-export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false){
-  const trial=direct&&c.edition==='official'?directMission(id,d):undefined;
+export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,stage?:1|2){
+  const trial=direct&&c.edition==='official'?directMission(id,d,stage):undefined;
   if(direct){
     if(!trial)return 'この作戦は未実装です';
-    const pending=directPendingEnemies(id,d);
+    const pending=directPendingEnemies(id,d,stage);
     if(pending.length)return '敵の戦闘処理を実装中：'+pending.map(id=>models[id]?.name??id).join('、');
   }else{
     if(c.edition==='official'&&id==='M40')return missionFortySortieError(c,d);

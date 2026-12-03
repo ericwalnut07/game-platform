@@ -124,13 +124,13 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
     (b.result!=='win'||Object.hasOwn(c.receipts,b.id))&&
     (b.newBestiary===undefined||knownIds(b.newBestiary,c.bestiary??[]))&&validateReport(b,c);
 }
-const directKey=(direct:DirectSortie)=>direct.difficulty+':'+direct.mission;
+const directKey=(direct:DirectSortie)=>direct.difficulty+':'+direct.mission+(direct.stage===undefined?'':':'+direct.stage);
 export function decode(input:unknown,edition:SaveEdition='prototype',direct?:DirectSortie):Envelope {
   try{
     const e=input as Envelope;
     const version=e.schemaVersion;
     const official=edition==='official';
-    if(e.direct!==(direct?directKey(direct):undefined)||direct&&(!official||!directMission(direct.mission,direct.difficulty)))throw Error();
+    if(e.direct!==(direct?directKey(direct):undefined)||direct&&(!official||!directMission(direct.mission,direct.difficulty,direct.stage)))throw Error();
     const validVersions=official?e.edition==='official'&&Object.entries(officialSaveVersions).every(([key,value])=>Reflect.get(e,key)===value):
       e.edition===undefined&&[1,2,3,4].includes(version)&&e.rulesVersion===Math.min(3,version)&&e.contentVersion===Math.min(3,version);
     if(e.gameId!=='monster-wars'||!validVersions||
@@ -138,7 +138,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype',direct?:Dir
     const {campaign,battle:b}=e.payload;
     if(official?campaign.edition!=='official':campaign.edition!==undefined)throw Error();
     if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal|hard):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
-      b&&(b.rules!==3||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
+      b&&(b.rules!==3||b.trialStage!==direct?.stage||b.trialStage!==undefined&&b.stage!==b.trialStage||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;
     if((official||version>=3)&&!Array.isArray(e.payload.campaign.bestiary)||(official||version===4)&&!validateFavorites(e.payload.campaign.favorites)||check!==checksum(JSON.stringify(body))||!validateCampaign(e.payload.campaign,!official&&version===1)||

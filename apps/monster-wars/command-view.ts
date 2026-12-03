@@ -94,16 +94,18 @@ export function directPickerView(){
       const m=directMission(id,d);
       if(!m)return [];
       const pending=directPendingEnemies(id,d).length>0;
-      return [btn(difficultyName(d)+(pending?'（編成確認のみ）':''),'direct-select',id+':'+d)];
+      const base=btn(difficultyName(d)+(pending?'（編成確認のみ）':''),'direct-select',id+':'+d);
+      if(id!=='M40')return [base];
+      return [base,...([1,2] as const).map(stage=>btn(difficultyName(d)+' 第'+stage+'段階のみ','direct-select',id+':'+d+':'+stage))];
     }).join('');
     return '<section class="panel"><h2>'+esc(id)+'</h2><div class="actions">'+actions+'</div></section>';
   }).join('');
   return '<main class="command-screen">'+head('内部試遊・直接出撃',btn('通常進行に戻る','direct-back'),
     '<p>難易度を選ぶと専用の編成を開きます。戦闘中の作戦は同じボタンから再開できます。</p>'+
-    '<p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p>')+list+'</main>';
+    '<p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p><p>M40の難易度名のみのボタンは通し試遊です。第2段階のみは全員がHP・弾薬満タンで開始します。</p>')+list+'</main>';
 }
-export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string,direct=false){
-  const m=(direct?directMission(id,d):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct),costs=rosterCosts(c.roster,c.edition);
+export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string,direct=false,stage?:1|2){
+  const m=(direct?directMission(id,d,stage):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct,stage),costs=rosterCosts(c.roster,c.edition);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
   const filter='<label class="model-filter">兵種 <select data-change="model-group"><option value="">すべて</option>'+
     groups(c).map(g=>'<option'+(group===g?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>';
@@ -149,7 +151,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   const actions=btn('戻る','missions')+(direct?'':btn('兵種育成','training',entry?modelFor(entry.model).group:''))+
     btn('お気に入り編成','favorites')+btn('配置へ','prepare','',!!gate,'primary')+commandOptions();
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
-    '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+'</small></div>'+
+    '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+(stage?' ・ 第'+stage+'段階のみ':'')+'</small></div>'+
     meter+'<nav>'+actions+'</nav></div>'+
     (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+'<div class="command-grid formation-grid">'+panel('編成に追加',filter+candidates)+
     panel('現在の編成',lines||'<p>編成が空です。</p>')+panel('装備・功績',inspection,'',gearActions)+'</div></main>';
@@ -169,11 +171,11 @@ export function trainingView(c:Campaign,selected:string){
   return '<main class="command-screen">'+head('兵種育成',btn('育成を閉じる','close-training'),'<p>共通の未使用経験値 <strong>'+c.xp+' EXP</strong></p>')+
     '<div class="command-grid">'+panel('兵種ごとのレベル','<div class="training-list">'+list+'</div>')+'</div></main>';
 }
-export function favoritesView(c:Campaign,id:string,d:Difficulty,direct=false){
+export function favoritesView(c:Campaign,id:string,d:Difficulty,direct=false,stage?:1|2){
   const slots=Array.from({length:favoriteLimit},(_,i)=>{
     const slot=i+1,f=c.favorites?.find(f=>f.slot===slot);
     const error=f?favoriteError(c,f.roster):'';
-    const gate=f&&!error?sortieError({...c,roster:f.roster},id,d,direct):error;
+    const gate=f&&!error?sortieError({...c,roster:f.roster},id,d,direct,stage):error;
     return '<article class="favorite-slot" data-slot="'+slot+'"><h3>'+slot+'枠目'+(f?' ・ '+esc(f.name):' ・ 未登録')+'</h3>'+
       '<label>編成名<input type="text" maxlength="'+favoriteNameLimit+'" value="'+esc(f?.name??'')+'" autocomplete="off" placeholder="編成'+slot+'"></label>'+
       (f?'<p>'+f.roster.length+'隊'+(error?'':' ／ COST '+rosterCost(f.roster,c.edition))+' ／ '+(gate?esc(gate):'出撃可能')+'</p>'+

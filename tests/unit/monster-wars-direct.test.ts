@@ -64,3 +64,30 @@ it('advances an Easy direct sortie into the Genesion stage and resumes it from i
   expect(action.type).not.toBe('end');
   expect(act(enemyTurn,command(enemyTurn,action))).not.toBeNull();
 });
+
+
+it.each(['easy','normal','hard'] as const)('isolates both M40 stage-only modes on %s',difficulty=>{
+  const c=directCampaign('M40',difficulty);
+  const first={mission:'M40',difficulty,stage:1} as const;
+  const second={...first,stage:2} as const;
+  let battle=createBattle(c,'M40',difficulty,true,1);
+  const waves=directMission('M40',difficulty,1)!.waves;
+  battle.units=battle.units.filter(u=>u.side==='player');
+  battle.spawned=waves.map(w=>w.id);battle.side='enemy';
+  battle=act(battle,command(battle,{type:'end'}))!;
+  expect(battle).toMatchObject({stage:1,trialStage:1,result:'win'});
+  const end=createBattle(c,'M40',difficulty,true,2);
+  expect(end).toMatchObject({stage:2,trialStage:2,round:1,side:'player',spawned:[],stats:{}});
+  expect(end.units.filter(u=>u.side==='enemy').map(u=>u.model)).toEqual(['B04']);
+  for(const u of end.units.filter(u=>u.side==='player')){
+    expect(u.hp).toBe(u.maxHp);
+    expect(u.ammo).toEqual(u.capacity);
+    expect(u).toMatchObject({move:true,main:true,cooldown:{}});
+  }
+  expect(end.warning).toBeUndefined();
+  const save=encode({campaign:{...c,nextBattle:2},battle:end},'boss-only',undefined,second);
+  expect(decode(save,'official',second).payload.battle).toEqual(end);
+  expect(()=>decode(save,'official',first)).toThrow();
+  expect(()=>decode(save,'official')).toThrow();
+  expect(()=>createBattle(c,'M02',difficulty,true,2)).toThrow();
+});

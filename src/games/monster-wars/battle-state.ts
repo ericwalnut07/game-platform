@@ -40,7 +40,7 @@ export type BattleEvent =
   | {kind:'warning';source:string;weapon:string;area:Cell[];layer:Layer}
   | {kind:'spawn';entity:string};
 export type Battle = {
-  id:number; mission:string; stage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
+  id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
   rules?:RulesVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
@@ -178,17 +178,18 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   return {...p,...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
-export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false){
+export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
+  if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
   if(direct){
-    const gate=sortieError(c,mission,difficulty,true);
+    const gate=sortieError(c,mission,difficulty,true,trialStage);
     if(gate)throw Error(gate);
   }
   if(!direct&&(c.edition==='official'||/^M[0-9]{2}$/.test(mission))&&!available(c,mission,difficulty))throw Error('この作戦には出撃できません');
   if(c.roster.some(entry=>!rosterEntryReady(entry)))throw Error('未接続のモデル・武装・追加装備が編成されています');
-  const m=(direct?directMission(mission,difficulty):undefined)??missionFor(mission,undefined,difficulty),l=recommended(m,difficulty),scale=enemyScale(difficulty);
+  const m=(direct?directMission(mission,difficulty,trialStage):undefined)??missionFor(mission,undefined,difficulty),l=recommended(m,difficulty),scale=enemyScale(difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,...(mission==='M40'?{stage:1 as const}:{}),size:m.size,terrain:missionTerrain(m),
+  const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
     units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
@@ -225,7 +226,7 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   return b;
 }
 export function advanceMissionForty(b:Battle){
-  if(b.mission!=='M40'||b.stage===2||b.result!=='win')return;
+  if(b.mission!=='M40'||b.stage===2||b.trialStage===1||b.result!=='win')return;
   const mission=missionFortyStage(b.difficulty,2);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
   const units=mission.enemies.map(p=>unit(p,'enemy',recommended(mission,b.difficulty),enemyScale(b.difficulty)));

@@ -572,7 +572,7 @@ export const models: Record<string, Model> = {
   K14: model('スカイラ','怪獣',[400,75,10,3,0],['skyraWing','skyraDive'],{
     size:'long',facing:true,airMove:7,affinity:{gun:125,cold:125},corePending:'飛行切替・同層判定・専用AI',
   }),
-  K27: model('ヴェルザ','怪獣',[120,45,3,8,0],['velzaStrike'],{affinity:{gun:150,blast:125,heat:125},corePending:'専用AI'}),
+  K27: model('ヴェルザ','怪獣',[120,45,3,8,0],['velzaStrike'],{affinity:{gun:150,blast:125,heat:125}}),
   K28: model('バルフレア','怪獣',[200,50,8,3,0],['balflareHeatShot','balflareFlame'],{affinity:{heat:50,cold:150,electric:75},corePending:'専用AI'}),
   K29: model('レジェル','怪獣',[420,55,12,3,0],['regelStrike'],{size:'long',facing:true,regeneration:8,affinity:{blast:125,heat:150,cold:125},corePending:'再生抑制・専用AI'}),
   K22: model('ゼルガノス','怪獣',[4500,115,40,4,0],['zelganosHorn','zelganosRush','zelganosTail','zelganosRock','zelganosCollapse'],{
