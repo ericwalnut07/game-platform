@@ -60,7 +60,7 @@ function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
 }
 function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
   // Infantry may aim the flamethrower in any of the four cardinal directions.
-  if(w.status!=='burn')return u;
+  if(w.status!=='burn'||w.shape!=='cone')return u;
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
 }
@@ -99,13 +99,22 @@ function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
 const affinityArmor:Partial<Record<Attribute,readonly [string,number]>>={
   heat:['P10',20],cold:['P11',20],beam:['P13',25],
 };
+const genesionPartKinds:Readonly<Record<string,'biological'|'mechanical'>>={
+  bioHead:'biological',bioArm:'biological',bioShell:'biological',bioTail:'biological',
+  evolutionCore:'biological',regenOrgan:'biological',
+  mechHead:'mechanical',mechArm:'mechanical',mechArmor:'mechanical',mechTail:'mechanical',
+  adaptationCore:'mechanical',reactor:'mechanical',
+};
 export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
   const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
-  return Math.max(25,Math.min(200,base-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
+  const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):undefined;
+  const weakPart=kind==='biological'?(attr==='heat'||attr==='cold'):
+    kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
+  return Math.max(25,Math.min(200,base+25*Number(weakPart)-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
@@ -128,7 +137,12 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const evolutionPower=w.operation==='biological'?1+genesionEvolutionBonus(u,'biological',20,30)/100:1;
   const accelerated=!reaction&&u.usedMovement&&u.moved>=4&&
     ((u.model==='R03'&&w===weaponFor(u.model,'rapidoBlade'))||(u.model==='K27'&&w===weaponFor(u.model,'velzaStrike')));
-  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
+  const brokenOrganPower=u.model==='B04'?100-15*Number(u.parts.belly===0)
+    -30*Number(w.operation==='mechanical'&&u.parts.reactor===0)
+    -30*Number(w.operation==='fusion'&&u.parts.fusionCore===0):100;
+  const wingPower=u.model==='B04'&&w===weaponFor(u.model,'genesionWing')&&
+    (u.parts.wingL===0||u.parts.wingR===0)?0.7:1;
+  const power=effectiveAttack(b,u)*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;

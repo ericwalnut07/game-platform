@@ -829,3 +829,38 @@ it.each([[false,false,80],[false,true,20],[true,false,40],[true,true,10]] as con
     expect(next.units.find(u=>u.id===raider.id)?.hp).toBe(500+amount);
   },
 );
+
+it('aims Genesion heat from its front-facing airborne head and consumes the organ action',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');b.side='enemy';
+  const boss=unit({id:'boss',model:'B04',at:[6,8],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[7,5],facing:0},'player',1,100);
+  tank.hp=tank.maxHp=2000;
+  boss.main=true;boss.attacksLeft=2;b.units=[boss,tank];
+  const aim={at:tank.at,layer:'ground'} as const;
+  expect(planAttack(b,boss,'genesionHeat',aim)).toMatchObject({origin:[7,8],sourceLayer:'air'});
+  expect(planAttack(b,boss,'genesionHeat',{at:[7,13],layer:'ground'})).toBeNull();
+  const next=act(b,command(b,{type:'attack',id:boss.id,weapon:'genesionHeat',target:aim}))!;
+  expect(next.units[0]?.usedOrgans).toContain('bioHead');
+  expect(next.units[1]?.burn?.source).toBe(boss.id);
+});
+
+it('uses the full footprint for the Genesion wing wave and responds to wing destruction',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');b.side='enemy';
+  const boss=unit({id:'boss',model:'B04',at:[6,8],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[6,6],facing:0},'player',1,100);
+  const heli=unit({id:'heli',model:'helicopter',at:tank.at,facing:0},'player',1,100);
+  b.units=[boss,tank,heli];boss.main=true;
+  const aim={at:tank.at,layer:'ground'} as const;
+  const first=planAttack(b,boss,'genesionWing',aim)!;
+  expect(first.area).toContainEqual([11,11]);
+  expect(first.hits.map(hit=>hit.id)).toEqual(['tank','heli']);
+  boss.parts.wingL=0;
+  expect(planAttack(b,boss,'genesionWing',aim)!.hits[0]!.damage).toBeLessThan(first.hits[0]!.damage);
+  boss.parts.wingR=0;
+  expect(planAttack(b,boss,'genesionWing',aim)).toBeNull();
+  expect(effectiveAffinity(b,boss,'heat','bioArm')).toBe(effectiveAffinity(b,boss,'heat')+25);
+  expect(effectiveAffinity(b,boss,'electric','reactor')).toBe(effectiveAffinity(b,boss,'electric')+25);
+  expect(effectiveAffinity(b,boss,'beam','chest')).toBe(effectiveAffinity(b,boss,'beam')+25);
+});
