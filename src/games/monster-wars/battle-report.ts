@@ -21,11 +21,11 @@ export function settleBattle(before:Campaign,battle:Battle):{campaign:Campaign;b
   const discovered=discover(before,battle.events??[]);
   const newEnemies=[...(battle.newBestiary??[]),...(discovered.bestiary??[]).filter(id=>!before.bestiary?.includes(id))];
   const resolved=newEnemies.length?{...battle,newBestiary:newEnemies}:battle;
-  if(!battle.result)return {campaign:discovered,battle:resolved};
+  if(!battle.result||battle.mission==='M40'&&battle.stage!==2&&battle.result==='win')return {campaign:discovered,battle:resolved};
 
   const wins=before.wins[key(battle.mission,battle.difficulty)]??0;
   const won=battle.result==='win';
-  const after=won?award(discovered,battle.mission,battle.difficulty,battle.id,battle.stats):discovered;
+  const after=won?award(discovered,battle.mission,battle.difficulty,battle.id,battle.stats,battle.stage):discovered;
   const merits=Object.keys(battle.stats).flatMap(model=>{
     if(!Object.hasOwn(models,model))return [];
     return (modelFor(model).merits??[]).flatMap((m,index)=>{

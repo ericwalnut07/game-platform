@@ -96,10 +96,18 @@ export function sortieError(c:Campaign, id:string, d:Difficulty){
   const cap=c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }
-export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>):Campaign {
-  if(battle in c.receipts||((c.edition==='official'||isOfficialMissionId(id))&&!available(c,id,d)))return c;
+// Chapter five's adopted first-clear and replay EXP.
+const finalMissionExp={easy:[672,201],normal:[1141,456],hard:[3253,1951]} as const;
+export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>,stage?:1|2):Campaign {
+  if(Object.hasOwn(c.receipts,battle))return c;
+  const finalMission=id==='M40';
+  if(finalMission){
+    if(c.edition!=='official'||stage!==2||!officialStageUnlocked(c.wins,d,id))return c;
+  }else if((c.edition==='official'||isOfficialMissionId(id))&&!available(c,id,d))return c;
   const k=key(id,d),wins=c.wins[k]??0,i=campaignMissionIds(c).indexOf(id);
-  const reward=c.edition==='official'?officialVariant(id,d)?.reward:undefined;
+  const reward=finalMission?{
+    first:finalMissionExp[d][0],repeat:finalMissionExp[d][1],unlocks:officialRewards(d,40),
+  }:c.edition==='official'?officialVariant(id,d)?.reward:undefined;
   const xp=reward?(wins?reward.repeat:reward.first):debrief(d,!wins);
   const next:Campaign={...c,open:[...new Set([...c.open,...(reward?.unlocks??unlocks[i+1]??[])])],wins:{...c.wins,[k]:wins+1},xp:c.xp+xp,merits:{...c.merits},receipts:{...c.receipts,[battle]:xp}};
   for(const [model,stats] of Object.entries(merits)){

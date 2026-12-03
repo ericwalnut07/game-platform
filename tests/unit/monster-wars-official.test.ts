@@ -103,3 +103,27 @@ it('moves M40 survivors into the final stage without settling an intermediate vi
   const restored=decode(JSON.parse(JSON.stringify(encode({campaign,battle:next},'m40-stage2')))).payload.battle!;
   expect(restored.units[1]?.hp).toBe(carried.hp);
 });
+
+it.each([
+  ['easy',672,201],
+  ['normal',1141,456],
+  ['hard',3253,1951],
+] as const)('settles only the final M40 victory once on %s',(difficulty,first,repeat)=>{
+  const c=freshCampaign('official');
+  for(let i=1;i<=39;i++)c.wins['easy:M'+String(i).padStart(2,'0')]=1;
+  if(difficulty==='hard')c.wins['easy:M40']=1;
+  const m=missionFortyStage(difficulty,2);
+  const final:Battle={id:1,mission:'M40',stage:2,difficulty,rules:3,size:m.size,
+    terrain:Array(m.size*m.size).fill('plain'),units:[],round:1,side:'player',revision:5,
+    spawned:[],log:[],stats:{tank:{damage:123}},result:'win'};
+  expect(available(c,'M40',difficulty)).toBe(false);
+  expect(settleBattle(c,{...final,stage:1}).campaign.receipts).toEqual({});
+  expect(settleBattle(c,{...final,result:'loss'}).campaign.receipts).toEqual({});
+  const victory=settleBattle(c,final);
+  expect(victory.campaign.xp-c.xp).toBe(first);
+  expect(victory.campaign.merits.tank?.damage).toBe(123);
+  const recovered=decode(JSON.parse(JSON.stringify(encode({campaign:{...victory.campaign,nextBattle:2}},'m40-reward'))),'official').payload.campaign;
+  expect(settleBattle(recovered,final).campaign).toBe(recovered);
+  const replay=settleBattle(recovered,{...final,id:2});
+  expect(replay.campaign.xp-recovered.xp).toBe(repeat);
+});
