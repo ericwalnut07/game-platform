@@ -29,7 +29,7 @@ const onGround=(at:Cell)=>({at,layer:'ground' as const});
 describe('playtest adjustments',()=>{
   it('applies the new allocation, unlocks, roster costs and production level curve',()=>{
     expect(['infantry','sniper','apc','helicopter'].map(id=>[models[id]?.hp,models[id]?.cost])).toEqual([[150,6],[125,10],[220,11],[200,16]]);
-    expect(Object.values(weapons).filter(w=>w.cost&&!w.corePending)).toHaveLength(17);
+    expect(Object.values(weapons).filter(w=>w.cost&&!w.corePending)).toHaveLength(19);
     expect(Object.values(equipment).filter(p=>!p.corePending)).toHaveLength(37);
     expect(compatible('infantry','P17')).toBe(true);
     expect(compatible('sniper','W30')).toBe(true);
