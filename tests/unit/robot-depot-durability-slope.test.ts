@@ -42,3 +42,26 @@ it("rejects changing a depot snapshot's version without matching its canonical H
  const state=createRobotFormalBattleState(departure,false,"hardest");
  expect(()=>decodeRobotBattleCore({...state,expansionObjectiveBalanceVersion:1})).toThrow(/profile|version/i);
 });
+
+it.each(["hardest","inferno"] as const)("M04 %s historical v1 retains its old DEF",difficulty=>{
+ const departure={battleId:"legacy-M04-"+difficulty,key:{difficulty:"hard" as const,missionNumber:4},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+ const state=createRobotFormalBattleState(departure,false,difficulty);
+ if(state.objective.kind!=="early")throw Error("Expected depot objective");
+ const prior=difficulty==="hardest"?{hp:320,def:60}:{hp:450,def:70};
+ const restored={...state,expansionObjectiveBalanceVersion:1 as const,
+   objective:{...state.objective,state:{...state.objective.state,objects:{...state.objective.state.objects,
+     objects:state.objective.state.objects.objects.map(o=>({...o,hp:prior.hp,maxHp:prior.hp,def:prior.def}))}}}};
+ expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(restored))))[0]).toMatchObject({hp:prior.hp,maxHp:prior.hp,def:prior.def});
+ robotFormalRuntime.validate(JSON.parse(JSON.stringify(restored)),departure);
+});
+it.each(["hardest","inferno"] as const)("M01 %s historical v2 retains its old HP",difficulty=>{
+ const departure={battleId:"legacy-M01-"+difficulty,key:{difficulty:"hard" as const,missionNumber:1},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+ const state=createRobotFormalBattleState(departure,false,difficulty);
+ if(state.objective.kind!=="m01")throw Error("Expected M01");
+ const prior=difficulty==="hardest"?{hp:230,def:24}:{hp:260,def:28};
+ const restored={...state,expansionObjectiveBalanceVersion:2 as const,
+   objective:{...state.objective,state:{...state.objective.state,objects:{...state.objective.state.objects,
+     objects:state.objective.state.objects.objects.map(o=>({...o,hp:prior.hp,maxHp:prior.hp,def:prior.def}))}}}};
+ expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(restored))))[0]).toMatchObject({hp:prior.hp,maxHp:prior.hp,def:prior.def});
+ robotFormalRuntime.validate(JSON.parse(JSON.stringify(restored)),departure);
+});
