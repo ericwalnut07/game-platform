@@ -1,5 +1,6 @@
+import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
-import { finalMissionExp, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { directMission, directPendingEnemies, finalMissionExp, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { designatedEquipment, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -27,7 +28,7 @@ function mapPreview(m:ReturnType<typeof missionFor>){
     '<div class="map-legend">'+(['plain','road','forest','rubble','building'] as const).map((terrain,i)=>
       '<small><i class="'+terrain+'"></i>'+['平地','道路','森林','瓦礫','建物'][i]+'</small>').join('')+'</div>';
 }
-export function missionsView(c:Campaign,id:string,d:Difficulty){
+export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const final=c.edition==='official'&&id==='M40';
   const m=final?missionFortyStage(d,1):missionFor(id,undefined,d);
   const second=final?missionFortyStage(d,2):undefined;
@@ -42,7 +43,7 @@ export function missionsView(c:Campaign,id:string,d:Difficulty){
       esc(v.name)+'<small>推奨Lv '+recommended(v,d)+' ／ '+(!open?'未解禁':wins?'クリア済・再戦':'初回')+' ／ '+debrief(d,!wins)+' EXP</small></button>';
   }).join('');
   const choices=c.edition==='official'&&available(c,'M01','hard')?[...difficulties,'hard'] as const:difficulties;
-  const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
+  const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const [first,replay]=final?finalMissionExp[d]:[debrief(d,true),debrief(d,false)];
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
     '<p>勝利条件　'+esc(m.briefing)+'</p>'+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
@@ -86,8 +87,23 @@ function gearInfo(e:RosterEntry,edition?:Campaign['edition']){
   return e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
     e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('');
 }
-export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string){
-  const m=missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d),costs=rosterCosts(c.roster,c.edition);
+export function directPickerView(){
+  const ids=missionIdsOfficial.filter(id=>(['easy','normal','hard'] as const).some(d=>directMission(id,d)));
+  const list=ids.map(id=>{
+    const actions=(['easy','normal','hard'] as const).flatMap(d=>{
+      const m=directMission(id,d);
+      if(!m)return [];
+      const pending=directPendingEnemies(id,d).length>0;
+      return [btn(difficultyName(d)+(pending?'（編成確認のみ）':''),'direct-select',id+':'+d)];
+    }).join('');
+    return '<section class="panel"><h2>'+esc(id)+'</h2><div class="actions">'+actions+'</div></section>';
+  }).join('');
+  return '<main class="command-screen">'+head('内部試遊・直接出撃',btn('通常進行に戻る','direct-back'),
+    '<p>難易度を選ぶと専用の編成を開きます。戦闘中の作戦は同じボタンから再開できます。</p>'+
+    '<p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p>')+list+'</main>';
+}
+export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string,direct=false){
+  const m=(direct?directMission(id,d):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct),costs=rosterCosts(c.roster,c.edition);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
   const filter='<label class="model-filter">兵種 <select data-change="model-group"><option value="">すべて</option>'+
     groups(c).map(g=>'<option'+(group===g?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>';
@@ -130,10 +146,10 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   const meter='<div class="formation-totals"><div class="cost-line">編成COST <strong data-cost="'+cost+'">'+cost+' / '+cap+'</strong> ／ 残り '+(cap-cost)+'</div>'+
     '<progress class="cost-gauge '+(cost>cap?'over':'')+'" aria-label="編成COST" value="'+Math.min(cost,cap)+'" max="'+cap+'"></progress>'+
     '<small class="cost-breakdown">基本 '+sum('base')+' ＋ 重複 '+sum('duplicate')+' ＋ 武装 '+sum('weapon')+' ＋ 装備 '+sum('gear')+'</small></div>';
-  const actions=btn('戻る','missions')+btn('兵種育成','training',entry?modelFor(entry.model).group:'')+
+  const actions=btn('戻る','missions')+(direct?'':btn('兵種育成','training',entry?modelFor(entry.model).group:''))+
     btn('お気に入り編成','favorites')+btn('配置へ','prepare','',!!gate,'primary')+commandOptions();
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
-    '<div class="formation-heading"><h1>出撃編成</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+'</small></div>'+
+    '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+'</small></div>'+
     meter+'<nav>'+actions+'</nav></div>'+
     (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+'<div class="command-grid formation-grid">'+panel('編成に追加',filter+candidates)+
     panel('現在の編成',lines||'<p>編成が空です。</p>')+panel('装備・功績',inspection,'',gearActions)+'</div></main>';
@@ -153,11 +169,11 @@ export function trainingView(c:Campaign,selected:string){
   return '<main class="command-screen">'+head('兵種育成',btn('育成を閉じる','close-training'),'<p>共通の未使用経験値 <strong>'+c.xp+' EXP</strong></p>')+
     '<div class="command-grid">'+panel('兵種ごとのレベル','<div class="training-list">'+list+'</div>')+'</div></main>';
 }
-export function favoritesView(c:Campaign,id:string,d:Difficulty){
+export function favoritesView(c:Campaign,id:string,d:Difficulty,direct=false){
   const slots=Array.from({length:favoriteLimit},(_,i)=>{
     const slot=i+1,f=c.favorites?.find(f=>f.slot===slot);
     const error=f?favoriteError(c,f.roster):'';
-    const gate=f&&!error?sortieError({...c,roster:f.roster},id,d):error;
+    const gate=f&&!error?sortieError({...c,roster:f.roster},id,d,direct):error;
     return '<article class="favorite-slot" data-slot="'+slot+'"><h3>'+slot+'枠目'+(f?' ・ '+esc(f.name):' ・ 未登録')+'</h3>'+
       '<label>編成名<input type="text" maxlength="'+favoriteNameLimit+'" value="'+esc(f?.name??'')+'" autocomplete="off" placeholder="編成'+slot+'"></label>'+
       (f?'<p>'+f.roster.length+'隊'+(error?'':' ／ COST '+rosterCost(f.roster,c.edition))+' ／ '+(gate?esc(gate):'出撃可能')+'</p>'+

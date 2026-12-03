@@ -1,7 +1,7 @@
 import { genesionForms } from './genesion-forms';
 import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
-import { available, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign } from './campaign';
+import { available, directMission, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
 import { cellsOf, inside, occupied } from './grid';
 import { enemyModels } from './encyclopedia';
@@ -13,7 +13,7 @@ export const officialSaveVersions = {schemaVersion:1,rulesVersion:1,contentVersi
 export type SaveEdition = 'prototype'|'official';
 export type Envelope = {
   gameId:'monster-wars';
-  saveId:string; revision:number; payload:Progress; checksum:string;
+  saveId:string; revision:number; payload:Progress; checksum:string; direct?:string;
 } & ({edition?:never; schemaVersion:RulesVersion|4; rulesVersion:RulesVersion; contentVersion:RulesVersion}
   | ({edition:'official'} & typeof officialSaveVersions));
 const checksum=(s:string)=>{
@@ -21,11 +21,11 @@ const checksum=(s:string)=>{
   for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),16777619);
   return (hash>>>0).toString(16);
 };
-export function encode(payload:Progress,saveId:string,previous?:Envelope):Envelope{
+export function encode(payload:Progress,saveId:string,previous?:Envelope,direct?:DirectSortie):Envelope{
   const official=payload.campaign.edition==='official';
   if(previous&&(previous.edition==='official')!==official)throw Error('セーブのエディションが異なります');
   const versions=official?{edition:'official',...officialSaveVersions} as const:{schemaVersion:4,rulesVersion:3,contentVersion:3} as const;
-  const envelope={gameId:'monster-wars',...versions,
+  const envelope={gameId:'monster-wars',...versions,...(direct?{direct:directKey(direct)}:{}),
     saveId:previous?.saveId??saveId,
     revision:(previous?.revision??0)+1,payload:{...payload,campaign:{...payload.campaign,favorites:payload.campaign.favorites??[]}}} as const;
   return {...envelope,checksum:checksum(JSON.stringify(envelope))};
@@ -120,11 +120,13 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
     (b.result!=='win'||Object.hasOwn(c.receipts,b.id))&&
     (b.newBestiary===undefined||knownIds(b.newBestiary,c.bestiary??[]))&&validateReport(b,c);
 }
-export function decode(input:unknown,edition:SaveEdition='prototype'):Envelope {
+const directKey=(direct:DirectSortie)=>direct.difficulty+':'+direct.mission;
+export function decode(input:unknown,edition:SaveEdition='prototype',direct?:DirectSortie):Envelope {
   try{
     const e=input as Envelope;
     const version=e.schemaVersion;
     const official=edition==='official';
+    if(e.direct!==(direct?directKey(direct):undefined)||direct&&(!official||!directMission(direct.mission,direct.difficulty)))throw Error();
     const validVersions=official?e.edition==='official'&&Object.entries(officialSaveVersions).every(([key,value])=>Reflect.get(e,key)===value):
       e.edition===undefined&&[1,2,3,4].includes(version)&&e.rulesVersion===Math.min(3,version)&&e.contentVersion===Math.min(3,version);
     if(e.gameId!=='monster-wars'||!validVersions||
@@ -132,7 +134,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype'):Envelope {
     const {campaign,battle:b}=e.payload;
     if(official?campaign.edition!=='official':campaign.edition!==undefined)throw Error();
     if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal|hard):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
-      b&&(b.rules!==3||!available(campaign,b.mission,b.difficulty))))throw Error();
+      b&&(b.rules!==3||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;
     if((official||version>=3)&&!Array.isArray(e.payload.campaign.bestiary)||(official||version===4)&&!validateFavorites(e.payload.campaign.favorites)||check!==checksum(JSON.stringify(body))||!validateCampaign(e.payload.campaign,!official&&version===1)||

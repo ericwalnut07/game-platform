@@ -1,10 +1,10 @@
 import { missionFortyStage } from './mission-forty';
 import { designatedEquipment, designationTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
-import { ceiling, debrief, missionIds, missionFor } from './missions';
+import { ceiling, debrief, missionIds, missionFor, recommended } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
 
 import { officialStageUnlocked } from './official-campaign';
-import { officialRewards } from './official-unlocks';
+import { officialRewards, unlockedOfficialContent } from './official-unlocks';
 import { officialVariant } from './official-content';
 import { isOfficialMissionId, playableOfficialIds, type OfficialDifficulty } from './official-ids';
 
@@ -97,15 +97,48 @@ export function missionFortySortieError(c:Campaign,d:Difficulty){
   if(missionFortyPendingEnemies(d).length)return '敵の戦闘処理を実装中';
   return '二段階作戦の出撃接続を実装中';
 }
-export function sortieError(c:Campaign, id:string, d:Difficulty){
-  if(c.edition==='official'&&id==='M40')return missionFortySortieError(c,d);
-  if(!available(c,id,d))return '前のミッションをクリアしてください';
+export type DirectSortie = {mission:string; difficulty:Difficulty};
+export function directMission(id:string,d:Difficulty){
+  if(id==='M40')return missionFortyStage(d,1);
+  return officialVariant(id,d)?missionFor(id,undefined,d):undefined;
+}
+export function directPendingEnemies(id:string,d:Difficulty){
+  if(id==='M40')return missionFortyPendingEnemies(d);
+  const m=directMission(id,d);
+  return [...new Set((m?[...m.enemies,...m.waves]:[]).filter(({model})=>
+    !rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
+}
+export function directCampaign(id:string,d:Difficulty):Campaign{
+  const m=directMission(id,d);
+  if(!m)throw Error('この作戦は未実装です');
+  const c=freshCampaign('official');
+  const assumedWins:Record<string,number>={};
+  // Prior difficulty routes include their finale. The selected route ends before this mission.
+  for(const difficulty of ['easy','normal','hard'] as const){
+    const limit=difficulty===d?m.number-1:40;
+    for(let n=1;n<=limit;n++)assumedWins[key('M'+String(n).padStart(2,'0'),difficulty)]=1;
+    if(difficulty===d)break;
+  }
+  c.open=unlockedOfficialContent(assumedWins);
+  c.levels=Object.fromEntries(campaignGroups(c).map(group=>[group,totalXp(recommended(m,d))]));
+  return c;
+}
+export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false){
+  const trial=direct&&c.edition==='official'?directMission(id,d):undefined;
+  if(direct){
+    if(!trial)return 'この作戦は未実装です';
+    const pending=directPendingEnemies(id,d);
+    if(pending.length)return '敵の戦闘処理を実装中：'+pending.map(id=>models[id]?.name??id).join('、');
+  }else{
+    if(c.edition==='official'&&id==='M40')return missionFortySortieError(c,d);
+    if(!available(c,id,d))return '前のミッションをクリアしてください';
+  }
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
   const missing=c.roster.map(missingDesignation).find(Boolean);
   if(missing)return equipment[missing]!.name+'の対象武装を指定してください';
   if(c.roster.some(e=>!rosterEntryReady(e)))return '未接続のモデル・武装・追加装備が編成されています';
-  const cap=c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
+  const cap=trial?ceiling(trial,d):c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }
 // Chapter five's adopted first-clear and replay EXP.

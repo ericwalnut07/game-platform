@@ -1,10 +1,11 @@
+import type { DirectSortie } from '../../src/games/monster-wars/campaign';
 import { decode, type Envelope, type SaveEdition } from '../../src/games/monster-wars/save';
 
 const key='progress', backupKey='backup';
 
-export async function openStorage(edition:SaveEdition='prototype'){
+export async function openStorage(edition:SaveEdition='prototype',direct?:DirectSortie){
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
-    const q=indexedDB.open(edition==='official'?'monster-wars-official':'monster-wars',1);
+    const q=indexedDB.open(direct?'monster-wars-direct-'+direct.difficulty+'-'+direct.mission:edition==='official'?'monster-wars-official':'monster-wars',1);
     q.onupgradeneeded=()=>{q.result.createObjectStore('local');};
     q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
     q.onblocked=()=>reject(Error('保存データベースが使用中です'));
@@ -24,13 +25,13 @@ export async function openStorage(edition:SaveEdition='prototype'){
     catch{return false;}
   };
   const save=(value:Envelope,expected:Envelope|undefined,replaceInvalid=false)=>new Promise<void>((resolve,reject)=>{
-    try{decode(value,edition);}catch(e){reject(e);return;}
+    try{decode(value,edition,direct);}catch(e){reject(e);return;}
     const tx=db.transaction('local','readwrite'),s=tx.objectStore('local'),q=s.get(key);
     let failure:Error|undefined;
     q.onsuccess=()=>{
       const raw=q.result;
       let prior:Envelope|undefined;
-      if(raw!==undefined)try{prior=decode(raw,edition);}catch{
+      if(raw!==undefined)try{prior=decode(raw,edition,direct);}catch{
         if(!replaceInvalid||(edition==='official'&&!sameInvalid(raw))){failure=Error('破損したセーブは確認操作が必要です');tx.abort();return;}
       }
       if(prior?.saveId!==expected?.saveId||prior?.revision!==expected?.revision){
@@ -47,5 +48,5 @@ export async function openStorage(edition:SaveEdition='prototype'){
     tx.oncomplete=()=>{readProgress=value;resolve();};
     tx.onabort=()=>reject(failure??tx.error??Error('保存に失敗しました'));
   });
-  return {read:async()=>{readProgress=await read(key);return readProgress;},backup:()=>read(backupKey),save};
+  return {close:()=>db.close(),read:async()=>{readProgress=await read(key);return readProgress;},backup:()=>read(backupKey),save};
 }

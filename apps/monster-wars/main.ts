@@ -1,7 +1,7 @@
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
-import { available, campaignMissionIds, changeFavorite, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
+import { available, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
 import { battleMission, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
@@ -17,7 +17,7 @@ import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
 import { BattleCamera, hpGauge, roster, unitLayer, unitStatus } from './battle-view';
-import { emptyEntry, favoritesView, formationView, missionsView, trainingView } from './command-view';
+import { directPickerView, emptyEntry, favoritesView, formationView, missionsView, trainingView } from './command-view';
 import { openStorage } from './storage';
 import type { Cell, Difficulty, Direction, Layer, Pose, RosterEntry } from '../../src/games/monster-wars/types';
 
@@ -34,10 +34,16 @@ const file=document.querySelector<HTMLInputElement>('#import')!;
 declare const __MONSTER_WARS_OFFICIAL__:boolean;
 const official=typeof __MONSTER_WARS_OFFICIAL__!=='undefined'&&__MONSTER_WARS_OFFICIAL__;
 const edition=official?'official':'prototype';
-const decode=(value:unknown)=>decodeEnvelope(value,edition);
+declare const __MONSTER_WARS_DIRECT__:boolean;
+const internal=official&&typeof __MONSTER_WARS_DIRECT__!=='undefined'&&__MONSTER_WARS_DIRECT__;
+let direct:DirectSortie|undefined;
+const decode=(value:unknown)=>decodeEnvelope(value,edition,direct);
+const makeSaveId=()=>globalThis.crypto?.randomUUID?.()??'mw-'+Date.now()+'-'+Math.random();
 const newCampaign=()=>freshCampaign(official?'official':undefined);
 let store:Awaited<ReturnType<typeof openStorage>>|undefined;
 let saved:Envelope|undefined, backup:Envelope|undefined, draft:Battle|undefined, difficulty:Difficulty='easy', mission=campaignMissionIds(newCampaign())[0];
+let normalSession:{store:typeof store;saved:typeof saved;backup:typeof backup;temporary:boolean;corrupt:boolean;mission:string;difficulty:Difficulty}|undefined;
+let pickerFrom='title';
 let artPreview:ArtPreview|undefined;
 let vfxTrial:VfxTrial|undefined;
 let screen='title', message='', busy=false, corrupt=false, temporary=false, blocked=false, retrySave:(()=>void)|undefined;
@@ -70,8 +76,8 @@ async function save(payload:Progress,replace=false,afterSave?:()=>void){
   if(busy)return false;
   busy=true;
   try{
-    const id=saved?.saveId??globalThis.crypto?.randomUUID?.()??'mw-'+Date.now()+'-'+Math.random();
-    const next=encode(payload,id,saved);
+    const id=saved?.saveId??makeSaveId();
+    const next=encode(payload,id,saved,direct);
     decode(next);
     if(temporary)backup=saved;
     else if(store){await store.save(next,saved,replace);if(saved)backup=saved;}
@@ -96,7 +102,11 @@ async function battleAction(action:Action){
   if(!b||busy||blocked||effects.playing)return;
   const next=act(b,command(b,action));
   if(!next){error('現在の手番・射線・行動権では実行できません');return;}
-  if(await save(settleBattle(campaign(),next))){
+  const c=campaign();
+  const progress=direct?{
+    campaign:next.result==='win'?{...c,receipts:{...c.receipts,[next.id]:0}}:c,battle:next,
+  }:settleBattle(c,next);
+  if(await save(progress)){
     try{
       const playback=effects.play(root,b,next,effectMode,layerView);
       if(playback)await playback;
@@ -122,14 +132,14 @@ function schedule(b:Battle){
 function exportSave(e=saved){
   if(!e)return;
   const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:'application/json'}));
-  a.href=url;a.download=official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+'.json':official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const status=(text:string)=>'<p class="notice" role="status">'+esc(text)+'</p>';
 function titlePage(){
   return '<main class="title"><h1>モンスターウォーズ</h1>'+(official?'<p>正式版・内部開発ビルド</p>':'')+'<p class="muted">地球防衛軍　作戦司令部</p><section class="panel"><h2>作戦開始</h2><div class="actions">'+
     (saved?btn(active()&&!active()?.result?'戦闘を再開':'作戦司令部','continue','',false,'primary'):
       btn(store?'新規開始':'一時プレイを開始','new','',corrupt,'primary'))+
-    (saved?btn('セーブを書き出す','export'):'' )+btn('セーブを読み込む','import')+btn('描画検証マップ','preview-open')+btn('戦闘演出の試遊','vfx-open')+
+    (saved?btn('セーブを書き出す','export'):'' )+btn('セーブを読み込む','import')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('描画検証マップ','preview-open')+btn('戦闘演出の試遊','vfx-open')+
     (saved?btn('図鑑','open-book'):'')+(backup?btn('直前のセーブを復元','restore'):'' )+'</div>'+
     (corrupt?'<p class="error">現在のセーブを確認できません。直前のセーブまたはJSONから復元できます。</p>':'')+
     (!store?'<p class="error">端末への自動保存を利用できません。一時プレイの進行はJSONで保管できます。</p>':'')+
@@ -138,6 +148,40 @@ function titlePage(){
 const effectSetting=()=>'<label class="vfx-setting">演出速度 <select data-vfx-mode>'+modes.map(mode=>
     '<option value="'+mode+'"'+(mode===effectMode?' selected':'')+'>'+modeLabels[mode]+'</option>').join('')+
     '</select></label>';
+async function enterDirect(id:string,d:Difficulty){
+  if(!internal||screen!=='direct-picker'||!directMission(id,d))return;
+  busy=true;
+  let next:typeof store;
+  let envelope:Envelope|undefined,prior:Envelope|undefined;
+  const selection={mission:id,difficulty:d};
+  try{
+    next=await openStorage('official',selection);
+    const raw=await next.read();
+    if(raw!==undefined)envelope=decodeEnvelope(raw,'official',selection);
+    const prev=await next.backup();
+    if(prev!==undefined)try{prior=decodeEnvelope(prev,'official',selection);}catch{/* Keep the current trial. */}
+    if(!envelope){
+      envelope=encode({campaign:directCampaign(id,d)},makeSaveId(),undefined,selection);
+      await next.save(envelope,undefined);
+    }
+  }catch(e){next?.close();error((e as Error).message);return;}
+  finally{busy=false;}
+  normalSession={store,saved,backup,temporary,corrupt,mission,difficulty};
+  direct=selection;
+  store=next;saved=envelope;backup=prior;temporary=false;corrupt=false;
+  mission=id;difficulty=d;draft=undefined;draftGear=undefined;gear=0;modelFilter='';
+  const b=active();
+  screen=b?(b.result?'result':'battle'):'formation';
+  if(b){resetBattleView();const v=playerUnits(b)[0];if(v)selectUnit(v);}
+}
+function leaveDirect(){
+  if(normalSession){
+    store?.close();
+    ({store,saved,backup,temporary,corrupt,mission,difficulty}=normalSession);
+    normalSession=undefined;direct=undefined;draft=undefined;draftGear=undefined;gear=-1;modelFilter='';
+  }
+  screen='direct-picker';
+}
 function renderBattle(b:Battle,setup:boolean){
   const u=activeUnit(b),own=!!u&&u.side==='player'&&u.model!=='facility',controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
   const reachable=ready&&mode==='move'?paths(b,u!):new Map<string,Step[]>();
@@ -213,11 +257,11 @@ function renderBattle(b:Battle,setup:boolean){
   const layerButtons=(['both','ground','air'] as const).map(l=>
     btn(l==='both'?'両層':l==='ground'?'地上表示':'空中表示','view-layer',l,false,l===layerView?'on':'')).join('');
   const saveOptions=effectSetting()+(saved?btn('書き出す','export'):'')+
-    (setup?btn('編成に戻る','abortsetup'):btn('撤退','retreat','',busy||blocked||!!b.automation));
+    (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation));
   const terms=esc(m.briefing)+(m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
   const log=b.log.length?'<ol>'+b.log.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>':'<p class="muted">出撃後に行動を記録します</p>';
   return '<main class="battle-shell battle-workspace'+(collapsed.left?' fold-left':'')+(collapsed.right?' fold-right':'')+
-    '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+esc(m.name)+'　'+
+    '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+(direct?'内部試遊 ／ ':'')+esc(m.name)+'　'+
     (setup?'出撃配置':'R'+b.round+' / '+m.limit)+'</strong><span>'+(b.side==='player'?'自軍':'敵軍')+'ターン'+
     (facility?' ／ 施設HP '+facility.hp+'/'+facility.maxHp:'')+' ／ 残敵 '+enemyLeft+' ／ 予定増援 '+waiting+'</span></div>'+
     '<div class="mission-tools">'+panelToggle('left','自軍')+panelToggle('right','敵軍')+
@@ -269,8 +313,8 @@ function render(){
     (saved?btn('書き出す','export'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
-    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign()):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter):
-      screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty):missionsView(campaign(),mission,difficulty));
+    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter,!!direct):
+      screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty,!!direct):missionsView(campaign(),mission,difficulty,internal));
   const command=root.querySelector<HTMLElement>('.command-screen');
   if(command){
     command.dataset.screen=screen;
@@ -349,6 +393,16 @@ root.addEventListener('click',async ev=>{
   const orderRecipients=()=>b?playerUnits(b).filter(v=>orderIds.size?orderIds.has(v.id):v.id===u?.id).map(v=>v.id):[];
   const setOrder=(order:Order)=>void battleAction({type:'configure',ids:orderRecipients(),order});
   switch(a){
+    case 'direct-picker':
+      if(internal&&!direct&&(screen==='title'||screen==='base')){pickerFrom=screen;screen='direct-picker';}
+      break;
+    case 'direct-suspend':if(direct&&screen==='battle')leaveDirect();break;
+    case 'direct-back':if(screen==='direct-picker')screen=pickerFrom;break;
+    case 'direct-select':{
+      const [id,d]=value.split(':');
+      if(id&&(d==='easy'||d==='normal'||d==='hard'))await enterDirect(id,d);
+      render();return;
+    }
     case 'retry':retrySave?.();return;
     case 'reload':location.reload();return;
     case 'new':
@@ -371,9 +425,9 @@ root.addEventListener('click',async ev=>{
       if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(mission!=='M40'&&!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
       break;
     case 'formation':
-      if(available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}
+      if(direct||available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}
       break;
-    case 'missions':screen='base';break;
+    case 'missions':if(direct)leaveDirect();else screen='base';break;
     case 'favorites':if(screen==='formation')screen='favorites';break;
     case 'training':
       if(['base','formation','result'].includes(screen)){trainingFrom=screen;trainingGroup=value;screen='training';}
@@ -447,7 +501,12 @@ root.addEventListener('click',async ev=>{
       return;
     }
     case 'prepare':resetBattleView();
-      if(!sortieError(campaign(),mission,difficulty)){draft=createBattle(campaign(),mission,difficulty);screen='setup';layerView='both';const v=playerUnits(draft)[0];if(v)selectUnit(v);}
+      {
+        const gate=sortieError(campaign(),mission,difficulty,!!direct);
+        if(gate)return error(gate);
+        try{draft=createBattle(campaign(),mission,difficulty,!!direct);}catch(e){return error((e as Error).message);}
+        screen='setup';layerView='both';const v=playerUnits(draft)[0];if(v)selectUnit(v);
+      }
       break;
     case 'abortsetup':screen='formation';draft=undefined;break;
     case 'deployface':
@@ -558,7 +617,7 @@ root.addEventListener('click',async ev=>{
     case 'replay-result':case 'debrief':
       if(screen==='result'&&b?.result)await save({campaign:campaign()},false,()=>{
         mission=b.mission;difficulty=b.difficulty;
-        screen=a==='replay-result'?'formation':'base';
+        if(direct&&a==='debrief')leaveDirect();else screen=a==='replay-result'?'formation':'base';
       });
       break;
   }

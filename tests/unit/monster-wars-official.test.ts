@@ -2,7 +2,7 @@ import { act, command } from '../../src/games/monster-wars/battle';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { available, freshCampaign, missionFortyPendingEnemies, sortieError } from '../../src/games/monster-wars/campaign';
+import { available, directCampaign, freshCampaign, missionFortyPendingEnemies, sortieError } from '../../src/games/monster-wars/campaign';
 import { createBattle, unit, type Battle } from '../../src/games/monster-wars/battle-state';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { models, weapons } from '../../src/games/monster-wars/catalog';
@@ -102,6 +102,12 @@ it('moves M40 survivors into the final stage without settling an intermediate vi
   expect(act(next,command(b,{type:'end'}))).toBeNull();
   const restored=decode(JSON.parse(JSON.stringify(encode({campaign,battle:next},'m40-stage2')))).payload.battle!;
   expect(restored.units[1]?.hp).toBe(carried.hp);
+  const scenario={mission:'M40',difficulty:'normal'} as const;
+  const direct={...directCampaign(scenario.mission,scenario.difficulty),nextBattle:2};
+  const envelope=encode({campaign:direct,battle:next},'m40-direct-stage2',undefined,scenario);
+  expect(decode(envelope,'official',scenario).payload.battle).toMatchObject({stage:2,round:1});
+  expect(()=>decode(envelope,'official')).toThrow();
+
 });
 
 it.each([
