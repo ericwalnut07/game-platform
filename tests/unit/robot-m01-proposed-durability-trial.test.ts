@@ -16,8 +16,8 @@ const configs = {
  easy: { core: 5, part: 1, hp: 160, def: 18 },
  normal: { core: 11, part: 2, hp: 160, def: 18 },
  hard: { core: 25, part: 5, hp: 190, def: 20 },
- hardest: { core: 42, part: 9, hp: 230, def: 85 },
- inferno: { core: 62, part: 14, hp: 260, def: 95 },
+ hardest: { core: 42, part: 9, hp: 230, def: 24 },
+ inferno: { core: 62, part: 14, hp: 260, def: 28 },
 } as const;
 
 function create(difficulty: Diff, role: "recommended" | "unleveled" | "upgraded" | "elite" = "recommended") {
