@@ -60,6 +60,8 @@ export const trials:readonly Spec[]=[
   preview('R12','demolisherAutocannon','helicopter',[6,5],'air'),
   preview('R12','demolisherCharge','tank',[6,7]),
   preview('K12','regenStrike','tank',[6,7]),
+  preview('R02','armSoldoGun','tank',[6,7]),
+  preview('R02','armSoldoRocket','tank',[6,4]),
 ];
 export function trial(spec:Spec){
   const size=12,side:Side=/^[KR]/.test(spec.model)?'enemy':'player',other=side==='enemy'?'player':'enemy';

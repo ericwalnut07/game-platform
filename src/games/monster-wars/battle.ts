@@ -382,6 +382,9 @@ export function enemyAction(b:Battle):Action{
     }
   }
   if(best&&best.score>0)return best.action;
+  if(u.model==='R02'&&u.main&&canArm(b,u,'armSoldoGun')){
+    return {type:'watch',id:u.id,weapon:'armSoldoGun'};
+  }
   return {type:u.main?'guard':'wait',id:u.id};
 }
 
