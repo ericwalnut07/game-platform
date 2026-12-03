@@ -40,3 +40,30 @@ it("prints stage-specific core-growth/weapon-damage comparison for all depot obj
  }
  expect(missions.length).toBe(6);
 });
+
+const candidate = {
+  4: { hardest: { hp: 320, def: 50 }, inferno: { hp: 450, def: 50 } },
+  11: { hardest: { hp: 440, def: 60 }, inferno: { hp: 590, def: 60 } },
+  18: { hardest: { hp: 540, def: 72 }, inferno: { hp: 690, def: 72 } },
+  23: { hardest: { hp: 570, def: 80 }, inferno: { hp: 740, def: 80 } },
+  25: { hardest: { hp: 610, def: 82 }, inferno: { hp: 790, def: 82 } },
+  29: { hardest: { hp: 610, def: 88 }, inferno: { hp: 780, def: 88 } },
+} as const;
+
+it("compares flat-Hard DEF and growth-calibrated depot HP for five representative weapons",()=>{
+ for(const n of missions){
+  const hard=hpDef(n,"hard");
+  const baseline=weapons.map(w=>Math.ceil(hard.hp/damage(n,"hard",hard.def,w)));
+  const data=(["hardest","inferno"] as const).map(diff=>{
+   const p=candidate[n][diff];
+   const hits=weapons.map(w=>Math.ceil(p.hp/damage(n,diff,p.def,w)));
+   const previous=hpDef(n,diff);
+   const oldHits=weapons.map(w=>Math.ceil(previous.hp/damage(n,diff,previous.def,w)));
+   return {difficulty:diff,proposed:p,hits,oldHits,hardHits:baseline,
+     ratio:hits.map((count,i)=>Math.round(count/baseline[i]!*100)/100)};
+  });
+  console.log("GROWTH_CANDIDATE "+JSON.stringify({mission:n,data}));
+  expect(data[0]!.hits.every((count,i)=>count>=baseline[i]!)).toBe(true);
+  expect(data[1]!.hits.every((count,i)=>count>=data[0]!.hits[i]!)).toBe(true);
+ }
+});
