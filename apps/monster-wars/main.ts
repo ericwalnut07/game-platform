@@ -366,9 +366,9 @@ root.addEventListener('click',async ev=>{
       try{if(backup&&confirm('直前の保存時点へ戻しますか？')&&await save(upgradeSave(backup),corrupt))screen='title';}
       catch(e){return error((e as Error).message);}
       break;
-    case 'mission':if(available(campaign(),value,difficulty))mission=value;break;
+    case 'mission':if(campaign().edition==='official'&&value==='M40'||available(campaign(),value,difficulty))mission=value;break;
     case 'difficulty':
-      if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
+      if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(mission!=='M40'&&!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
       break;
     case 'formation':
       if(available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}

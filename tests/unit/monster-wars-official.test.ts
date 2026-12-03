@@ -2,7 +2,7 @@ import { act, command } from '../../src/games/monster-wars/battle';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { available, freshCampaign } from '../../src/games/monster-wars/campaign';
+import { available, freshCampaign, missionFortyPendingEnemies, sortieError } from '../../src/games/monster-wars/campaign';
 import { createBattle, unit, type Battle } from '../../src/games/monster-wars/battle-state';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { models, weapons } from '../../src/games/monster-wars/catalog';
@@ -126,4 +126,14 @@ it.each([
   expect(settleBattle(recovered,final).campaign).toBe(recovered);
   const replay=settleBattle(recovered,{...final,id:2});
   expect(replay.campaign.xp-recovered.xp).toBe(repeat);
+});
+
+it('keeps M40 closed after the progression requirement while either stage has pending enemies',()=>{
+  const campaign=freshCampaign('official');
+  expect(sortieError(campaign,'M40','normal')).toBe('未解禁');
+  campaign.wins['easy:M39']=1;
+  expect(missionFortyPendingEnemies('normal')).toContain('B04');
+  expect(missionFortyPendingEnemies('normal').some(model=>model!=='B04')).toBe(true);
+  expect(sortieError(campaign,'M40','normal')).toBe('敵の戦闘処理を実装中');
+  expect(()=>createBattle(campaign,'M40','normal')).toThrow();
 });

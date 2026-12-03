@@ -1,3 +1,4 @@
+import { missionFortyStage } from './mission-forty';
 import { designatedEquipment, designationTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
 import { ceiling, debrief, missionIds, missionFor } from './missions';
 import type { Difficulty, Metric, RosterEntry } from './types';
@@ -86,7 +87,18 @@ export function rosterEntryReady(e:RosterEntry):boolean {
   return !!model&&!missingDesignation(e)&&!model.corePending&&[...model.weapons,...e.weapons].every(id=>weapons[id]&&!weapons[id].corePending)&&
     e.equipment.every(id=>equipment[id]&&!equipment[id].corePending);
 }
+export function missionFortyPendingEnemies(d:Difficulty):string[]{
+  const stages=[missionFortyStage(d,1),missionFortyStage(d,2)];
+  return [...new Set(stages.flatMap(stage=>[...stage.enemies,...stage.waves])
+    .filter(({model})=>!rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
+}
+export function missionFortySortieError(c:Campaign,d:Difficulty){
+  if(!officialStageUnlocked(c.wins,d,'M40'))return '未解禁';
+  if(missionFortyPendingEnemies(d).length)return '敵の戦闘処理を実装中';
+  return '二段階作戦の出撃接続を実装中';
+}
 export function sortieError(c:Campaign, id:string, d:Difficulty){
+  if(c.edition==='official'&&id==='M40')return missionFortySortieError(c,d);
   if(!available(c,id,d))return '前のミッションをクリアしてください';
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
@@ -97,7 +109,7 @@ export function sortieError(c:Campaign, id:string, d:Difficulty){
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }
 // Chapter five's adopted first-clear and replay EXP.
-const finalMissionExp={easy:[672,201],normal:[1141,456],hard:[3253,1951]} as const;
+export const finalMissionExp={easy:[672,201],normal:[1141,456],hard:[3253,1951]} as const;
 export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>,stage?:1|2):Campaign {
   if(Object.hasOwn(c.receipts,battle))return c;
   const finalMission=id==='M40';

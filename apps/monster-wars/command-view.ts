@@ -1,4 +1,5 @@
-import { campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
+import { finalMissionExp, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { designatedEquipment, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -27,17 +28,25 @@ function mapPreview(m:ReturnType<typeof missionFor>){
       '<small><i class="'+terrain+'"></i>'+['平地','道路','森林','瓦礫','建物'][i]+'</small>').join('')+'</div>';
 }
 export function missionsView(c:Campaign,id:string,d:Difficulty){
-  const m=missionFor(id,undefined,d);
-  const list=campaignMissionIds(c).map(candidate=>{
+  const final=c.edition==='official'&&id==='M40';
+  const m=final?missionFortyStage(d,1):missionFor(id,undefined,d);
+  const second=final?missionFortyStage(d,2):undefined;
+  const ids=c.edition==='official'?[...campaignMissionIds(c),'M40']:campaignMissionIds(c);
+  const list=ids.map(candidate=>{
+    if(candidate==='M40'){
+      return '<button type="button" class="mission '+(final?'on':'')+'" data-a="mission" data-value="M40">'+
+        'M40 最終作戦<small>'+esc(missionFortySortieError(c,d))+'</small></button>';
+    }
     const v=missionFor(candidate,undefined,d),wins=c.wins[key(candidate,d)]??0,open=available(c,candidate,d);
     return '<button type="button" class="mission '+(id===candidate?'on':'')+'" data-a="mission" data-value="'+esc(candidate)+'"'+(!open?' disabled':'')+'>'+
       esc(v.name)+'<small>推奨Lv '+recommended(v,d)+' ／ '+(!open?'未解禁':wins?'クリア済・再戦':'初回')+' ／ '+debrief(d,!wins)+' EXP</small></button>';
   }).join('');
   const choices=c.edition==='official'&&available(c,'M01','hard')?[...difficulties,'hard'] as const:difficulties;
   const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
+  const [first,replay]=final?finalMissionExp[d]:[debrief(d,true),debrief(d,false)];
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
-    '<p>勝利条件　'+esc(m.briefing)+'</p><p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
-    '<p>初回 '+debrief(d,true)+' EXP ／ 再挑戦 '+debrief(d,false)+' EXP</p>';
+    '<p>勝利条件　'+esc(m.briefing)+'</p>'+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
+    '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>';
   return '<main class="command-screen compact-command-screen">'+head('作戦選択',actions)+
     '<div class="command-grid mission-grid">'+panel('作戦一覧',list)+panel(esc(m.name)+' ・ '+difficultyName(d),
       '<div class="mission-overview"><div class="mission-preview">'+mapPreview(m)+'</div><div>'+limits+'</div></div>','mission-detail',
