@@ -1,11 +1,12 @@
 import { expect,it } from "vitest";
 import { createRobotOfflineProgress } from "../../src/games/robot-tactics/offlineProgress";
 import { createRobotFormalBattleState } from "../../src/games/robot-tactics/stageDeployment";
-import { commitRobotBattleDefend,getRobotBattleActor,getRobotBattleUnit,getRobotBattleFacilities,getRobotBattleResult,robotBattleTurnId } from "../../src/games/robot-tactics/battleState";
+import { decodeRobotBattleCore,commitRobotBattleDefend,getRobotBattleActor,getRobotBattleUnit,getRobotBattleFacilities,getRobotBattleResult,robotBattleTurnId } from "../../src/games/robot-tactics/battleState";
 import { commitRobotNpcTurn } from "../../src/games/robot-tactics/battleNpc";
-import { scheduleRobotFormalBattle } from "../../src/games/robot-tactics/formalRuntime";
+import { scheduleRobotFormalBattle, robotFormalRuntime } from "../../src/games/robot-tactics/formalRuntime";
 import { getRobotStagePlan } from "../../src/games/robot-tactics/stageCatalog";
 import { getRobotExpansionEnemyWeaponLevel } from "../../src/games/robot-tactics/expansionEnemyPresets";
+import { createRobotObjectiveObjects } from "../../src/games/robot-tactics/objectiveObjects";
 
 it("records M05 convoy and M08 facility pressure with player units staying passive",()=>{
  for(const missionNumber of [5,8] as const)for(const difficulty of ["hard","hardest","inferno"] as const){
@@ -44,4 +45,17 @@ it("records M05 convoy and M08 facility pressure with player units staying passi
     firstHitRound,rounds,hits,result,finalRound:scene.allied.round,remaining:getRobotBattleFacilities(scene)[0]!.hp}));
   expect(target.hp).toBeGreaterThan(0);
  }
+});
+it.each(["hardest","inferno"] as const)("M05 %s officially adopted convoy durability persists through reload",difficulty=>{
+ const departure={battleId:"m05-"+difficulty,key:{difficulty:"hard" as const,missionNumber:5},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
+ const state=createRobotFormalBattleState(departure,false,difficulty);
+ const target=getRobotBattleFacilities(state)[0]!;
+ expect(target).toMatchObject(difficulty==="hardest"?{kind:"transport",hp:480,maxHp:480,def:32}:{kind:"transport",hp:550,maxHp:550,def:36});
+ expect(state.expansionObjectiveBalanceVersion).toBe(5);
+ robotFormalRuntime.validate(JSON.parse(JSON.stringify(state)),departure);
+ const old=getRobotStagePlan({missionNumber:5,difficulty:"hard"});
+ if(state.objective.kind!=="early")throw Error("Expected M05 adapter");
+ const legacy={...state,expansionObjectiveBalanceVersion:undefined,objective:{...state.objective,state:{...state.objective.state,objects:createRobotObjectiveObjects(old)}}};
+ expect(getRobotBattleFacilities(decodeRobotBattleCore(JSON.parse(JSON.stringify(legacy))))[0]).toMatchObject({kind:"transport",hp:400,maxHp:400,def:28});
+ robotFormalRuntime.validate(JSON.parse(JSON.stringify(legacy)),departure);
 });
