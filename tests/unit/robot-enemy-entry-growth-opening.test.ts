@@ -4,8 +4,6 @@ import {createRobotFormalBattleState} from "../../src/games/robot-tactics/stageD
 import {commitRobotBattleDefend,getRobotBattleActor,getRobotBattleFacilities,getRobotBattleResult,getRobotBattleUnit,robotBattleIsAlly,robotBattleTurnId} from "../../src/games/robot-tactics/battleState";
 import {commitRobotNpcTurn} from "../../src/games/robot-tactics/battleNpc";
 import {scheduleRobotFormalBattle} from "../../src/games/robot-tactics/formalRuntime";
-import {getRobotExpansionEnemyPlan,type RobotExpansionEnemyModel} from "../../src/games/robot-tactics/expansionEnemyPresets";
-import {getRobotExpansionEnemyWeapons} from "../../src/games/robot-tactics/expansionEnemyWeapons";
 
 const profiles={
   original:{hStart:1.08,hGrowth:1.008,iStart:1.05,iGrowth:1.005},
@@ -25,14 +23,12 @@ it("M05 and M08 compare authentic NPC first-round attacks with separately reduce
     const units=original.units.map(u=>{
       if(robotBattleIsAlly(u))return u;
       // No change to weapon list, levels or stats except melee/ranged.
-      // Old base stats already include the original growth. Preserve any
-      // equipped-weapon stat bonuses without scaling them away.
-      const weaponStats=u.parts.map(part=>part.partId);
+      // This candidate simulation scales the final offensive stats; formal
+      // multiplier implementation would scale base before weapon modifiers.
       const updated={
         melee:Math.round(u.stats.melee*scale),
         ranged:Math.round(u.stats.ranged*scale)
       };
-      void weaponStats;
       return {...u,stats:{...u.stats,...updated}};
     });
     let state=scheduleRobotFormalBattle({...original,units}),hits:Record<string,number>={};
