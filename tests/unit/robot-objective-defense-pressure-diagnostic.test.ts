@@ -20,6 +20,7 @@ it("records M05 convoy and M08 facility pressure with player units staying passi
     party:createRobotOfflineProgress().party.map(u=>({...u,coreLevel,basic:Object.fromEntries(Object.entries(u.basic).map(([slot,part])=>[slot,{...part,level:partLevel}])) as typeof u.basic}))};
   const initial=createRobotFormalBattleState(departure,false,expansion);
   const target=getRobotBattleFacilities(initial)[0]!;
+  console.log("GROWTH_POSITIONS "+JSON.stringify({missionNumber,difficulty,positions:initial.units.filter(u=>!["controlled","friendly-ai"].includes(u.kind)).map(u=>({id:u.id,p:u.position}))}));
   let scene=scheduleRobotFormalBattle(initial),hits:Record<string,number>={},firstHitRound:number|null=null;
   const rounds:Record<number,{damage:number,remaining:number}>={};
   for(let i=0;i<230&&getRobotBattleResult(scene).result==="ongoing";i++){
