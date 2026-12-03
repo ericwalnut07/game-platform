@@ -129,16 +129,14 @@ it("M05 investigates existing route-assault group placement alongside bonus medi
  }
 });
 
-it("M08 trial checks earlier proposed HP and relocating only the bonus medium (no rule change)",()=>{
+it("M08 compares relocating the bonus medium without rewriting formal objective definitions",()=>{
  for(const difficulty of ["hardest","inferno"] as const){
   const departure={battleId:"m08-design-probe-"+difficulty,key:{difficulty:"hard" as const,missionNumber:8},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
   const original=createRobotFormalBattleState(departure,false,difficulty);
   if(original.objective.kind!=="early")throw Error("Expected M08 adapter");
-  const candidate=difficulty==="hardest"?{hp:560,def:29}:{hp:630,def:34};
+  const candidate={hp:460,def:24};
   for(const extraPosition of [{x:7,y:4},{x:0,y:0},{x:16,y:0}]){
-   const trial={...original,units:original.units.map(u=>u.id==="expansion-medium-mobile"?{...u,position:extraPosition}:u),
-     objective:{...original.objective,state:{...original.objective.state,objects:{...original.objective.state.objects,
-     objects:original.objective.state.objects.objects.map(o=>({...o,hp:candidate.hp,maxHp:candidate.hp,def:candidate.def}))}}}};
+   const trial={...original,units:original.units.map(u=>u.id==="expansion-medium-mobile"?{...u,position:extraPosition}:u)};
    let scene=scheduleRobotFormalBattle(trial);
    let r1=0,lastRound=1;
    for(let i=0;i<160&&getRobotBattleResult(scene).result==="ongoing";i++){
