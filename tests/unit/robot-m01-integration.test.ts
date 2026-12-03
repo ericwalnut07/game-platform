@@ -22,7 +22,8 @@ describe("M01 adopted objective connected to battle authority", () => {
   });
   it.each(["easy", "normal", "hard"] as const)("uses adopted geometry, HP/DEF and R5 in %s", difficulty => {
     const s = coreFixture(1, difficulty), facility = getRobotBattleFacilities(s)[0]!;
-    expect(facility).toMatchObject({ id: "facility", hp: 160, maxHp: 160, def: 18, cells: [robotCellToPosition("F9"), robotCellToPosition("G9")] });
+    const hp = difficulty === "hard" ? 300 : 160, def = difficulty === "hard" ? 20 : 18;
+    expect(facility).toMatchObject({ id: "facility", hp, maxHp: hp, def, cells: [robotCellToPosition("F9"), robotCellToPosition("G9")] });
     const model = projectRobotBattleCore(s, { battleId: s.id, sequence: 0 });
     expect(model.roundLimit).toBe(5); expect(model.structures[0]!.cells).toEqual(facility.cells);
     expect(getRobotBattleLegalMoves(s, "p1").some(m => facility.cells.some(c => c.x === m.destination.x && c.y === m.destination.y))).toBe(false);
