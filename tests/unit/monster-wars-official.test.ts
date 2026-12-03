@@ -1,3 +1,4 @@
+import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { available, freshCampaign } from '../../src/games/monster-wars/campaign';
@@ -59,4 +60,19 @@ describe('official campaign foundation',()=>{
     }
     expect(Object.keys(weaponEffects).filter(id=>!Object.hasOwn(weapons,id))).toEqual([]);
   });
+});
+
+it.each([
+  ['easy',16,28,14,4],
+  ['normal',16,28,14,4],
+  ['hard',18,32,18,5],
+] as const)('resolves both adopted M40 stages on %s',(difficulty,firstLimit,secondLimit,initial,waves)=>{
+  const first=missionFortyStage(difficulty,1);
+  const second=missionFortyStage(difficulty,2);
+  expect([first.limit,second.limit]).toEqual([firstLimit,secondLimit]);
+  expect([first.enemies.length,first.waves.length]).toEqual([initial,waves]);
+  expect(first.waves.every(wave=>wave.required)).toBe(true);
+  expect(second.enemies.map(enemy=>enemy.model)).toEqual(['B04']);
+  expect(second.defeatTargets).toEqual([second.enemies[0]!.id]);
+  expect(second.waves).toEqual([]);
 });

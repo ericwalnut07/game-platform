@@ -14,7 +14,7 @@ const placement = z.object({
   d:z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)]),
   x:coordinate, y:coordinate, pri:z.union([z.boolean(),z.enum(['A','B'])]).optional(),
 });
-const stage = z.object({
+export const battleLayout = z.object({
   m:z.string(),
   n:z.number().int().positive(), limit:z.number().int().positive(),
   win:z.enum(['all','defense','escort','targets','line']),
@@ -25,8 +25,8 @@ const stage = z.object({
     required:z.boolean(), requiredForEarlyWin:z.boolean().optional(),
   })),
 });
-const chapter = z.object({status:z.literal('adopted-static-checked-not-core-verified'),maps:z.array(stage)});
-export type HardStage = z.infer<typeof stage>;
+const chapter = z.object({status:z.literal('adopted-static-checked-not-core-verified'),maps:z.array(battleLayout)});
+export type HardStage = z.infer<typeof battleLayout>;
 
 export const hardStages:ReadonlyMap<string,HardStage> = new Map(
   [chapter1,chapter2,chapter3,chapter4,chapter5].flatMap(source=>
