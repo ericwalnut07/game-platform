@@ -16,7 +16,7 @@ export { arrows } from './projection';
 export const icons:Record<string,string>={infantry:'歩',apc:'装',tank:'戦',heavy:'重',helicopter:'ヘ',aa:'空',lightArt:'砲',heavyArt:'重砲',repair:'修',supply:'補',sniper:'狙',facility:'基',K01:'グ',K03:'シ',K04:'フ',K06:'ガ',K11:'レ',K21:'バ'};
 const attributes:Record<Attribute,string>={gun:'銃撃',shell:'砲撃',blast:'爆撃',heat:'熱撃',cold:'冷撃',electric:'電撃',beam:'光線',impact:'衝撃'};
 const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲'};
-export const statusNames={shellBreak:'外殻破損',burn:'燃焼',chill:'冷却'};
+export const statusNames={shellBreak:'外殻破損',armorBreak:'装甲破壊',burn:'燃焼',chill:'冷却'};
 export const roles:Record<string,string>={
   infantry:'地形を使う低COSTの歩兵。装備で救護や対大型を担当。',sniper:'長射程から本体と部位を狙う狙撃兵。',
   apc:'高機動で小型敵に対応する装甲車。',tank:'砲撃で高DEF敵に対応する前衛。',heavy:'向きと占有範囲を管理する重前衛。',
@@ -34,7 +34,7 @@ export function weaponInfo(model:string,id:string){
     w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
     w.layers.map(layerName).join('・'),w.directed==='cardinal'?'前方直線':w.directed==='front'?'前方・側方':w.shape==='cone'?'扇の方向制約':'全方向',w.indirect?'間接':'直接',
     ...(w.uses===undefined?[]:['回数 '+w.uses]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
-    ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
+    ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.suppressionRounds?['再生抑制 '+w.suppressionRounds+'手番']:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
   ].join(' ／ ')+'</small>';
 }
 function affinities(id:string,b?:Battle,u?:Unit){
@@ -51,6 +51,8 @@ export function unitDetails(b:Battle,u:Unit){
     (m.parts??[]).map(p=>'<div class="row"><span>'+esc(p.label)+'（'+layerName(p.layer)+'）</span><small>'+u.parts[p.id]+'/'+u.partMax[p.id]+' ／ '+partEffect(p)+'</small></div>').join('')+
     u.equipment.map(id=>'<p>'+esc(equipment[id]?.name)+' <small>'+esc(equipment[id]?.description)+'</small></p>').join('')+
     (u.burn?'<p>燃焼 残り'+u.burn.remaining+'R</p>':'')+(u.chill?'<p>冷却 R'+u.chill.through+'の対象手番終了まで</p>':'')+
+    (u.armorBreak?'<p>装甲破壊 残り'+u.armorBreak+'手番</p>':'')+
+    (u.regenerationSuppressed?'<p>再生抑制 残り'+u.regenerationSuppressed+'手番</p>':'')+
     (u.shellBreak?'<p>外殻破損 残り'+u.shellBreak+'手番</p>':'')+'</section>';
 }
 export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:string){

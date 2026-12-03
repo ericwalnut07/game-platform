@@ -12,7 +12,7 @@ type Point=readonly [number,number];
 export const unitLayer=(u:Unit)=>modelFor(u.model).airCells?'地上・空中':layerName(modelFor(u.model).layer);
 export const unitStatus=(u:Unit,round:number)=>[
   (u.electronicStop?.through??0)>=round?(u.electronicStop?.reduced?'電子停止軽減':'電子停止'):'',disrupted(u,round)?'電磁障害':'',
-  u.guarding?'防御':'',u.overwatch?'迎撃':'',u.burn?'燃焼':'',u.chill?'冷却':'',u.shellBreak?'外殻破損':'',
+  u.guarding?'防御':'',u.overwatch?'迎撃':'',u.burn?'燃焼':'',u.chill?'冷却':'',u.shellBreak?'外殻破損':'',u.armorBreak?'装甲破壊':'',u.regenerationSuppressed?'再生抑制':'',
 ].filter(Boolean).join('・');
 export const hpGauge=(u:Unit)=>'<progress class="roster-hp" aria-label="'+esc(name(u))+' 現在HP" value="'+u.hp+'" max="'+u.maxHp+'"></progress>';
 

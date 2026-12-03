@@ -790,3 +790,42 @@ it('uses Bastion’s adopted front, side, rear and guard multipliers',()=>{
   target.guarding=true;
   expect(damage()).toBe(65);
 });
+
+it('applies armor break through Bio Raider heat rays with a three-turn lifetime',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  b.terrain.fill('plain');
+  b.side='enemy';
+  const raider=unit({id:'raider',model:'B01',at:[4,4],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[4,6],facing:0},'player',1,100);
+  tank.hp=tank.maxHp=1000;
+  raider.main=true;
+  b.units=[raider,tank];
+  const next=act(b,command(b,{type:'attack',id:raider.id,weapon:'B01Ray',target:{at:tank.at,layer:'ground'}}))!;
+  const defender=next.units[1]!;
+  expect(defender.armorBreak).toBe(3);
+  expect(effectiveDefense(defender)).toBe(effectiveDefense(tank)*.75);
+  for(const attribute of ['gun','blast'] as const)
+    expect(effectiveAffinity(next,defender,attribute)).toBe(effectiveAffinity(b,tank,attribute)+25);
+  expect(effectiveAffinity(next,defender,'heat')).toBe(effectiveAffinity(b,tank,'heat'));
+  expect(next.events).toContainEqual(expect.objectContaining({kind:'status',status:'armorBreak'}));
+});
+
+it.each([[false,false,80],[false,true,20],[true,false,40],[true,true,10]] as const)(
+  'combines Bio Raider EMP=%s and suppression=%s regeneration before flooring',(emp,suppression,amount)=>{
+    const b=createBattle(freshCampaign(),'MVP01','normal');
+    const tank=unit({id:'tank',model:'tank',at:[4,6],facing:0},'player',1,100);
+    const raider=unit({id:'raider',model:'B01',at:[4,4],facing:0},'enemy',1,100);
+    raider.hp=500;raider.maxHp=1000;
+    b.units=[tank,raider];
+    if(emp)expect(applyElectronicStop(b,raider)).toBe(true);
+    if(suppression){
+      tank.weapons.push('W29');tank.capacity.W29=tank.ammo.W29=4;
+      const aim={at:raider.at,layer:'ground'} as const;
+      resolveAttack(b,tank,'W29',planAttack(b,tank,'W29',aim)!);
+      expect(raider.regenerationSuppressed).toBe(3);
+      raider.hp=500;
+    }
+    const next=act(b,command(b,{type:'end'}))!;
+    expect(next.units.find(u=>u.id===raider.id)?.hp).toBe(500+amount);
+  },
+);

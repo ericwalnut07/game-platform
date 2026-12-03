@@ -45,12 +45,12 @@ export const weapons: Record<string, Weapon> = {
   W22: gun('航空誘導爆弾','blast',170,1,2,5,ground,{uses:4,cost:3,shape:'cross',indirect:true,corePending:'演出接続'}),
   W23: gun('大型貫通爆弾','blast',230,1,1,4,ground,{uses:3,cost:4,supplyPoints:2,pierce:30,partBonus:40,sourceLayer:'air',corePending:'航空爆撃・演出'}),
   W27: gun('焼夷榴弾','heat',100,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'burn',corePending:'移動補正・演出'}),
-  W29: gun('熱線放射砲','heat',180,1,2,6,ground,{uses:4,cost:4,supplyPoints:2,effectRounds:3,corePending:'再生抑制・演出'}),
+  W29: gun('熱線放射砲','heat',180,1,2,6,ground,{uses:4,cost:4,supplyPoints:2,suppressionRounds:3}),
   W31: gun('冷却榴弾','cold',110,1,2,6,ground,{uses:3,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'chill',effectRounds:2,corePending:'移動補正・演出'}),
   W32: gun('凍結ミサイル','cold',140,1,2,7,both,{uses:3,cost:4,supplyPoints:2,effectRounds:1,corePending:'凍結・演出'}),
   W48: {name:'部位解析装置',kind:'analysis',power:20,range:[1,5],layers:[...both],uses:4,cost:3,indirect:true,effectRounds:1,corePending:'解析功績・EMP連携'},
   W50: {name:'飛行阻害装置',kind:'flightBlock',power:0,range:[1,5],layers:[...both],uses:3,cost:4,indirect:true,effectRounds:2},
-  W12: gun('装甲破砕弾','shell',150,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,effectRounds:3,corePending:'装甲破壊・演出'}),
+  W12: gun('装甲破砕弾','shell',150,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,status:'armorBreak',effectRounds:3}),
   W17: gun('対空装甲破砕弾','shell',150,1,2,6,air,{uses:4,cost:3,supplyPoints:1,effectRounds:3,corePending:'装甲破壊・演出'}),
   W21: gun('多連装集束弾','blast',55,4,3,7,ground,{uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:60,corePending:'演出接続'}),
   W24: gun('絨毯爆撃弾','blast',140,1,1,4,ground,{uses:3,cost:5,supplyPoints:2,sourceLayer:'air',corePending:'進行方向5×幅2の手前列指定・演出'}),
@@ -187,10 +187,10 @@ export const weapons: Record<string, Weapon> = {
   R16Cutter: gun('光線カッター','beam',170,1,1,2,ground,{corePending:'属性適応・電子戦・軽減耐性・演出'}),
   shieldronGun: gun('自衛用機関銃','gun',40,3,1,3,ground,{corePending:'障壁・軽減耐性・支援AI・演出'}),
   shieldronBarrier: {name:'防護障壁展開',kind:'barrier',power:20,range:[1,3],layers:['ground','air'],maxTargets:3,corePending:'他ロボットへの障壁と解除条件・演出'},
-  B01Gun: gun('生体機関銃','gun',50,3,1,4,ground,{operation:'mechanical',corePending:'武装分類・電子戦・再生・装甲破壊・演出'}),
-  B01Claw: gun('強化爪撃','impact',180,1,1,1,ground,{operation:'biological',corePending:'武装分類・電子戦・再生・装甲破壊・演出'}),
-  B01Fusion: gun('電磁融合弾','electric',180,1,1,4,both,{electronicEffect:'disruption',operation:'fusion',effectRounds:2,cooldown:2,corePending:'武装分類・電子戦・再生・装甲破壊・演出'}),
-  B01Ray: gun('装甲溶解熱線','heat',130,1,2,4,ground,{operation:'biological',effectRounds:3,cooldown:3,corePending:'武装分類・電子戦・再生・装甲破壊・演出'}),
+  B01Gun: gun('生体機関銃','gun',50,3,1,4,ground,{operation:'mechanical'}),
+  B01Claw: gun('強化爪撃','impact',180,1,1,1,ground,{operation:'biological'}),
+  B01Fusion: gun('電磁融合弾','electric',180,1,1,4,both,{electronicEffect:'disruption',operation:'fusion',effectRounds:2,cooldown:2}),
+  B01Ray: gun('装甲溶解熱線','heat',130,1,2,4,ground,{operation:'biological',status:'armorBreak',effectRounds:3,cooldown:3}),
   B02Rush: gun('生体強襲撃','impact',190,1,1,2,ground,{operation:'biological',...front,corePending:'モード切替・部位・武装分類・電子戦・演出'}),
   B02Cannon: gun('機械重砲','shell',190,1,2,6,ground,{operation:'mechanical',...front,corePending:'モード切替・部位・武装分類・電子戦・演出'}),
   B02Heat: gun('高熱生体線','heat',180,1,2,5,ground,{operation:'biological',...front,status:'burn',cooldown:3,corePending:'モード切替・部位・武装分類・電子戦・演出'}),
@@ -485,7 +485,7 @@ export const models: Record<string, Model> = {
   spinos: model('スパイノス','怪獣',[280, 75, 15, 3, 0],['spinosSpines', 'spinosCharge', 'spinosSpread'],{affinity:{shell:125,blast:75,impact:125},corePending:'迎撃AI・全周範囲'}),
   R16: model('アダプトロン','ロボット',[360, 85, 20, 5, 0],['R16Gun', 'R16Analyze', 'R16Cutter'],{affinity:{},corePending:'属性適応・電子戦・軽減耐性'}),
   shieldron: model('シールドロン','ロボット',[300, 60, 15, 4, 0],['shieldronGun', 'shieldronBarrier'],{affinity:{heat:125,electric:75,beam:50,impact:150},corePending:'障壁・軽減耐性・支援AI'}),
-  B01: model('バイオレイダー','融合',[180, 75, 15, 6, 0],['B01Gun', 'B01Claw', 'B01Fusion', 'B01Ray'],{affinity:{gun:125,heat:125,electric:125},corePending:'武装分類・電子戦・再生・装甲破壊',regeneration:8}),
+  B01: model('バイオレイダー','融合',[180, 75, 15, 6, 0],['B01Gun', 'B01Claw', 'B01Fusion', 'B01Ray'],{affinity:{gun:125,heat:125,electric:125},regeneration:8}),
   B02: model('キメラギア','融合',[1900, 135, 40, 3, 0],['B02Rush', 'B02Cannon', 'B02Heat', 'B02Emp', 'B02Wave'],{affinity:{gun:75,blast:75,heat:125,beam:125},corePending:'モード切替・部位・武装分類・電子戦',size:2,facing:true,parts:chimeraParts}),
   cyberWyvern: model('サイバーワイバー','融合',[680, 110, 15, 8, 0],['cyberWyvernClaw', 'cyberWyvernMissile', 'cyberWyvernBeam', 'cyberWyvernBreath'],{affinity:{gun:125,shell:75,cold:125,electric:75},corePending:'武装分類・電子停止中の移動と攻撃',size:'long',layer:'air',facing:true}),
   bioPillar: model('バイオピラー','融合',[440, 95, 18, 4, 0],['bioPillarTentacle', 'bioPillarBeam', 'bioPillarShot', 'bioPillarWave'],{affinity:{heat:75,cold:75,beam:125,impact:150},corePending:'武装分類・両層占有・全周範囲',airCells:[[0,0]]}),
@@ -698,7 +698,7 @@ export function designationTargets(equipmentId:typeof designatedEquipment[number
   const candidates=equipmentId==='P26'?selected:[...(models[modelId]?.weapons??[]),...selected];
   return candidates.filter(id=>{
     const weapon=weapons[id];
-    if(equipmentId==='P30')return !!weapon?.status;
+    if(equipmentId==='P30')return !!weapon&&(!!weapon.status||!!weapon.suppressionRounds);
     if(equipmentId==='P37')return !!weapon?.kind;
     return !!weapon&&!weapon.kind&&(equipmentId==='P28'||weapon.uses!==undefined);
   });

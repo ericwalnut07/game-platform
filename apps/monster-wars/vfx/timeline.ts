@@ -23,7 +23,7 @@ type Attack=Extract<BattleEvent,{kind:'attack'}>;
 const zero:Point=[0,0];
 const delta=(a:Point,b:Point):Point=>[b[0]-a[0],b[1]-a[1]];
 const heading=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
-const statusStyle={shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
+const statusStyle={armorBreak:['装甲破壊','#ffc88a'],regenerationSuppressed:['再生抑制','#ffc88a'],shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
 
 export function timeline(before:Battle,after:Battle,mode:Mode){
   const effects:Effect[]=[],bodies:Body[]=[],attacks:{weapon:string;pattern:Pattern}[]=[];
@@ -84,7 +84,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       if(w.electronicEffect){
         const stop=w.electronicEffect==='stop';
         const color=stop?'#b3a8ff':'#9ddcff';
-        fx('EF04','line',from,event.layer,start,105,.06,{to,color});
+        if(!simple)fx('EF04','line',from,event.layer,start,105,.06,{to,color});
         for(const cell of event.area)fx('EF16','ring',projectedCell(cell,size,event.layer),event.layer,impact,190,stop?1.3:.85,{color});
       }
       if(event.reaction)fx('EF16','ring',from,event.sourceLayer,start,180,.8,{color:'#ffe78e'});

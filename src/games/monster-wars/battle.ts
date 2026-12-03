@@ -151,8 +151,8 @@ function startSide(b:Battle,side:Side){
       const emp=reducedElectronicStop(u,b.round);
       const rate=u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
         u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
-        u.model==='B01'&&emp?4:modelFor(u.model).regeneration??0;
-      const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)/100));
+        (u.model==='B01'||u.model==='bioJaguar')&&emp?(modelFor(u.model).regeneration??0)/2:modelFor(u.model).regeneration??0;
+      const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)*(u.regenerationSuppressed ? .25 : 1)/100));
       if(amount>0){
         u.hp+=amount;
         emit(b,{kind:'heal',target:u.id,amount,at:u.at,layer:modelFor(u.model).layer});
@@ -162,12 +162,15 @@ function startSide(b:Battle,side:Side){
     if(ready){u.moved=0;u.usedMovement=false;u.discount=u.equipment.includes('P20');u.guarding=false;delete u.overwatch;}
   }
 }
-function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'){
+function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'|'armorBreak'|'regenerationSuppressed'){
   if(u.hp>0)emit(b,{kind:'status',target:u.id,status,at:u.at,layer:modelFor(u.model).layer,cleared:true});
 }
 function endSide(b:Battle){
   for(const u of b.units)if(u.side===b.side){
     if(u.shellBreak&&--u.shellBreak===0)statusCleared(b,u,'shellBreak');
+    for(const status of ['armorBreak','regenerationSuppressed'] as const){
+      if(u[status]&&--u[status]===0){delete u[status];statusCleared(b,u,status);}
+    }
     if(u.flightBlock&&u.flightBlock.immuneThrough<=b.round)delete u.flightBlock;
     if(u.chill&&u.chill.through<=b.round){delete u.chill;statusCleared(b,u,'chill');}
   }
@@ -368,6 +371,7 @@ export function enemyAction(b:Battle):Action{
       }
       // An attack now is more reliable than damage telegraphed for the next round.
       if(plan.flightBlock)score+=24;
+      if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;
       offer(score+30-cost,m??{type:'attack',id:u.id,weapon:id,target});
     }

@@ -105,11 +105,11 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
   const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
-  return Math.max(25,Math.min(200,base-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:0)+(u.chill&&attr==='heat'?25:0)));
+  return Math.max(25,Math.min(200,base-reduction-adaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??m.def)+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -137,7 +137,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
   if(w.uses!==undefined&&gear.includes('P08'))bonus+=25;
   if(stationaryFire(u,w,reaction))bonus+=15;
-  if(gear.includes('P33')&&(v.burn||v.chill||v.shellBreak||(v.flightBlock?.through??0)>=b.round))bonus+=15;
+  if(gear.includes('P33')&&(v.burn||v.chill||v.shellBreak||v.armorBreak||v.regenerationSuppressed||(v.flightBlock?.through??0)>=b.round))bonus+=15;
   if(reaction&&gear.includes('P29'))bonus+=20;
   if(!reaction&&u.moved>=3&&gear.includes('P31'))bonus+=15;
   if(layer==='air'&&gear.includes('P34'))bonus+=15;
@@ -356,7 +356,19 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
-      if(w.status==='shellBreak')v.shellBreak=Math.max(v.shellBreak??0,3+extension);
+      if(w.status==='shellBreak'&&v.model!=='B01'){
+        v.shellBreak=Math.max(v.shellBreak??0,3+extension);
+        if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
+      }
+      if(w.status==='armorBreak'&&!v.shellBreak&&v.model!=='facility'&&modelFor(v.model).group!=='怪獣')
+        v.armorBreak=Math.max(v.armorBreak??0,(w.effectRounds??3)+extension);
+      if(w.suppressionRounds&&((modelFor(v.model).regeneration??0)>0||['B02','B03','B04'].includes(v.model))){
+        const remaining=w.suppressionRounds+extension;
+        if((v.regenerationSuppressed??0)<remaining){
+          v.regenerationSuppressed=remaining;
+          emit(b,{kind:'status',target:v.id,status:'regenerationSuppressed',at:h.at,layer:h.layer});
+        }
+      }
       if(w.status==='burn'&&(v.burn?.remaining??0)<3+extension)v.burn={source:u.id,remaining:3+extension};
       if(w.status==='chill'){
         const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
