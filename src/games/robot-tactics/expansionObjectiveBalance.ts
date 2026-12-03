@@ -1,7 +1,7 @@
 import type { RobotObjectiveObjectsState } from "./objectiveObjects";
 import type { RobotExpansionEnemyKey } from "./expansionEnemyPresets";
 
-const BALANCED_MISSIONS = [1, 4, 5, 11, 18, 23, 25, 29] as const;
+const BALANCED_MISSIONS = [1, 4, 5, 8, 11, 12, 15, 18, 19, 22, 23, 24, 25, 26, 28, 29] as const;
 type BalancedMission = typeof BALANCED_MISSIONS[number];
 type Profile = { readonly hp: number; readonly def: number };
 type Difficulty = RobotExpansionEnemyKey["difficulty"];
@@ -41,14 +41,30 @@ const V4: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
 const V5: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
   5: { hardest: { hp: 480, def: 32 }, inferno: { hp: 550, def: 36 } },
 };
-const PROFILES = { 1: V1, 2: V2, 3: V3, 4: V4, 5: V5 } as const;
-export type RobotExpansionObjectiveBalanceVersion = 1 | 2 | 3 | 4 | 5;
+/** Candidate: +2 DEF in Hardest, +4 in Inferno relative to Hard
+ * for defense/escort objectives only; depot durability retains V4.
+ * Previously adopted HP for M01/M05 stays unchanged.
+ */
+const V6: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = {
+  1: { hardest: { hp: 380, def: 26 }, inferno: { hp: 460, def: 30 } },
+  5: { hardest: { hp: 480, def: 34 }, inferno: { hp: 550, def: 38 } },
+  8: { hardest: { hp: 460, def: 26 }, inferno: { hp: 460, def: 28 } },
+  12: { hardest: { hp: 480, def: 34 }, inferno: { hp: 480, def: 36 } },
+  15: { hardest: { hp: 550, def: 34 }, inferno: { hp: 550, def: 36 } },
+  19: { hardest: { hp: 580, def: 38 }, inferno: { hp: 580, def: 40 } },
+  22: { hardest: { hp: 590, def: 38 }, inferno: { hp: 590, def: 40 } },
+  24: { hardest: { hp: 650, def: 42 }, inferno: { hp: 650, def: 44 } },
+  26: { hardest: { hp: 700, def: 46 }, inferno: { hp: 700, def: 48 } },
+  28: { hardest: { hp: 640, def: 42 }, inferno: { hp: 640, def: 44 } },
+};
+const PROFILES = { 1: V1, 2: V2, 3: V3, 4: V4, 5: V5, 6: V6 } as const;
+export type RobotExpansionObjectiveBalanceVersion = 1 | 2 | 3 | 4 | 5 | 6;
 
 export function hasRobotExpansionObjectiveBalance(missionNumber: number, difficulty?: Difficulty): boolean {
   return !!difficulty && BALANCED_MISSIONS.some(n => n === missionNumber);
 }
 export function getRobotExpansionObjectiveBalanceVersion(missionNumber: number, difficulty?: Difficulty): RobotExpansionObjectiveBalanceVersion | undefined {
-  return hasRobotExpansionObjectiveBalance(missionNumber, difficulty) ? missionNumber === 5 ? 5 : 4 : undefined;
+  return hasRobotExpansionObjectiveBalance(missionNumber, difficulty) ? [4,11,18,23,25,29].includes(missionNumber) ? 4 : 6 : undefined;
 }
 
 export function applyRobotExpansionObjectiveBalance(
@@ -59,7 +75,7 @@ export function applyRobotExpansionObjectiveBalance(
   const profiles: Readonly<Partial<Record<BalancedMission, DifficultyProfiles>>> = PROFILES[version];
   const profile = profiles[missionNumber as BalancedMission]?.[difficulty];
   if (!profile) throw new Error("Unsupported historical expansion objective balance profile");
-  const kind = missionNumber === 1 ? "facility" : missionNumber === 5 ? "transport" : "depot";
+  const kind = [1,8,15,22,28].includes(missionNumber) ? "facility" : [5,12,19,24,26].includes(missionNumber) ? "transport" : "depot";
   if (objects.objects.length !== (kind === "depot" ? 2 : 1) || objects.objects.some(o => o.kind !== kind))
     throw new Error("Unexpected expansion objective balance target");
   return { ...objects, objects: objects.objects.map(o => ({ ...o, hp: profile.hp, maxHp: profile.hp, def: profile.def })) };
