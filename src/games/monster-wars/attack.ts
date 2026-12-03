@@ -126,7 +126,9 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
     (disrupted(u,b.round)?0.8:1)*(reducedElectronicStop(u,b.round)?0.7:1):1;
   const complementPower=u.model==='B03'&&w===weaponFor(u.model,'nexaFusion')&&!nexaComplement(b,u)?0.75:1;
   const evolutionPower=w.operation==='biological'?1+genesionEvolutionBonus(u,'biological',20,30)/100:1;
-  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group/1e8;
+  const accelerated=!reaction&&u.usedMovement&&u.moved>=4&&
+    ((u.model==='R03'&&w===weaponFor(u.model,'rapidoBlade'))||(u.model==='K27'&&w===weaponFor(u.model,'velzaStrike')));
+  const power=effectiveAttack(b,u)*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   let bonus=0;

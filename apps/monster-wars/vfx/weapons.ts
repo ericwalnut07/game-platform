@@ -7,6 +7,10 @@ type WeaponEffect={
 };
 
 export const weaponEffects:Readonly<Partial<Record<string,WeaponEffect>>>=Object.freeze({
+  soldoGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
+  rapidoGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
+  rapidoBlade:{pattern:'P08',duration:390},
+  velzaStrike:{pattern:'P08',duration:390},
   armSoldoGun:{pattern:'P01',muzzle:'VFX01-M',duration:420},
   armSoldoRocket:{pattern:'P04',duration:570,impact:198,arc:.8},
   granshellStrike:{pattern:'P08',duration:485,strength:1.4},

@@ -357,6 +357,14 @@ export function enemyAction(b:Battle):Action{
       for(const hit of plan.hits){
         const defender=b.units.find(v=>v.id===hit.id)!;
         score+=(Math.min(hit.damage,defender.hp)+(hit.damage>=defender.hp?55:0))*weight(defender);
+        if(u.model==='R03'&&defender.model!=='facility'){
+          const backline=defender.weapons.some(id=>{
+            const weapon=weaponFor(defender.model,id);
+            return !!weapon.kind||weapon.range[0]>=3;
+          });
+          if(backline)score+=15;
+          if(modelFor(defender.model).facing&&!hit.front)score+=12;
+        }
       }
       // An attack now is more reliable than damage telegraphed for the next round.
       if(plan.flightBlock)score+=24;
@@ -388,7 +396,7 @@ export function enemyAction(b:Battle):Action{
     }
   }
   if(best&&best.score>0)return best.action;
-  if(u.main&&(u.model==='R02'||u.model==='R04')){
+  if(u.main&&(u.model==='R01'||u.model==='R02'||u.model==='R04')){
     const weapon=u.weapons.find(id=>weaponFor(u.model,id).overwatch&&canArm(b,u,id));
     if(weapon)return {type:'watch',id:u.id,weapon};
   }
