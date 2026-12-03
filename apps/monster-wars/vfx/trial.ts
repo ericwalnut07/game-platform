@@ -67,9 +67,13 @@ export const trials:readonly Spec[]=[
   preview('R10','airSoldoGun','helicopter',[6,5],'air'),
   preview('R10','airSoldoMissile','helicopter',[6,4],'air'),
   preview('R10','airSoldoRocket','tank',[6,4]),
+  preview('K10','granshellStrike','tank',[6,7]),
+  preview('valneck','valneckLongArm','tank',[6,7]),
+  preview('valneck','valneckJaw','helicopter',[6,7],'air'),
+  preview('valneck','valneckBeam','tank',[6,4]),
 ];
 export function trial(spec:Spec){
-  const size=12,side:Side=/^[KR]/.test(spec.model)?'enemy':'player',other=side==='enemy'?'player':'enemy';
+  const size=12,side:Side=(/^[KR]/.test(spec.model)||spec.model==='valneck')?'enemy':'player',other=side==='enemy'?'player':'enemy';
   const shooter=unit({id:'demo-source',model:spec.model,at:spec.from,facing:spec.facing??0},side,1,100);
   shooter.main=true;
   const weapon=weaponFor(spec.model,spec.weapon);

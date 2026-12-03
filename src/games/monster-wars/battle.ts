@@ -365,6 +365,11 @@ export function enemyAction(b:Battle):Action{
     }
   };
   if(u.main)attacks(b,u);
+  const blockage=(at:Cell)=>vector.filter(offset=>{
+    const cell=add(at,offset);
+    return !inside(cell,b.size)||b.terrain[cell[1]*b.size+cell[0]]==='building';
+  }).length;
+  const currentBlockage=u.model==='valneck'?blockage(u.at):0;
   for(const path of paths(b,u).values()){
     const last=path.at(-1)!,pose={at:last.at,facing:last.facing,flightLayer:last.flightLayer},action={type:'move',id:u.id,pose} as const;
     const {board,moved:fake}=projectedPosition(b,u,path);
@@ -376,7 +381,8 @@ export function enemyAction(b:Battle):Action{
     if(!safe.hp)continue;
     const danger=u.hp-safe.hp;
     const cost=last.cost/10+danger/4;
-    offer((gap(u)-remaining)*5+forward-cost,action);
+    const obstruction=u.model==='valneck'?2*(blockage(pose.at)-currentBlockage):0;
+    offer((gap(u)-remaining)*5+forward+obstruction-cost,action);
     if(u.main&&same(safe.at,pose.at)){
       attacks(board,fake,action,cost);
     }

@@ -76,7 +76,7 @@ try{
     });
     const choice=vfx.locator('[data-vfx-trial]');
     const options=await choice.locator('option').evaluateAll(rows=>rows.map(row=>[row.value,row.dataset.weapon]));
-    assert.equal(options.length,56);
+    assert.equal(options.length,60);
     assert.equal(new Set(options.map(([,key])=>key)).size,48);
     const patterns=new Set();
     for(const [index,key] of options){
