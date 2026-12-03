@@ -113,7 +113,7 @@ export interface RobotBattleCoreState {
   readonly friendlyPresetVersion?: 2;
   readonly expansionDifficulty?: RobotExpansionEnemyKey["difficulty"];
   /** Versioned durability overlay for new expansion sorties. Legacy saves use the Hard objects. */
-  readonly expansionObjectiveBalanceVersion?: 1 | 2 | 3 | 4 | 5;
+  readonly expansionObjectiveBalanceVersion?: 1 | 2 | 3 | 4 | 5 | 6;
   /** New Hard M01 durability; absent for older HP160/DEF18 saves. */
   readonly m01HardDurabilityVersion?: 1 | 2;
   readonly initiative?: RobotBattleRoundInitiative;
@@ -665,7 +665,7 @@ export function assertRobotBattleCore(s: RobotBattleCoreState): void {
   for (const id of s.allied.controlledDefeatedThisRound) if (getRobotBattleUnit(s, id).kind !== "controlled" || !s.allied.waiting.some(w => w.unitId === id && w.defeatedRound === s.allied.round)) throw new Error("Invalid same-round defeat reference");
   if (s.units.filter(u => robotBattleIsAlly(u) && u.hp === 0).some(u => !s.allied.waiting.some(w => w.unitId === u.id))) throw new Error("Dead ally missing from respawn queue");
   if (s.allied.lostBySameRoundWipe !== (s.allied.controlledDefeatedThisRound.length === 3)) throw new Error("Invalid same-round wipe flag");
-  if (s.expansionObjectiveBalanceVersion !== undefined && (!hasRobotExpansionObjectiveBalance(s.key.missionNumber,s.expansionDifficulty) || ![1,2,3,4,5].includes(s.expansionObjectiveBalanceVersion) || (s.expansionObjectiveBalanceVersion===2 && s.key.missionNumber!==1) || (s.expansionObjectiveBalanceVersion===1 && ![1,4].includes(s.key.missionNumber)) || (s.expansionObjectiveBalanceVersion===5 && s.key.missionNumber!==5))) throw new Error("Invalid expansion objective balance version");
+  if (s.expansionObjectiveBalanceVersion !== undefined && (!hasRobotExpansionObjectiveBalance(s.key.missionNumber,s.expansionDifficulty) || ![1,2,3,4,5,6].includes(s.expansionObjectiveBalanceVersion) || (s.expansionObjectiveBalanceVersion===2 && s.key.missionNumber!==1) || (s.expansionObjectiveBalanceVersion===1 && ![1,4].includes(s.key.missionNumber)) || (s.expansionObjectiveBalanceVersion===5 && s.key.missionNumber!==5) || (s.expansionObjectiveBalanceVersion===6 && ![1,5,8,12,15,19,22,24,26,28].includes(s.key.missionNumber)))) throw new Error("Invalid expansion objective balance version");
   if (s.m01HardDurabilityVersion !== undefined && (![1,2].includes(s.m01HardDurabilityVersion) || s.key.missionNumber!==1 || s.key.difficulty!=="hard" || !!s.expansionDifficulty)) throw new Error("Invalid M01 Hard durability version");
   if (s.objective.kind === "m01") {
     const m = s.objective.state, canonical = createRobotM01State(s.key.difficulty,s.expansionObjectiveBalanceVersion?s.expansionDifficulty:undefined,s.expansionObjectiveBalanceVersion,s.m01HardDurabilityVersion??0), facility = m.objects.objects[0], expected = canonical.objects.objects[0]!;
