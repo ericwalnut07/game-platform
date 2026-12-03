@@ -53,8 +53,8 @@ it.each(["hardest","inferno"] as const)("M05 %s officially adopted convoy durabi
  const departure={battleId:"m05-"+difficulty,key:{difficulty:"hard" as const,missionNumber:5},party:createRobotOfflineProgress().party,expansionDifficulty:difficulty};
  const state=createRobotFormalBattleState(departure,false,difficulty);
  const target=getRobotBattleFacilities(state)[0]!;
- expect(target).toMatchObject(difficulty==="hardest"?{kind:"transport",hp:480,maxHp:480,def:32}:{kind:"transport",hp:550,maxHp:550,def:36});
- expect(state.expansionObjectiveBalanceVersion).toBe(5);
+ expect(target).toMatchObject(difficulty==="hardest"?{kind:"transport",hp:480,maxHp:480,def:34}:{kind:"transport",hp:550,maxHp:550,def:38});
+ expect(state.expansionObjectiveBalanceVersion).toBe(6);
  robotFormalRuntime.validate(JSON.parse(JSON.stringify(state)),departure);
  const old=getRobotStagePlan({missionNumber:5,difficulty:"hard"});
  if(state.objective.kind!=="early")throw Error("Expected M05 adapter");
