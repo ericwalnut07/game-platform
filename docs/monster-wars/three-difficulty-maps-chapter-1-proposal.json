@@ -1,12 +1,13 @@
 {
-  "status": "proposal-static-coordinate-check-not-adopted",
+  "status": "adopted-static-coordinate-checked-not-core-verified",
   "base": "ec7dbdc4cde71c5114824f180e81d911408d3700",
   "source": "three-difficulty-redesign.md R7-C/V6-A/B and R7-J-1; chapter-one-maps.md; mvp-mission-design.md; hard-maps-chapter-1-draft.json",
   "notes": [
     "New Normal/Hard use existing E/N round limits, Inferno inherits old Hard limits; proposed wave times and priority counts pending adoption.",
     "Ground 1x2 front anchor; K04 air, all other chapter-one enemies ground; conservative ground mountain/water/building exclusion and all-layer deployment exclusion.",
     "Facility priorities limited to K01/K04/K06 pending actual weapon target-tag verification; priority counts proposal not confirmed. All defense reinforcements required for early elimination only.",
-    "No dynamic path, attack reachability, actual Core or battle verification. Reused refers to anchor/candidate sourced from prior maps; alternatives may be recomputed."
+    "No dynamic path, attack reachability, actual Core or battle verification. Reused refers to anchor/candidate sourced from prior maps; alternatives may be recomputed.",
+    "User adopted 2026-12-04; filename retained for references. M07 Normal 12, chapter totals 129/190/266. Defense required flag means early elimination only; time survival still permits unspawned slots."
   ],
   "staticErrors": [],
   "maps": [
