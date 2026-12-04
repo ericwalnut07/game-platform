@@ -323,6 +323,8 @@ main{padding:12px;max-width:1400px;margin:auto}
 @media(max-height:500px){.command-screen{height:calc(100dvh - 42px)}}
 @media(max-width:700px){.formation-row{grid-template-columns:minmax(0,1fr) auto}.formation-row>img,.formation-row>span{grid-column:1/-1}.gear-diff{grid-template-columns:minmax(0,1fr)}}
 
+.map-preview .route-preview,.map-legend .route-preview{background:#ffd166}
+.mission-tactical-note{color:#ffdf91;margin:3px 0}
 .map-legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:3px}
 .map-legend i{display:inline-block;width:10px;height:10px;margin-right:3px}
 .mission-overview{display:grid;grid-template-columns:minmax(100px,auto) minmax(0,1fr);gap:12px;align-items:start}

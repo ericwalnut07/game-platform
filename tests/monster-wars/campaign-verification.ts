@@ -7,7 +7,7 @@ import { existsSync,mkdirSync,readFileSync,renameSync,writeFileSync } from 'node
 import { resolve } from 'node:path';
 import { act,command,enemyAction,legalTargets,paths,type Action } from '../../src/games/monster-wars/battle';
 import { battleMission,createBattle,playerUnits,type Battle,type Unit } from '../../src/games/monster-wars/battle-state';
-import { available,campaignGroups,directCampaign,freshCampaign,level,levelUp,rosterCost,rosterEntryReady,sortieError,type Campaign } from '../../src/games/monster-wars/campaign';
+import { available,campaignGroups,directCampaign,directMission,freshCampaign,level,levelUp,rosterCost,rosterEntryReady,sortieError,type Campaign } from '../../src/games/monster-wars/campaign';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { models,weaponFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf,distance } from '../../src/games/monster-wars/grid';
@@ -18,6 +18,7 @@ import { ceiling } from '../../src/games/monster-wars/missions';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { officialVariant } from '../../src/games/monster-wars/official-content';
 import { outfitCampaignRoster } from './campaign-loadout';
+import { chooseCounterRoster } from './campaign-counter';
 
 const [mode='snapshot',difficulty='normal',firstS='1',lastS='40',dir='/tmp/mw-campaign-results',prior]=process.argv.slice(2);
 if(!['snapshot','earned','stage2'].includes(mode)||!['normal','hard','inferno'].includes(difficulty))throw Error('expected snapshot|earned|stage2 normal|hard|inferno');
@@ -29,6 +30,12 @@ const commandsMax=Number(process.env.MW_CAMPAIGN_STEPS??2600);
 const wallMax=Number(process.env.MW_CAMPAIGN_MS??90_000);
 const policy=process.env.MW_CAMPAIGN_POLICY??'balanced';
 const reserveLoadout=process.env.MW_CAMPAIGN_LOADOUT==='1';
+const useCounters=process.env.MW_CAMPAIGN_COUNTER==='1';
+const jointForty=process.env.MW_CAMPAIGN_COUNTER_JOINT==='1';
+const audit=process.env.MW_CAMPAIGN_COUNTER_AUDIT==='1';
+const forceWeapons=process.env.MW_CAMPAIGN_COUNTER_FIRE==='1';
+const fixedDirectory=process.env.MW_CAMPAIGN_COUNTER_MATCH_DIR;
+if(!Number.isSafeInteger(commandsMax)||commandsMax<1||!Number.isSafeInteger(wallMax)||wallMax<1)throw Error('command and wall budgets must be positive integers');
 
 const idOf=(n:number)=>'M'+String(n).padStart(2,'0');
 const write=(file:string,value:unknown)=>{const tmp=file+'.tmp';writeFileSync(tmp,JSON.stringify(value,null,2));renameSync(tmp,file);};
@@ -111,7 +118,7 @@ function createBattleIfPossible(c:Campaign,id:string){
   try{return battleMission(createBattle(c,id,d,true));}
   catch{return undefined;}
 }
-function playerAction(b:Battle):Action{
+function playerAction(b:Battle,alreadyFired:ReadonlySet<string>=new Set()):Action{
   const ready=playerUnits(b).filter(u=>u.main||u.move);
   const alive=b.units.filter(u=>u.side==='enemy'&&u.hp>0);
   const ally=playerUnits(b);
@@ -120,19 +127,36 @@ function playerAction(b:Battle):Action{
   const missionTarget=(u:Unit)=>m.defeatTargets?.includes(u.id)||m.defenseLine?.target===u.id;
   const defenders=m.goal==='defend'||m.goal==='escort';
   const unitsById=new Map(b.units.map(u=>[u.id,u]));
+  if(forceWeapons&&b.mission==='M40'&&b.stage===2){
+    for(const weapon of ['W29','W34']){
+      if(alreadyFired.has(weapon))continue;
+      for(const unit of ready.filter(u=>u.main&&u.weapons.includes(weapon))){
+        const aim=legalTargets(b,unit,weapon).filter(t=>t.plan.hits.some(h=>unitsById.get(h.id)?.model==='B04'))
+          .sort((a,z)=>z.plan.hits.reduce((sum,h)=>sum+h.damage,0)-a.plan.hits.reduce((sum,h)=>sum+h.damage,0))[0];
+        if(aim)return {type:'attack',id:unit.id,weapon,target:aim.target};
+      }
+    }
+  }
   const antiThreat=(u:Unit)=>objectives.length?Math.min(...objectives.map(v=>distance(v.at,u.at))):99;
-  const strikes=(u:Unit)=>{
+  const objectivePressure=(v:Unit)=>objectives.some(o=>v.priorityFacility!==undefined?v.priorityFacility===o.id:!!v.priority);
+  const warning=(u:Unit)=>!!b.warning&&cellsOf(u).some(c=>b.warning!.cells.some(a=>String(a)===String(c.at)));
+  const strikes=(u:Unit,board:Battle=b)=>{
     let best:{action:Action;score:number}|undefined;
-    if(u.main)for(const weapon of u.weapons)for(const {target,plan} of legalTargets(b,u,weapon)){
+    if(u.main)for(const weapon of u.weapons)for(const {target,plan} of legalTargets(board,u,weapon)){
       let score=0;
       for(const hit of plan.hits){
-        const victim=unitsById.get(hit.id)!;
+        const victim=(board===b?unitsById.get(hit.id):board.units.find(x=>x.id===hit.id))!;
         const base=Math.min(hit.damage,victim.hp),kill=hit.damage>=victim.hp;
         const dist=antiThreat(victim);
         score+=(base+(kill?45+victim.atk*.25:0)+Object.entries(hit.parts).reduce((n,[key,damage])=>{
           const left=victim.parts[key]??0;
           return n+Math.min(left,damage)*.12+(left>0&&damage>=left?15:0);
-        },0))*(missionTarget(victim)?1.55:dist<4?1.35:1);
+        },0))*(useCounters?(m.defenseLine?.target===victim.id?3:missionTarget(victim)?2.2:objectivePressure(victim)?2.55:dist<4?1.45:1):
+          (missionTarget(victim)?1.55:dist<4?1.35:1));
+        if(useCounters&&victim.model==='B04'&&!kill){
+          if(weapon==='W29'&&!victim.regenerationSuppressed)score+=Math.max(25,76-hit.damage*.10);
+          if(weapon==='W34'&&(victim.electronicStop?.immuneThrough??0)<board.round)score+=65;
+        }
         if(!kill&&plan.weapon.status==='chill'&&!victim.chill)score+=12;
         else if(!kill&&plan.weapon.electronicEffect==='stop'&&!victim.electronicStop)score+=15;
       }
@@ -151,7 +175,7 @@ function playerAction(b:Battle):Action{
   const active=ready.find(u=>u.main)||ready[0];
   if(!active)return {type:'end'};
   const attack=strikes(active);
-  if(attack&&attack.score>=10)return attack.action;
+  if(attack&&(!useCounters||!active.move)&&attack.score>=10)return attack.action;
   if(active.move){
     const weapons=active.weapons.map(id=>weaponFor(active.model,id));
     const repair=weapons.some(w=>w.kind==='repair'||w.kind==='medic');
@@ -159,11 +183,11 @@ function playerAction(b:Battle):Action{
     const groundAttack=attackWeapons.some(w=>w.layers.includes('ground'));
     const airAttack=attackWeapons.some(w=>w.layers.includes('air'));
     const availableOpponents=alive.filter(o=>cellsOf(o).some(c=>c.layer==='air'?airAttack:groundAttack));
-    const priority=availableOpponents.filter(missionTarget);
+    const priority=availableOpponents.filter(v=>missionTarget(v)||useCounters&&objectivePressure(v));
     const opponents=priority.length?priority:availableOpponents;
     const support=repair?(objectives.length?objectives:ally.filter(a=>a.id!==active.id&&a.hp<a.maxHp)):[];
     // Once primary action has been spent, allow cover/positioning only if threatened.
-    if(!active.main&&!defenders)return {type:'wait',id:active.id};
+    if(!active.main&&!defenders&&!(useCounters&&warning(active)))return {type:'wait',id:active.id};
     const targets=support.length?support:opponents;
     const optimal=support.length?2:Math.min(4,Math.max(1,...attackWeapons.map(w=>w.range[0]+1)));
     const shape=(a:Unit)=>{
@@ -178,6 +202,7 @@ function playerAction(b:Battle):Action{
     },0);
     const atBaseline=shape(active),baseRisk=threatAt(active.at);
     let choice:{score:number;action:Action}|undefined;
+    const candidates:{score:number;action:Action}[]=[];
     for(const path of paths(b,active).values()){
       const end=path.at(-1)!;
       const moved={...active,at:end.at,facing:end.facing,flightLayer:end.flightLayer};
@@ -186,8 +211,26 @@ function playerAction(b:Battle):Action{
       const riskFactor=policy==='fast'?.35:active.hp<active.maxHp/2?1.6:0.9;
       const keepsRoadOpen=m.escort?.route.some(r=>String(r.at)===String(end.at))?7:0;
       const nearObjective=defenders&&!repair&&objectives.some(o=>distance(o.at,end.at)<2)?1:0;
-      const score=progress-newRisk*riskFactor-end.cost*.18-keepsRoadOpen-nearObjective;
-      if(score>(choice?.score??0))choice={score,action:{type:'move',id:active.id,pose:{at:end.at,facing:end.facing,flightLayer:end.flightLayer}}};
+      const warningRisk=useCounters?60*(Number(warning(moved))-Number(warning(active))):0;
+      const score=progress-newRisk*riskFactor-end.cost*.18-keepsRoadOpen-nearObjective-warningRisk;
+      const action={type:'move',id:active.id,pose:{at:end.at,facing:end.facing,flightLayer:end.flightLayer}} as const;
+      if(score>(choice?.score??0))choice={score,action};
+      if(useCounters&&active.main&&score>-8)candidates.push({score,action});
+    }
+    if(useCounters&&active.main){
+      if(warning(active)&&choice&&choice.score>25)return choice.action;
+      let better:{score:number;action:Action}|undefined;
+      for(const candidate of candidates.sort((a,z)=>z.score-a.score).slice(0,3)){
+        const preview=act(b,command(b,candidate.action));
+        const unit=preview?.units.find(u=>u.id===active.id&&u.hp>0&&u.main);
+        if(!preview||!unit||preview.result)continue;
+        const hit=strikes(unit,preview);
+        if(!hit)continue;
+        const value=hit.score+Math.max(-6,Math.min(7,candidate.score))-(active.hp-unit.hp)*1.1;
+        if(value>(better?.score??(attack?.score??0)+7))better={score:value,action:candidate.action};
+      }
+      if(better)return better.action;
+      if(attack&&attack.score>=10)return attack.action;
     }
     if(choice)return choice.action;
   }
@@ -213,24 +256,49 @@ for(let n=lo;n<=hi;n++){
   const isEarned=mode==='earned'&&available(campaign,id,d);
   const route=isEarned?'earned':trialStage?'stage2':'snapshot';
   const snapshot=directCampaign(id,d);
-  const c=loadout(isEarned?train(campaign):snapshot,id,snapshot,!isEarned);
+  const initial=isEarned?train(campaign):snapshot;
+  const mission=directMission(id,d,trialStage);
+  const finale=jointForty&&id==='M40'&&!trialStage?missionFortyStage(d,2):undefined;
+  // Compose a demand profile only. Actual battle data and transition are unchanged.
+  const enemyProfile=mission&&finale?{...mission,enemies:[...mission.enemies,...finale.enemies],...(finale.defeatTargets?{defeatTargets:finale.defeatTargets}:{})}:mission;
+  const counter=useCounters&&enemyProfile&&!fixedDirectory?chooseCounterRoster(initial,enemyProfile,d,
+    roster=>!sortieError({...initial,roster},id,d,!isEarned,trialStage)):undefined;
+  const fixedFile=fixedDirectory?resolve(fixedDirectory,[mode,d,id].join('-')+'.json'):undefined;
+  const fixed=fixedFile?(JSON.parse(readFileSync(fixedFile,'utf8')).campaign.roster as RosterEntry[]):undefined;
+  const c=useCounters?{...initial,roster:fixed??counter?.roster??[]}:loadout(initial,id,snapshot,!isEarned);
   const actions:Action[]=[];
   const elapsedStart=Date.now();
   const record={revision,policy,id,difficulty:d,mode,route,engine:'production-core',campaign:c,
+    counters:counter?.diagnostics??null,fixedRoster:!!fixed,jointRoster:!!finale,
+    roundAudit:[] as (ReturnType<typeof summary>&{newSpawn:string[]})[],
+    specialShots:[] as {weapon:string;stage:number;round:number;unit:string}[],
+    transitions:[] as {from:number;to:number;round:number;survivors:number}[],
     formationCost:rosterCost(c.roster,'official'),recommendedLevel:officialVariant(id,d)?.recommended,
     phases:[] as ReturnType<typeof summary>[],actions, elapsedMs:0, verdict:'unknown', error:''};
   let b:Battle|undefined;
   try{
-    const error=sortieError(c,id,d,!isEarned,trialStage);
+    const error=useCounters&&!counter&&!fixed?'対敵編成で合法な出撃編成を組めません':sortieError(c,id,d,!isEarned,trialStage);
     if(error){record.verdict='blocked';record.error=error;}
     else{
       b=createBattle(c,id,d,!isEarned,trialStage);
+      const fired=new Set<string>();
       for(let i=0;!b.result&&i<commandsMax&&Date.now()-elapsedStart<wallMax;i++){
-        const a:Action=b.side==='enemy'?enemyAction(b):playerAction(b);
+        const a:Action=b.side==='enemy'?enemyAction(b):playerAction(b,fired);
         const next=act(b,command(b,a));
         if(!next){record.verdict='rejected';record.error=JSON.stringify(a);break;}
         actions.push(a);
-        if(next.stage!==b.stage)record.phases.push(summary(b));
+        if(b.side==='player')for(const event of next.events??[]){
+          if(event.kind==='attack'&&['W29','W34'].includes(event.weapon)){
+            fired.add(event.weapon);
+            record.specialShots.push({weapon:event.weapon,stage:b.stage??1,round:b.round,unit:event.source});
+          }
+        }
+        if(next.stage!==b.stage){
+          record.phases.push(summary(b));
+          record.transitions.push({from:b.stage??1,to:next.stage??1,round:b.round,survivors:playerUnits(next).length});
+        }
+        if(audit&&(next.round!==b.round||next.stage!==b.stage||next.result||next.spawned.length!==b.spawned.length))
+          record.roundAudit.push({...summary(next),newSpawn:next.spawned.filter(id=>!b!.spawned.includes(id))});
         b=next;
       }
       record.phases.push(summary(b));

@@ -70,7 +70,7 @@ describe('official campaign foundation',()=>{
 
 it.each([
   ['normal',16,28,6,6,2],
-  ['hard',16,28,8,8,2],
+  ['hard',18,28,8,8,2],
   ['inferno',18,32,9,9,3],
 ] as const)('resolves both adopted M40 stages on %s',(difficulty,firstLimit,secondLimit,initial,reinforcements,waveCount)=>{
   const first=missionFortyStage(difficulty,1);

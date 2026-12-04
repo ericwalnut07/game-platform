@@ -149,6 +149,7 @@ try {
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M20:normal"]').click();
+      await expect(page.getByText(/経路の側面から護衛/)).toBeVisible();
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByText(/輸送車HP 600\/600/).waitFor();
