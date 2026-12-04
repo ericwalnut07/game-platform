@@ -250,6 +250,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const v=b.units.find(v=>v.side===u.side&&v.id!==u.id&&v.hp>0&&cellsOf(v).some(m=>m.layer===target.layer&&same(m.at,target.at)));
     if(!v)return null;
     if(w.kind==='repair'||w.kind==='medic'){
+      if(id==='repairedRepair'&&modelFor(v.model).group!=='ロボット')return null;
       if(w.kind==='medic'?!isInfantry(v.model):isInfantry(v.model)||v.model==='facility'&&!w.facility)return null;
       const bonus=u.model==='repair'||u.model==='engineer'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
       const facilityFactor=w.kind==='repair'&&v.model==='facility'&&['M02','M06','M08','M12','M31'].includes(b.mission)?0.5:1;

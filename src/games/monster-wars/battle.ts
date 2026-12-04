@@ -365,6 +365,9 @@ export function enemyAction(b:Battle):Action{
   const preferredFacility=(v:Unit)=>u.priorityFacility!==undefined?v.id===u.priorityFacility:!!u.priority;
   const weight=(v:Unit)=>v.model==='facility'?(preferredFacility(v)?2:0.35):1;
   const targets=opposed(b,u).filter(v=>v.model!=='facility'||preferredFacility(v)).flatMap(v=>cellsOf(v));
+  const repairTargets=u.model==='R07'?b.units.filter(ally=>ally!==u&&ally.side===u.side&&ally.hp>0&&
+    ally.hp<ally.maxHp&&modelFor(ally.model).group==='ロボット'&&cellsOf(ally).some(cell=>cell.layer==='ground')):[];
+  const repairGap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>repairTargets.flatMap(target=>cellsOf(target).map(t=>distance(c.at,t.at)))));
   const gap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>targets.map(t=>distance(c.at,t.at))));
   const advancesToLine=battleMission(b).defenseLine?.target===u.id;
   const southernEdge=(pose:Pose)=>Math.max(...cellsOf({...u,...pose})
@@ -412,6 +415,15 @@ export function enemyAction(b:Battle):Action{
           if(modelFor(defender.model).facing&&!hit.front)score+=12;
         }
       }
+      if(plan.support){
+        const ally=b.units.find(target=>target.id===plan.support?.id)!;
+        score+=plan.support.amount*(ally.hp*2<ally.maxHp?1.5:1);
+        if(ally.model==='R15'||ally.model==='R06')score+=15;
+      }
+      if(id==='mucusSpread')score+=12*plan.hits.filter(hit=>{
+        const defender=b.units.find(unit=>unit.id===hit.id)!;
+        return hit.damage<defender.hp&&(defender.bound?.immuneThrough??0)<b.round;
+      }).length;
       // An attack now is more reliable than damage telegraphed for the next round.
       if(u.model==='K28'){
         if(id==='balflareFlame'&&plan.hits.length>1)score+=35;
@@ -449,7 +461,10 @@ export function enemyAction(b:Battle):Action{
     const danger=u.hp-safe.hp;
     const cost=last.cost/10+danger/4;
     const obstruction=u.model==='valneck'?2*(blockage(pose.at)-currentBlockage):0;
-    const approach=u.model==='K28'?Math.max(0,gap(u)-3)-Math.max(0,remaining-3):gap(u)-remaining;
+    const rangePenalty=(distance:number)=>Math.max(0,4-distance,distance-8);
+    const approach=u.model==='K28'?Math.max(0,gap(u)-3)-Math.max(0,remaining-3):
+      u.model==='R05'&&targets.length?rangePenalty(gap(u))-rangePenalty(remaining):
+      repairTargets.length?repairGap(u)-repairGap(fake):gap(u)-remaining;
     offer(approach*5+forward+obstruction-cost,action);
     if(u.main&&same(safe.at,pose.at)){
       attacks(board,fake,action,cost);
