@@ -376,7 +376,7 @@ export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan
   if(!u.main||!canArm(b,u,id))return [];
   const w=weaponFor(u.model,id),seen=new Set<string>(),list:{target:Target;plan:Plan}[]=[];
   const area=w.shape==='cross'||w.shape==='square';
-  const cone=w.shape==='cone'&&w.status==='burn';
+  const cone=w.shape==='cone'&&w.status==='burn'&&!w.directed;
   const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'&&w.kind!=='analysis'?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
   for(const {at,layer} of candidates){
     const offsets:Cell[]=area?[[0,0],[0,1],[1,0],[-1,0],[0,-1],...(w.shape==='square'?[[1,1],[-1,1],[1,-1],[-1,-1]] as Cell[]:[])]:[[0,0]];
@@ -483,6 +483,7 @@ export function enemyAction(b:Battle):Action{
         if(id==='skyraDive'||id==='wingBlade')score+=8;
       }
       if(u.model==='K16'&&id==='aerosBomb'&&plan.hits.length>=2)score+=25;
+      if(id==='airMedullaCold'&&plan.hits.length>=2)score+=25;
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;

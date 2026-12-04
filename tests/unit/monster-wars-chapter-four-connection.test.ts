@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import { cellsOf } from '../../src/games/monster-wars/grid';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
-import { enemyAction } from '../../src/games/monster-wars/battle';
+import { enemyAction, movement } from '../../src/games/monster-wars/battle';
 import { directCampaign, sortieError } from '../../src/games/monster-wars/campaign';
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
 
@@ -57,4 +58,51 @@ it('protects up to three other robots, keeps only the strongest barrier and clea
   expect(target.barriers?.[source.id]).toBeUndefined();
   expect(shot()).toBeGreaterThan(protectedDamage);
   expect(planAttack(battle,source,'shieldronBarrier',aim)).toBeNull();
+});
+
+it('opens M27, M31 and M34 in all three difficulties',()=>{
+  for(const id of ['M27','M31','M34'])for(const difficulty of threeDifficulties){
+    const campaign=directCampaign(id,difficulty);
+    expect(sortieError(campaign,id,difficulty,true),id+':'+difficulty).toBe('');
+    expect(createBattle(campaign,id,difficulty,true).units.length).toBeGreaterThan(1);
+  }
+});
+
+it('applies Medulla air-only cold across its entire surrounding area',()=>{
+  const b=createBattle(directCampaign('M27','inferno'),'M27','inferno',true);
+  b.terrain.fill('plain');
+  b.side='enemy';
+  const medulla=unit({id:'a',model:'airMedulla',at:[6,6],facing:0},'enemy',1,100);
+  const first=unit({id:'air1',model:'helicopter',at:[6,4],facing:0},'player',1,100);
+  const second=unit({id:'air2',model:'helicopter',at:[8,7],facing:0},'player',1,100);
+  const tank=unit({id:'tank',model:'tank',at:first.at,facing:0},'player',1,100);
+  b.units=[medulla,first,second,tank];
+  const cold=planAttack(b,medulla,'airMedullaCold',{at:first.at,layer:'air'})!;
+  expect(cold.hits.map(hit=>hit.id)).toEqual(['air1','air2']);
+  resolveAttack(b,medulla,'airMedullaCold',cold);
+  expect(first.chill?.through).toBe(3);
+  expect(tank.chill).toBeUndefined();
+});
+
+it('preserves fusion biological weapons and respective occupancy during successful EMP',()=>{
+  const b=createBattle(directCampaign('M31','inferno'),'M31','inferno',true);
+  b.terrain.fill('plain');
+  const wyvern=unit({id:'w',model:'cyberWyvern',at:[6,6],facing:0},'enemy',1,100);
+  const pillar=unit({id:'p',model:'bioPillar',at:[10,7],facing:0},'enemy',1,100);
+  const helicopter=unit({id:'h',model:'helicopter',at:[6,4],facing:0},'player',1,100);
+  const apc=unit({id:'c',model:'apc',at:[10,6],facing:0},'player',1,100);
+  const second=unit({id:'h2',model:'helicopter',at:[10,6],facing:0},'player',1,100);
+  b.units=[wyvern,pillar,helicopter,apc,second];
+  const air={at:helicopter.at,layer:'air'} as const;
+  const baseline=planAttack(b,wyvern,'cyberWyvernBeam',air)!.hits[0]!.damage;
+  expect(planAttack(b,wyvern,'cyberWyvernMissile',air)).not.toBeNull();
+  applyElectronicStop(b,wyvern);
+  expect(movement(wyvern,b.round)).toBe(5);
+  expect(planAttack(b,wyvern,'cyberWyvernMissile',air)).toBeNull();
+  expect(planAttack(b,wyvern,'cyberWyvernClaw',air)).not.toBeNull();
+  expect(planAttack(b,wyvern,'cyberWyvernBeam',air)!.hits[0]!.damage).toBeLessThan(baseline);
+  expect(planAttack(b,pillar,'bioPillarWave',{at:apc.at,layer:'ground'})!.hits.map(hit=>hit.id)).toEqual(['c','h2']);
+  applyElectronicStop(b,pillar);
+  expect(cellsOf(pillar).map(cell=>cell.layer)).toEqual(['ground','air']);
+  expect(movement(pillar,b.round)).toBe(4);
 });

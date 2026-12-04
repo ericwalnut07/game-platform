@@ -61,7 +61,7 @@ function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
 }
 function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
   // Infantry may aim the flamethrower in any of the four cardinal directions.
-  if(w.status!=='burn'||w.shape!=='cone')return u;
+  if(w.status!=='burn'||w.shape!=='cone'||w.directed)return u;
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
 }
@@ -471,7 +471,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
-      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'&&v.model!=='shieldron'){
+      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'&&v.model!=='shieldron'&&!['airMedulla','bioPillar','cyberWyvern'].includes(v.model)){
         v.shellBreak=Math.max(v.shellBreak??0,3+extension);
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
       }
