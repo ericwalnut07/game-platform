@@ -53,6 +53,7 @@ function origins(u:Unit,w:Weapon){
 }
 function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
   const d=sub(at,origin),f=dot(d,vector[u.facing]),side=dot(d,vector[((u.facing+1)%4) as Unit['facing']]);
+  if(w.directed==='right')return side>=0;
   if(w.directed==='frontRight')return f>=0&&side>=0;
   if(w.directed==='rearCone')return f<0&&Math.abs(side)<=-f;
   if(w.directed==='cardinal')return f>0&&side===0;
@@ -124,7 +125,8 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
   const chimeraWeakPart=u.model==='B02'&&part&&(['bioShell','regenOrgan'].includes(part)?
     attr==='heat'||attr==='cold':attr==='shell'||attr==='electric');
-  const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):undefined;
+  const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):
+    part&&u.model==='B03'?(['control','reactor','mechArm','mechHead'].includes(part)?'mechanical':part==='chest'||part==='belly'?'fusion':'biological'):undefined;
   const weakPart=kind==='biological'?(attr==='heat'||attr==='cold'):
     kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
   return Math.max(25,Math.min(200,base+25*Number(weakPart||!!chimeraWeakPart)-reduction-adaptation-robotAdaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
@@ -180,7 +182,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   if(metric&&((metric.metric==='gun'&&attr==='gun')||(metric.metric==='shell'&&attr==='shell')||
     (metric.metric==='ground'&&layer==='ground')||((metric.metric==='airKills'||metric.metric==='airDamage')&&layer==='air')||
     (metric.metric==='longRangeDamage'&&distance(at,origin)>=7)||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
-    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='movedFour'&&u.moved>=4)||(metric.metric==='multiHit'&&(w.hits??1)>=2)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
+    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='movedThree'&&u.moved>=3)||
+    (metric.metric==='flankDamage'&&m.facing&&!frontal(v,at,origin))||(metric.metric==='robotElectric'&&m.group==='ロボット'&&attr==='electric')||(metric.metric==='movedFour'&&u.moved>=4)||(metric.metric==='multiHit'&&(w.hits??1)>=2)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
   const guard=v.guarding?(v.equipment.includes('P16')?45:(m.defense??30)):0;
   const forest=layer==='ground'&&['forest','rubble'].includes(terrainAt(b,at))&&['一般歩兵','狙撃兵'].includes(m.group);
   const isFront=frontal(v,at,origin);
@@ -338,7 +341,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const body=new Map<string,ReturnType<typeof hitAmount>>();
     groups.set(undefined,body);
     let at=target.at,layer=target.layer,front=false,highest=-1;
-    const intrinsicBarrier=v.model==='B03'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
+    const intrinsicBarrier=v.model==='B03'&&!w.indirect&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
       (nexaComplement(b,v)?30:15):
       v.model==='B04'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?(genesionFormOf(v)?.barrier??0):0;
     const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}).filter(([source])=>
@@ -457,6 +460,9 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(major(v))record(b,u,'large',actual);
     if(w.shape&&w.shape!=='single')record(b,u,'area',actual);
     if(u.moved)record(b,u,'moved',actual);
+    if(u.moved>=3)record(b,u,'movedThree',actual);
+    if(modelFor(v.model).facing&&!h.front)record(b,u,'flankDamage',actual);
+    if(w.attribute==='electric'&&modelFor(v.model).group==='ロボット')record(b,u,'robotElectric',actual);
     if(u.moved>=4)record(b,u,'movedFour',actual);
     if((w.hits??1)>1&&h.damage>0)record(b,u,'multiHit',Math.ceil(actual/(h.damage/(w.hits??1))));
     if(h.front)record(b,v,'frontal',actual);

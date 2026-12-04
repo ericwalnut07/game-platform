@@ -3,7 +3,7 @@ import { cellsOf } from '../../src/games/monster-wars/grid';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { enemyAction, movement } from '../../src/games/monster-wars/battle';
-import { directCampaign, sortieError } from '../../src/games/monster-wars/campaign';
+import { directCampaign, rosterEntryReady, sortieError } from '../../src/games/monster-wars/campaign';
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
 
 it('opens M25 and M29 in all difficulties',()=>{
@@ -105,4 +105,33 @@ it('preserves fusion biological weapons and respective occupancy during successf
   applyElectronicStop(b,pillar);
   expect(cellsOf(pillar).map(cell=>cell.layer)).toEqual(['ground','air']);
   expect(movement(pillar,b.round)).toBe(4);
+});
+
+it('connects four player models and opens all M32 variants',()=>{
+  for(const model of ['specialOps','fireSupportCar','mobileTank','emTank'])
+    expect(rosterEntryReady({model,weapons:[],equipment:[]})).toBe(true);
+  for(const difficulty of threeDifficulties){
+    const campaign=directCampaign('M32',difficulty);
+    expect(sortieError(campaign,'M32',difficulty,true)).toBe('');
+    expect(createBattle(campaign,'M32',difficulty,true).units.some(unit=>unit.model==='B03')).toBe(true);
+  }
+});
+
+it('keeps Nexa mechanical fire under EMP and disables the chest forecast when the chest is broken',()=>{
+  const b=createBattle(directCampaign('M32','normal'),'M32','normal',true);
+  b.terrain.fill('plain');
+  b.round=3;
+  const nexa=unit({id:'nexa',model:'B03',at:[6,6],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[8,3],facing:2},'player',1,100);
+  const aim={at:tank.at,layer:'ground'} as const;
+  b.units=[nexa,tank];
+  const initial=planAttack(b,nexa,'nexaBeam',aim)!.hits[0]!.damage;
+  applyElectronicStop(b,nexa);
+  const stopped=planAttack(b,nexa,'nexaBeam',aim);
+  expect(stopped?.hits[0]?.damage).toBeLessThan(initial);
+  tank.at=[7,3];
+  const line={at:tank.at,layer:'ground'} as const;
+  expect(planAttack(b,nexa,'nexaFusion',line,{prepare:true})?.origin).toEqual([7,6]);
+  nexa.parts.chest=0;
+  expect(planAttack(b,nexa,'nexaFusion',line,{prepare:true})).toBeNull();
 });
