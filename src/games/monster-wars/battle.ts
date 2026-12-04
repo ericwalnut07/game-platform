@@ -1,6 +1,8 @@
+import { launchCarrierUnits } from './carrier-generation';
+import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { genesionOrgan, canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
+import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, type Plan } from './attack';
 import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
@@ -16,10 +18,12 @@ export type Action =
   | { type:'end' } | { type:'retreat' };
 export type Command = { battleId:number; revision:number; action:Action };
 const largeBound=(u:Unit)=>typeof modelFor(u.model).size==='number'&&Number(modelFor(u.model).size)>=2;
+const carrierImmobile=(u:Unit)=>u.model==='R19'&&u.parts.propulsionL===0&&u.parts.propulsionR===0;
 const boundAt=(u:Unit,round:number|undefined)=>!!u.bound&&(round===undefined||u.bound.through>=round);
-export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:u.model==='R18'?(u.titanMode?.melee?4:2):modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(['K21','K22','R18'].includes(u.model)?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+const omnicronLegsBroken=(u:Unit)=>u.model==='R20'&&u.parts.legL===0&&u.parts.legR===0;
+export const movement=(u:Unit,round?:number)=>omnicronLegsBroken(u)?0:trigenosImmobile(u)||apocalypseImmobile(u)||carrierImmobile(u)||fortressImmobile(u)?0:Math.max(u.model==='R20'?0:1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):((u.model==='R20'?omnicronMove(u):genesionFormOf(u)?.move)??(u.model==='B02'&&u.chimeraMode?.biological?4:u.model==='R18'?(u.titanMode?.melee?4:2):modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(['K21','K22','K23','K26','R17','R18'].includes(u.model)?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'),u.model==='R18'&&u.parts.waist===0?1:0);
+  return !u.move||!u.hp||omnicronLegsBroken(u)||u.model==='R20'&&movement(u,b.round)===0||trigenosImmobile(u)||apocalypseImmobile(u)||fortressImmobile(u)||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0||carrierImmobile(u)?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'),u.model==='R18'&&u.parts.waist===0||u.model==='R17'&&u.parts.engine===0?1:0);
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -66,6 +70,7 @@ function reactions(b:Battle,u:Unit){
 }
 function move(b:Battle,u:Unit,path:Step[]){
   const budget=movement(u,b.round);
+  const origin=u.at;
   u.move=false;u.usedMovement=true;u.moved=0;
   for(const s of path){
     if(s.cost>(modelFor(u.model).airMove?budget:movement(u,b.round))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
@@ -78,6 +83,7 @@ function move(b:Battle,u:Unit,path:Step[]){
     reactions(b,u);
     if(u.hp<=0)break;
   }
+  if(u.model==='scoutCar')u.scoutDistance=distance(origin,u.at);
   if(tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
 }
 export function predictMove(b:Battle,u:Unit,path:Step[]){
@@ -161,6 +167,8 @@ function startSide(b:Battle,side:Side){
     if(u.side===side){
       clearIssuedSupport(b,u);
       delete u.usedOrgans;
+      delete u.scoutDistance;
+      if(u.omnicronAdaptation)u.omnicronAdaptation=u.omnicronAdaptation.filter(e=>e.until>b.round);
       if(u.resistAdaptations)u.resistAdaptations=u.resistAdaptations.filter(e=>e.until>b.round);
       if(u.robotAdaptation&&u.robotAdaptation.until<=b.round)delete u.robotAdaptation;
       if(u.genesionAdaptation)u.genesionAdaptation=u.genesionAdaptation.filter(e=>e.until>b.round);
@@ -169,8 +177,10 @@ function startSide(b:Battle,side:Side){
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&controllableUnit(u);
     u.move=u.main=ready&&!electronicallyStopped(b,u);
-    const attacks=u.main?(u.model==='B04'?genesionActions(b,u):(b.difficulty==='inferno'||b.difficulty==='hard'&&!battleMission(b).formal)?modelFor(u.model).hardActions:undefined):undefined;
-    if(attacks!==undefined)u.attacksLeft=attacks;
+    const attacks=u.main?(u.model==='R20'?omnicronActions(u,b,!!battleMission(b).formal):u.model==='B04'?genesionActions(b,u):['K23','K26'].includes(u.model)?(battleMission(b).formal?({easy:1,normal:1,hard:2,hardest:3,inferno:2}[b.difficulty]):({easy:1,normal:2,hard:2,hardest:3,inferno:3}[b.difficulty])):(b.difficulty==='inferno'||b.difficulty==='hard'&&!battleMission(b).formal)?modelFor(u.model).hardActions:undefined):undefined;
+    if(u.main&&u.model==='R17')u.attacksLeft=battleMission(b).formal?(b.difficulty==='inferno'?2:1):
+      ({easy:1,normal:1,hard:2,hardest:2,inferno:3}[b.difficulty]);
+    else if(attacks!==undefined)u.attacksLeft=attacks;
     else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
@@ -204,8 +214,17 @@ function startSide(b:Battle,side:Side){
     }
     if(ready){u.moved=0;u.usedMovement=false;u.discount=u.equipment.includes('P20');u.guarding=false;delete u.overwatch;}
   }
+  if(side==='enemy')for(const u of b.units){
+    if(u.side!=='enemy'||!u.hp||!controllableUnit(u)||electronicallyStopped(b,u)||!u.bound||u.bound.frozen||u.bound.through<b.round)continue;
+    const source=b.units.find(model=>model.id===u.bound?.source&&model.model==='bindCar'&&model.side==='player');
+    if(!source)continue;
+    const {bound,...withoutBind}=u;
+    const before=movement(withoutBind,b.round);
+    const after=largeBound(u)?movement(u,b.round):0;
+    record(b,source,'blockedMovement',Math.max(0,before-after));
+  }
 }
-function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'|'armorBreak'|'bound'|'regenerationSuppressed'){
+function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'|'armorBreak'|'bound'|'freeze'|'regenerationSuppressed'){
   if(u.hp>0)emit(b,{kind:'status',target:u.id,status,at:u.at,layer:modelFor(u.model).layer,cleared:true});
 }
 function advanceTransport(b:Battle){
@@ -245,22 +264,23 @@ function endSide(b:Battle){
     for(const status of ['armorBreak','regenerationSuppressed'] as const){
       if(u[status]&&--u[status]===0){delete u[status];statusCleared(b,u,status);}
     }
-    if(u.bound?.through===b.round)statusCleared(b,u,'bound');
+    if(u.bound?.through===b.round)statusCleared(b,u,u.bound.frozen?'freeze':'bound');
     if(u.bound&&u.bound.immuneThrough<=b.round)delete u.bound;
     if(u.flightBlock&&u.flightBlock.immuneThrough<=b.round)delete u.flightBlock;
     if(u.chill&&u.chill.through<=b.round){delete u.chill;statusCleared(b,u,'chill');}
   }
   if(b.side==='player'){startSide(b,'enemy');return;}
   if(b.warning&&b.round>=b.warning.due){
-    if(b.warning.weapon==='genesionNova')cancelWarning(b,b.units.find(u=>u.id===b.warning?.source)!);
+    if(omnicronWarning(b.warning.weapon)||b.warning.weapon==='genesionNova'||['K23HeatArea','K23BeamLine','K26FinalHeat','K26Quake','carrierBomb','fortressPiercer','fortressSuppression'].includes(b.warning.weapon))cancelWarning(b,b.units.find(u=>u.id===b.warning?.source)!);
     else if(b.warning.delays===0){b.warning.due++;b.warning.delays++;}
     else cancelWarning(b,b.units.find(u=>u.id===b.warning?.source)!);
   }
   for(const u of b.units.filter(u=>u.hp>0&&u.burn)){
     const burn=u.burn!;
-    const size=modelFor(u.model).size, percent=size===1?5:size==='long'?4:size===2?3:2;
-    const loss=Math.min(u.hp,Math.max(1,Math.floor(u.maxHp*percent/100)));
+    const size=modelFor(u.model).size, percent=['K26','R17','R20'].includes(u.model)?1:size===1?5:size==='long'?4:size===2?3:2;
+    const loss=Math.min(u.hp,Math.max(1,Math.floor(u.maxHp*(u.model==='R19'?1:percent)/100)));
     u.hp-=loss;
+    advanceOmnicron(u);
     const source=b.units.find(v=>v.id===burn.source);
     emit(b,{kind:'damage',target:u.id,amount:loss,cause:'burn'});
     if(source)record(b,source,'damage',loss);
@@ -272,6 +292,7 @@ function endSide(b:Battle){
   missionResult(b);
   if(b.result)return;
   placeReinforcements(b);
+  launchCarrierUnits(b,battleMission(b));
   missionResult(b,true);
   if(b.result)return;
   b.round++;startSide(b,'player');
@@ -321,7 +342,12 @@ export function act(state:Battle,command:Command):Battle|null{
         const target=active?active.target:a.target;
         const plan=planAttack(b,u,a.weapon,target,active?{fixed:active.cells}:{prepare:true});
         if(!plan)return null;
-        const organ=genesionOrgan(u,a.weapon);
+        if(a.weapon==='carrierBomb')u.move=false;
+        const organ=genesionOrgan(u,a.weapon)??trigenosOrgan(b,u,plan.weapon,plan.origin,!!active)??apocalypseOrgan(u,a.weapon);
+        if(u.model==='K23'&&!organ)return null;
+        if(['K23','K26','R17','R20'].includes(u.model)&&plan.weapon.telegraph)u.move=false;
+        const turrets=fortressOrgans(u,plan.weapon);
+        if(turrets.length)(u.usedOrgans??=[]).push(...turrets);
         if(organ)(u.usedOrgans??=[]).push(organ);
         if(u.attacksLeft!==undefined)u.attacksLeft--;
         u.main=(u.attacksLeft??0)>0;
@@ -342,7 +368,7 @@ export function act(state:Battle,command:Command):Battle|null{
         break;
       }
       case 'guard': {
-        if(!u.main)return null;
+        if(!u.main||u.model==='R17'&&(u.attacksLeft??1)>1)return null;
         if(u.model==='B04'&&b.warning?.source===u.id&&b.warning.weapon==='genesionNova'&&
           b.warning.due===b.round&&(u.attacksLeft??0)>1){
           u.attacksLeft!--;
@@ -356,6 +382,7 @@ export function act(state:Battle,command:Command):Battle|null{
       }
       case 'wait': {
         if(!u.main&&!u.move)return null;
+        if(u.model==='R17'&&(u.attacksLeft??1)>1){u.attacksLeft!--;break;}
         u.main=false;u.move=false;break;
       }
     }
@@ -375,11 +402,13 @@ export const command=(b:Battle,action:Action):Command=>({battleId:b.id,revision:
 export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan}[]{
   if(!u.main||!canArm(b,u,id))return [];
   const w=weaponFor(u.model,id),seen=new Set<string>(),list:{target:Target;plan:Plan}[]=[];
-  const area=w.shape==='cross'||w.shape==='square';
+  const area=w.shape==='cross'||w.shape==='square',wide=wideBlastOffsets(u,w.shape);
   const cone=w.shape==='cone'&&w.status==='burn'&&!w.directed;
-  const candidates=cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'&&w.kind!=='analysis'?b.units.filter(v=>v.side===u.side&&v.hp>0&&v.id!==u.id):opposed(b,u)).flatMap(v=>cellsOf(v));
+  const fortCells:Array<{at:Cell;layer:'ground'}>=[];
+  if(w.kind==='fortify')for(let y=u.at[1]-2;y<=u.at[1]+2;y++)for(let x=u.at[0]-2;x<=u.at[0]+2;x++)fortCells.push({at:[x,y],layer:'ground'});
+  const candidates=w.kind==='fortify'?fortCells:cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'&&w.kind!=='analysis'?b.units.filter(v=>v.side===u.side&&v.hp>0&&(v.id!==u.id||id==='carrierBarrier')):opposed(b,u)).flatMap(v=>cellsOf(v));
   for(const {at,layer} of candidates){
-    const offsets:Cell[]=area?[[0,0],[0,1],[1,0],[-1,0],[0,-1],...(w.shape==='square'?[[1,1],[-1,1],[1,-1],[-1,-1]] as Cell[]:[])]:[[0,0]];
+    const offsets:Cell[]=wide??(area?[[0,0],[0,1],[1,0],[-1,0],[0,-1],...(w.shape==='square'?[[1,1],[-1,1],[1,-1],[-1,-1]] as Cell[]:[])]:[[0,0]]);
     for(const offset of offsets){
       const next=add(at,offset),k=layer+':'+next;
       if(seen.has(k)||!inside(next,b.size))continue;
@@ -465,6 +494,7 @@ export function enemyAction(b:Battle):Action{
       }
       if(plan.barrierGroup)score+=plan.barrierGroup.reduction*1.25-(plan.barrierGroup.reduction===0?35:0);
       if(plan.command)score+=plan.command.ready>=2?110+plan.command.ready*15:plan.command.ready?20:-35;
+      if(plan.repairGroup) score+=plan.repairGroup.reduce((sum,e)=>sum+e.amount,0);
       if(plan.support){
         const ally=b.units.find(target=>target.id===plan.support?.id)!;
         score+=plan.support.amount*(ally.hp*2<ally.maxHp?1.5:1);
@@ -486,6 +516,12 @@ export function enemyAction(b:Battle):Action{
       if(id==='airMedullaCold'&&plan.hits.length>=2)score+=25;
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
+      if(u.model==='R20'){
+        const phase=omnicronPhase(u);
+        if(phase===1&&id==='omniEmp')score+=18*plan.hits.length;
+        if(phase===2&&!m&&plan.weapon.range[0]>=2)score+=20;
+        if(phase===3&&(id==='omniBurst'||id==='omniFocus'))score+=30;
+      }
       if(plan.weapon.telegraph)score=score*0.65+25;
       if(u.model==='K22'){
         if(id==='zelganosCollapse'&&plan.hits.length>=2)score+=30;
@@ -521,7 +557,7 @@ export function enemyAction(b:Battle):Action{
       attacks(board,fake,action,cost);
     }
   }
-  if(armored&&u.main){
+  if(armored&&u.main&&(u.model!=='R17'||(u.attacksLeft??1)===1)){
     const defended={...b,units:b.units.map(v=>v===u?{...v,guarding:true}:v)};
     const exposure=(board:Battle,attacker:Unit)=>Math.max(0,...attacker.weapons.flatMap(id=>
       legalTargets(board,attacker,id).filter(({plan})=>!plan.weapon.telegraph)
@@ -542,12 +578,13 @@ export function enemyAction(b:Battle):Action{
     const weapon=u.weapons.find(id=>weaponFor(u.model,id).overwatch&&canArm(b,u,id));
     if(weapon)return {type:'watch',id:u.id,weapon};
   }
-  return {type:u.main?'guard':'wait',id:u.id};
+  return {type:u.main&&(u.model!=='R17'||(u.attacksLeft??1)===1)?'guard':'wait',id:u.id};
 }
 
 function projectedPosition(b:Battle,u:Unit,path:Step[]):{board:Battle; moved:Unit}{
   const last=path.at(-1)!;
   const moved:Unit={...u,at:last.at,facing:last.facing,flightLayer:last.flightLayer,usedMovement:true,moved:path.reduce((total,step,index)=>total+distance(path[index-1]?.at??u.at,step.at),0)};
+  if(u.model==='scoutCar')moved.scoutDistance=distance(u.at,last.at);
   const terrain=[...b.terrain];
   for(const step of path)for(const [x,y] of step.destroyed)terrain[y*b.size+x]='rubble';
   return {board:{...b,terrain,units:b.units.map(v=>v===u?moved:v)},moved};
@@ -559,6 +596,10 @@ function gap(a:Unit,b:Unit){
 
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
   if(plan.flightBlock)return 24;
+  if(plan.construct){
+    const ally=b.units.find(v=>v.side===u.side&&v.hp>0&&cellsOf(v).some(c=>c.layer==='ground'&&same(c.at,plan.construct!.at)));
+    return ally?localThreat(b,ally,opposed(b,ally))*plan.construct.percent/100:0;
+  }
   const support=plan.support;
   if(support){
     const target=b.units.find(v=>v.id===support.id)!;

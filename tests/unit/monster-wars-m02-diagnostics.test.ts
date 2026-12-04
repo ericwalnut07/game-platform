@@ -43,7 +43,7 @@ function defend(b:Battle):Action {
   return fallback;
 }
 
-function run(c:Campaign,mission:'M01'|'M02',difficulty:'easy'|'normal',defensive=false){
+function run(c:Campaign,mission:'M01'|'M02',difficulty:'normal',defensive=false){
   const error=sortieError(c,mission,difficulty);
   if(error)throw Error(error);
   const i=mission==='M01'?0:1;
@@ -80,32 +80,23 @@ function run(c:Campaign,mission:'M01'|'M02',difficulty:'easy'|'normal',defensive
 }
 
 it('reports the Normal M02 comparison scenarios and verifies terminal result persistence',()=>{
-  let c={...freshCampaign('official'),roster:rosters.MVP01};
-  const clear=(difficulty:'easy'|'normal')=>{
-    const b=run(c,'M01',difficulty).b;
-    expect(b.result).toBe('win');
-    c=award({...c,nextBattle:c.nextBattle+1},'M01',difficulty,b.id,b.stats);
-    const group=difficulty==='easy'?'対空車両':'戦車';
-    for(let next=levelUp(c,group);next!==c;next=levelUp(c,group))c=next;
-    return c;
-  };
-  const normal=clear('normal');
-  c={...freshCampaign('official'),roster:rosters.MVP01};
-  expect(normal.open).not.toEqual(expect.arrayContaining(['aa','helicopter','W14']));
-  const easy=clear('easy');
-  const mixed=clear('normal');
-  const baseline=rosters.normal02.map(e=>({...e,weapons:e.weapons.map(id=>id==='W13'?'W01':id)}));
+  const initial={...freshCampaign('official'),roster:rosters.MVP01};
+  const m01=run(initial,'M01','normal').b;
+  expect(m01.result).toBe('win');
+  let normal=award({...initial,nextBattle:initial.nextBattle+1},'M01','normal',m01.id,m01.stats);
+  expect(normal.wins).toEqual({'normal:M01':1});
+  expect(normal.open).toEqual(expect.arrayContaining(['aa','helicopter','W14','repair']));
+  for(let next=levelUp(normal,'戦車');next!==normal;next=levelUp(normal,'戦車'))normal=next;
+  const baseline=[entry('tank',['W09']),entry('aa',['W14']),entry('aa'),entry('repair'),entry('apc'),entry('infantry',['W01'])];
   const generic=[entry('tank',['W09']),entry('apc'),entry('helicopter'),entry('aa',['W14']),entry('repair'),entry('infantry',['W01'])];
   const substitute=[entry('tank',['W09']),entry('apc'),entry('apc'),entry('infantry',['W01']),entry('infantry',['W01'])];
   const recommended=officialVariant('M02','normal')!.recommended!;
-  const atRecommended=(roster:typeof baseline):Campaign=>({...mixed,roster,levels:Object.fromEntries(roster.map(e=>[modelFor(e.model).group,totalXp(recommended)]))});
+  const atRecommended=(roster:typeof baseline):Campaign=>({...normal,roster,levels:Object.fromEntries(roster.map(e=>[modelFor(e.model).group,totalXp(recommended)]))});
   const cases=[
-    ['A',{...mixed,roster:baseline},false],
-    ['B',{...mixed,roster:baseline},true],
-    ['C-alt',{...normal,roster:substitute},true],
-    ['D',{...easy,roster:baseline},true],
-    ['E',atRecommended(generic),true],
-    ['F',atRecommended(baseline),true],
+    ['ordinary',{...normal,roster:baseline},false],
+    ['defensive',{...normal,roster:baseline},true],
+    ['no-specialist',{...normal,roster:substitute},true],
+    ['mixed-at-recommendation',atRecommended(generic),true],
   ] as const;
   for(const [scenario,c,defensive] of cases){
     const {b,trace,initial}=run(c,'M02','normal',defensive);
@@ -114,7 +105,7 @@ it('reports the Normal M02 comparison scenarios and verifies terminal result per
     const saved=decode(JSON.parse(JSON.stringify(encode(settled,'m02-'+scenario))),'official').payload;
     expect(saved.battle?.result).toBe(b.result);
     expect(saved.battle?.report?.clear).toBe(b.result==='win'?'first':'none');
-    expect(saved.campaign.xp-c.xp).toBe(b.result==='win'?489:0);
+    expect(saved.campaign.xp-c.xp).toBe(b.result==='win'?750:0);
     if(process.env.MW_M02_TRACE==='1')console.log(JSON.stringify({scenario,result:b.result,round:b.round,reason:b.reason,
       cap:officialVariant('M02','normal')!.cost,cost:rosterCost(c.roster,'official'),open:c.open,wins:c.wins,
       levels:Object.fromEntries(c.roster.map(e=>{const group=modelFor(e.model).group;return [group,level(c.levels[group]??0)];})),

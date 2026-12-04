@@ -76,8 +76,11 @@ try{
     });
     const choice=vfx.locator('[data-vfx-trial]');
     const options=await choice.locator('option').evaluateAll(rows=>rows.map(row=>[row.value,row.dataset.weapon]));
-    assert.equal(options.length,101);
-    assert.equal(new Set(options.map(([,key])=>key)).size,100);
+    const previewWeapons=new Set(options.map(([,key])=>key));
+    assert.ok(previewWeapons.size>=100);
+    assert.equal(options.length,previewWeapons.size+1);
+    assert.deepEqual(options.filter(([,key])=>key==='helicopter').length,2);
+    assert.ok(previewWeapons.has('heavyRifle'));
     const patterns=new Set();
     for(const [index,key] of options){
       if(index==='10')await setting.selectOption('fast');

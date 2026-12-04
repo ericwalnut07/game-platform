@@ -44,15 +44,15 @@ it('validates the registered models, fixed weapons, parts and gates',()=>{
   expect([...hardEnemies].filter(key=>!resolveHardEnemy(key)).sort()).toEqual([]);
 });
 
-it('resolves adopted Easy gear while preventing unsupported effects at sortie',()=>{
-  const owned=unlockedOfficialContent(Object.fromEntries(missionIdsOfficial.map(id=>['easy:'+id,1])));
+it('resolves adopted Normal gear while preventing unsupported effects at sortie',()=>{
+  const owned=unlockedOfficialContent(Object.fromEntries(missionIdsOfficial.map(id=>['normal:'+id,1])));
   expect(owned.filter(id=>/^W\d+$/.test(id)).length).toBe(22);
   expect(owned.filter(id=>equipment[id]).length).toBe(14);
   expect(owned.filter(id=>models[id]?.slots).length).toBe(40);
   const pending={model:'assault',weapons:['W02'],equipment:[]};
   expect(rosterEntryReady(pending)).toBe(false);
   const c=freshCampaign('official');
-  expect(()=>createBattle({...c,open:[...c.open,'assault','W02'],roster:[pending]},'M01','easy')).toThrow('未接続');
+  expect(()=>createBattle({...c,open:[...c.open,'assault','W02'],roster:[pending]},'M01','normal')).toThrow('未接続');
   expect(weapons.W50).toMatchObject({kind:'flightBlock',range:[1,5],cost:4,effectRounds:2});
   expect(models.K22?.affinity?.electric).toBe(75);
 });

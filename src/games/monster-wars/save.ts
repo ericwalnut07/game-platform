@@ -1,3 +1,4 @@
+import { omnicronOrgan } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
@@ -75,15 +76,28 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
     b.size===m.size&&(c.edition==='official'?['normal','hard','inferno'].includes(b.difficulty):['easy','normal'].includes(b.difficulty))&&['player','enemy'].includes(b.side)&&
     (!b.result||['win','loss','retreat'].includes(b.result))&&Array.isArray(b.terrain)&&b.terrain.length===b.size*b.size&&
     b.terrain.every(t=>['plain','road','forest','rubble','building','mountain','water','fort'].includes(t))&&Array.isArray(b.units)&&
+    (b.fortifications===undefined||!!b.fortifications&&typeof b.fortifications==='object'&&!Array.isArray(b.fortifications)&&
+      Object.entries(b.fortifications).every(([key,fort])=>{
+        if(!/^\d+,\d+$/.test(key))return false;
+        const at=key.split(',').map(Number) as Cell;
+        return cell(at)&&String(at)===key&&['plain','road'].includes(b.terrain[at[1]*b.size+at[0]]!)&&!!fort&&
+          integer(fort.percent,30,40)&&fort.percent%2===0&&b.units.some(u=>u.id===fort.source&&u.model==='fortEngineer'&&u.side===fort.side);
+      }))&&
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&
       (u.flightLayer===undefined||!!models[u.model]?.airMove&&['ground','air'].includes(u.flightLayer))&&
       ['player','enemy'].includes(u.side)&&cell(u.at)&&integer(u.facing,0,3)&&integer(u.hp,0,u.maxHp)&&integer(u.maxHp,1)&&integer(u.atk)&&
-      (!u.bound||integer(u.bound.through,0,b.round+1)&&u.bound.immuneThrough===u.bound.through+1&&b.units.some(source=>source.id===u.bound?.source))&&
+      (!u.bound||(u.bound.frozen===undefined||u.bound.frozen===true)&&integer(u.bound.through,0,b.round+1)&&u.bound.immuneThrough===u.bound.through+1&&b.units.some(source=>source.id===u.bound?.source))&&
       (u.armorBreak===undefined||integer(u.armorBreak,1,4))&&(u.regenerationSuppressed===undefined||integer(u.regenerationSuppressed,1,4))&&
       Array.isArray(u.weapons)&&u.weapons.every(id=>Object.hasOwn(weapons,id))&&Array.isArray(u.equipment)&&u.equipment.every(id=>Object.hasOwn(equipment,id))&&
       numbers(u.ammo)&&numbers(u.capacity)&&Object.entries(u.ammo).every(([id,n])=>integer(n,0,u.capacity[id]))&&
       numbers(u.parts)&&numbers(u.partMax)&&Object.entries(u.parts).every(([id,n])=>integer(n,0,u.partMax[id]))&&numbers(u.cooldown)&&
+      (u.carrierRound===undefined||u.model==='R19'&&u.side==='enemy'&&!!m.carrierGeneration&&
+        integer(u.carrierRound,1,b.round)&&u.carrierRound%m.carrierGeneration.interval===0)&&
+      (u.carrierSource===undefined||u.side==='enemy'&&!!m.carrierGeneration&&
+        m.carrierGeneration.modelByHangar.includes(u.model)&&u.id.startsWith(u.carrierSource+':launch:')&&
+        b.units.some(source=>source.id===u.carrierSource&&source.model==='R19'&&source.side==='enemy'))&&
+      (u.scoutDistance===undefined||u.model==='scoutCar'&&integer(u.scoutDistance,0,b.size*2))&&
       (u.escortIndex===undefined||u.model==='transport'&&b.mission==='M20'&&integer(u.escortIndex,0,(battleMission(b).escort?.route.length??0)-1))&&
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
@@ -96,6 +110,10 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
         u.resistAdaptations.length<=2&&new Set(u.resistAdaptations.map(e=>e?.attribute)).size===u.resistAdaptations.length&&
         u.resistAdaptations.every(e=>e&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(e.attribute)&&
           integer(e.until,b.round,b.round+3)))&&
+      (u.omnicronPhase===undefined||u.model==='R20'&&integer(u.omnicronPhase,1,3))&&
+      (u.omnicronAdaptation===undefined||u.model==='R20'&&Array.isArray(u.omnicronAdaptation)&&
+        u.omnicronAdaptation.length<=(u.omnicronPhase===2?2:1)&&new Set(u.omnicronAdaptation.map(a=>a.attribute)).size===u.omnicronAdaptation.length&&
+        u.omnicronAdaptation.every(a=>['gun','shell','blast','heat','cold','electric','beam','impact'].includes(a.attribute)&&integer(a.until,1,b.round+3)))&&
       (u.robotAdaptation===undefined||u.model==='R16'&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(u.robotAdaptation.attribute)&&integer(u.robotAdaptation.until,1,b.round+3))&&
       (u.titanMode===undefined||u.model==='R18'&&typeof u.titanMode.melee==='boolean'&&integer(u.titanMode.since,1,b.round))&&
       (u.chimeraMode===undefined||u.model==='B02'&&typeof u.chimeraMode.biological==='boolean'&&integer(u.chimeraMode.since,1,b.round))&&
@@ -112,17 +130,22 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.creditedSupport===undefined||u.creditedSupport!==null&&typeof u.creditedSupport==='object'&&
         !Array.isArray(u.creditedSupport)&&Object.entries(u.creditedSupport).every(([kind,value])=>
           (kind==='analysis'||kind==='barrier')&&value===true))&&
-      (!u.commands||numbers(u.commands,15,15)&&Object.keys(u.commands).every(id=>
-        b.units.some(source=>source.id===id&&source.id!==u.id&&source.side===u.side&&source.model==='R15'&&source.hp>0))&&
-        models[u.model]?.group==='ロボット')&&
+      (u.commandCredits===undefined||u.model==='commandCar'&&Array.isArray(u.commandCredits)&&u.commandCredits.length<=3&&
+        new Set(u.commandCredits).size===u.commandCredits.length&&u.commandCredits.every(id=>
+          b.units.some(target=>target.id===id&&target.side===u.side&&target.commands?.[u.id]!==undefined)))&&
+      (!u.commands||numbers(u.commands,15,30)&&Object.entries(u.commands).every(([id,power])=>
+        b.units.some(source=>source.id===id&&source.id!==u.id&&source.side===u.side&&source.hp>0&&
+          (source.model==='commandCar'&&u.side==='player'&&!['facility','transport'].includes(u.model)||
+           models[u.model]?.group==='ロボット'&&(source.model==='R15'&&power===15||
+             source.model==='R19'&&power===20&&models[u.model]?.layer==='air')))))&&
       (!u.barriers||numbers(u.barriers,1,50)&&Object.keys(u.barriers).every(id=>b.units.some(source=>source.id===id&&source.side===u.side)))&&
       (!u.analysis||typeof u.analysis==='object'&&!Array.isArray(u.analysis)&&Object.entries(u.analysis).every(([id,effect])=>
         !!effect&&integer(effect.bonus,1,40)&&(effect.part===undefined||typeof effect.part==='string'&&Object.hasOwn(u.partMax,effect.part))&&
         b.units.some(source=>source.id===id&&source.side!==u.side)))&&
       (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
-      (u.usedOrgans===undefined||u.model==='B04'&&Array.isArray(u.usedOrgans)&&
-        new Set(u.usedOrgans).size===u.usedOrgans.length&&u.usedOrgans.every(id=>id==='wings'||Object.hasOwn(u.partMax,id)))&&
-      (u.attacksLeft===undefined||(u.model==='B04'||['hard','inferno'].includes(b.difficulty))&&integer(u.attacksLeft,0,u.model==='B04'?3:models[u.model]?.hardActions??0))&&
+      (u.usedOrgans===undefined||['B04','K23','K26','R17','R19','R20'].includes(u.model)&&Array.isArray(u.usedOrgans)&&
+        new Set(u.usedOrgans).size===u.usedOrgans.length&&u.usedOrgans.every(id=>u.model==='R20'?u.weapons.some(w=>omnicronOrgan(w)===id):u.model==='R19'?u.weapons.includes(id):u.model==='K23'?['heatHead','coldHead','beamHead','body'].includes(id):u.model==='K26'?['headHorn','heatOrgan','legs','tailSpines'].includes(id):u.model==='R17'?['mainTurret','turretL','turretR','aaTurret','engine'].includes(id):id==='wings'||Object.hasOwn(u.partMax,id)))&&
+      (u.attacksLeft===undefined||(['B04','K23','K26','R17','R20'].includes(u.model)||['hard','inferno'].includes(b.difficulty))&&integer(u.attacksLeft,0,['B04','K23','K26','R17','R20'].includes(u.model)?3:models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&
       (!u.chill||integer(u.chill.through,b.round,b.round+3)&&b.units.some(s=>s.id===u.chill?.source)))&&
     occupied(b).size===b.units.filter(u=>u.hp>0).flatMap(cellsOf).length&&

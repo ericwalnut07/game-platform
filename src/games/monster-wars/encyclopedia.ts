@@ -3,7 +3,7 @@ import type { Campaign } from './campaign';
 import { models } from './catalog';
 import { missionIds, missionFor } from './missions';
 
-export const enemyModels=Object.keys(models).filter(id=>id!=='facility'&&!models[id]?.slots);
+export const enemyModels=Object.keys(models).filter(id=>id!=='facility'&&id!=='transport'&&!models[id]?.slots);
 const prototypeEnemies=new Set(missionIds.flatMap(id=>([1,2,3] as const).flatMap(rules=>{
   const mission=missionFor(id,rules);
   return [...mission.enemies,...mission.waves].map(unit=>unit.model);

@@ -228,6 +228,7 @@ function renderBattle(b:Battle,setup:boolean){
       const victim=b.units.find(v=>v.id===h.id)!;
       return '<p>'+esc(name(victim))+' −'+h.damage+' ／ HP '+victim.hp+' → '+Math.max(0,victim.hp-h.damage)+' ／ 相性 '+h.affinity+'%'+(Object.keys(h.parts).length?'／部位 '+Object.entries(h.parts).map(([id,n])=>esc(modelFor(victim.model).parts!.find(p=>p.id===id)!.label)+' '+victim.parts[id]+' → '+Math.max(0,(victim.parts[id]??0)-n)).join('、'):'')+'</p>';}).join('')+
     (selectedAttack.plan.tactic?'<p>'+esc(tacticLabel(selectedAttack.plan.tactic))+'</p>':'')+
+    (selectedAttack.plan.construct?'<p>構築陣地：味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
     (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':'射程・射線・対象層を満たす対象がいません')+'</p>')+
     '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??''))).join('')+'</div>':
@@ -554,7 +555,7 @@ root.addEventListener('click',async ev=>{
       }
       if(mode==='attack'&&u){
         const choices=legalTargets(b,u,weapon).filter(a=>cells.some(c=>c.layer===a.target.layer&&same(c.at,a.target.at))&&
-          (a.plan.support?.id===v.id||a.plan.flightBlock?.id===v.id||a.plan.tactic?.id===v.id||a.plan.hits.some(h=>h.id===v.id)));
+          (a.plan.construct||a.plan.support?.id===v.id||a.plan.flightBlock?.id===v.id||a.plan.tactic?.id===v.id||a.plan.hits.some(h=>h.id===v.id)));
         const next=choices.find(a=>a.target.layer===layer)??choices[0];
         if(next)chooseAim(next.target);
         else error('射程・射線・対象層を満たすマスがありません');

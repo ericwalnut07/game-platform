@@ -13,16 +13,16 @@ export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirG
 export type Pose = { at: Cell; facing: Direction; flightLayer?:Layer|undefined };
 export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; airCells?:Cell[]; followsFlight?:boolean; defense?: number; movement?: number };
 export type Merit = { metric: Metric; threshold: number; effect: string; amount: number };
-export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter';
+export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter' | 'carpet' | 'diamond';
 export type Weapon = {
   name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command' | 'fortify'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
   operation?:'biological'|'mechanical'|'fusion';
   electronicEffect?:'stop'|'disruption';
   shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
-  afterMove?: number; stationary?: boolean; directed?: 'front' | 'frontRight' | 'right' | 'cardinal' | 'rearCone'; origin?: 'front' | string;
+  afterMove?: number; stationary?: boolean; directed?: 'front' | 'frontRight' | 'frontLeft' | 'frontRightCone' | 'frontCone' | 'right' | 'left' | 'cardinal' | 'rear' | 'rearCone'; origin?: 'front' | string;
   originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;
-  status?: 'shellBreak' | 'armorBreak' | 'bound' | 'burn' | 'chill'; suppressionRounds?:number; push?: number; cooldown?: number; telegraph?: boolean;
+  status?: 'shellBreak' | 'armorBreak' | 'bound' | 'burn' | 'chill'; freeze?:boolean; suppressionRounds?:number; push?: number; cooldown?: number; telegraph?: boolean;
   corePending?:string; effectRounds?:number; maxTargets?:number; supplyPoints?:number; sourceLayer?:Layer; sameLayer?:boolean;
   parts?: string[]; anyPart?: string[]; pierce?: number; partBonus?: number; largeBonus?: number; facility?: boolean;
 };
@@ -40,6 +40,7 @@ export type Mission = {
   name: string; number: number; size: number; limit: number; zone: Rectangle;
   terrain: Partial<Record<Terrain, Rectangle[]>>;
   deployment?: { zones:{area:Rectangle; layer?:Layer}[]; minGround:number; minAir:number };
+  carrierGeneration?:{interval:number;perHangar:number;aliveCap:number;modelByHangar:[string,string]};
   escort?:{start:Pose;route:Pose[];exit:Rectangle;hp:number;def:number;spawnMinDistance:number};
   facilityAt?:Cell;
   facilities?: {id:string; name:string; at:Cell; hp:number; def:number}[];

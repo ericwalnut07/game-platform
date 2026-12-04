@@ -168,10 +168,10 @@ it('blocks takeoff for two enemy turns and rejects reapplication through the imm
   expect(planAttack(b,source,'W50',aim)).not.toBeNull();
 });
 
-it.each(['normal','hard'] as const)('consumes K22 attack actions independently of movement in %s',difficulty=>{
+it.each(['normal','hard','inferno'] as const)('consumes K22 attack actions independently of movement in %s',difficulty=>{
   let battle=createBattle(freshCampaign(),'MVP01','normal');
   battle.difficulty=difficulty;
-  if(difficulty==='hard')battle.mission='M01';
+  battle.mission='M15';
   battle.terrain.fill('plain');
   const boss=unit({id:'boss',model:'K22',at:[4,4],facing:0},'enemy',1,100);
   const target=unit({id:'target',model:'infantry',at:[4,3],facing:0},'player',1,100);
@@ -182,9 +182,9 @@ it.each(['normal','hard'] as const)('consumes K22 attack actions independently o
   const attack={type:'attack',id:'boss',weapon:'claw',target:{at:target.at,layer:'ground'}} as const;
   battle=act(battle,command(battle,attack))!;
   expect(battle.units[0]?.move).toBe(true);
-  expect(battle.units[0]?.main).toBe(difficulty==='hard');
+  expect(battle.units[0]?.main).toBe(difficulty==='inferno');
   const second=act(battle,command(battle,attack));
-  if(difficulty==='hard'){
+  if(difficulty==='inferno'){
     expect(second?.units[0]?.main).toBe(false);
     expect(act(second!,command(second!,attack))).toBeNull();
   }else expect(second).toBeNull();

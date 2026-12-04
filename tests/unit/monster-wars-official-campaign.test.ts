@@ -3,28 +3,30 @@ import { campaignMissionIds,campaignProgress,canSortieOfficial,firstClearRewardN
 import { encyclopediaEntries,finishSortie,recordEnemy,startSortie,summarizeRecords } from '../../src/games/monster-wars/official-records';
 
 describe('official campaign rules',()=>{
-  it('shares the next stage across Easy and Normal and gates missing content',()=>{
+  it('unlocks the next Normal stage and the same-number Hard stage, with a separate implementation gate',()=>{
     expect(officialStageUnlocked({},'normal','M01')).toBe(true);
-    expect(officialStageUnlocked({},'easy','M02')).toBe(false);
-    const wins={'normal:M01':1};
-    expect(officialStageUnlocked(wins,'easy','M02')).toBe(true);
+    expect(officialStageUnlocked({},'normal','M02')).toBe(false);
+    expect(officialStageUnlocked({},'hard','M01')).toBe(false);
+    const wins={'normal:M01':1,'normal:M03':1};
+    expect(officialStageUnlocked(wins,'normal','M02')).toBe(true);
     expect(officialStageUnlocked(wins,'normal','M03')).toBe(false);
-    expect(canSortieOfficial(wins,'easy','M02',new Set())).toBe(false);
-    expect(canSortieOfficial(wins,'easy','M02',new Set(['easy:M02']))).toBe(true);
+    expect(officialStageUnlocked(wins,'hard','M01')).toBe(true);
+    expect(officialStageUnlocked(wins,'hard','M02')).toBe(false);
+    expect(officialStageUnlocked(wins,'hard','M03')).toBe(true);
+    expect(canSortieOfficial(wins,'normal','M02',new Set())).toBe(false);
+    expect(canSortieOfficial(wins,'normal','M02',new Set(['normal:M02']))).toBe(true);
   });
 
-  it('requires the full set of forty and evaluates upper difficulties independently',()=>{
+  it('requires all forty Hard wins for any Inferno stage and tracks difficulty totals independently',()=>{
     const all=(difficulty:string)=>Object.fromEntries(campaignMissionIds.map(id=>[difficulty+':'+id,1]));
-    const mixed=Object.fromEntries(campaignMissionIds.map((id,index)=>[(index%2?'normal':'easy')+':'+id,2]));
-    expect(campaignProgress(mixed).story).toBe(40);
-    expect(officialStageUnlocked(mixed,'hard','M40')).toBe(false);
-    expect(officialStageUnlocked(mixed,'hardest','M40')).toBe(false);
-    expect(officialStageUnlocked(all('easy'),'hard','M40')).toBe(true);
-    expect(officialStageUnlocked(all('normal'),'hardest','M40')).toBe(true);
-    expect(officialStageUnlocked(all('hard'),'inferno','M40')).toBe(true);
-    const incomplete=all('easy');
-    delete incomplete['easy:M40'];
-    expect(officialStageUnlocked(incomplete,'hard','M01')).toBe(false);
+    const mixed=Object.fromEntries(campaignMissionIds.map((id,index)=>[(index%2?'normal':'hard')+':'+id,2]));
+    expect(campaignProgress(mixed)).toEqual({story:20,total:40,byDifficulty:{normal:20,hard:20,inferno:0}});
+    expect(officialStageUnlocked(all('normal'),'hard','M40')).toBe(true);
+    expect(officialStageUnlocked(all('normal'),'inferno','M01')).toBe(false);
+    const complete=all('hard');
+    expect(campaignMissionIds.every(id=>officialStageUnlocked(complete,'inferno',id))).toBe(true);
+    delete complete['hard:M20'];
+    expect(campaignMissionIds.some(id=>officialStageUnlocked(complete,'inferno',id))).toBe(false);
   });
 
   it('adds ownership from actual wins while preserving existing assets and EXP',()=>{
@@ -32,16 +34,17 @@ describe('official campaign rules',()=>{
     const next=reconcileOfficialOwnership(original);
     expect(next.open).toContain('P16');
     expect(next.open).toContain('W45');
-    expect(next.open).not.toContain('W04');
+    expect(next.open).toContain('W04');
+    expect(next.open).not.toContain('P04');
     expect(next.xp).toBe(50);
     expect(next.merits).toBe(original.merits);
     expect(reconcileOfficialOwnership(next)).toBe(next);
-    expect(firstClearRewardNames('normal','M03',()=>undefined)).toContain('特殊作戦歩兵');
+    expect(firstClearRewardNames('hard','M03',()=>undefined)).toContain('特殊作戦歩兵');
   });
 
   it('deduplicates enemies across reloads and keeps discoveries on defeat',()=>{
-    const records=startSortie({},10,{difficulty:'easy',mission:'M02',deployed:4});
-    expect(startSortie(records,10,{difficulty:'easy',mission:'M02',deployed:4})).toBe(records);
+    const records=startSortie({},10,{difficulty:'normal',mission:'M02',deployed:4});
+    expect(startSortie(records,10,{difficulty:'normal',mission:'M02',deployed:4})).toBe(records);
     const seen=recordEnemy(records,10,'enemy-1','K01',false);
     const killed=recordEnemy(seen,10,'enemy-1','K01',true);
     expect(recordEnemy(JSON.parse(JSON.stringify(killed)),10,'enemy-1','K01',true)).toEqual(killed);

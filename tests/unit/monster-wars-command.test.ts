@@ -103,7 +103,7 @@ test('formation modes survive save and drive battle selection colors after live 
   const c=freshCampaign('official');
   c.roster[0]!.automatic=true;
   const restored=decode(encode({campaign:c},'mode'),'official').payload.campaign;
-  let battle=createBattle(restored,'M01','easy');
+  let battle=createBattle(restored,'M01','normal');
   const render=(id:string)=>renderBoard(battle,'both',32,id,false,{
     moves:new Set(['0,0']),targets:new Set(),route:[],area:[],
   });

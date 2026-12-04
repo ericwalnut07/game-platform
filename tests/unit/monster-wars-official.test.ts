@@ -15,27 +15,32 @@ import { weaponEffects } from '../../apps/monster-wars/vfx/weapons';
 describe('official campaign foundation',()=>{
   it('validates ready content and blocks an unfinished release',()=>{
     expect(validateOfficialContent()).toEqual([]);
-    expect(validateOfficialContent(officialMissions,true)).toContain('M16 unfinished');
-    expect(officialMissions[15]).toMatchObject({id:'M16',source:'MVP03',difficulties:{}});
+    expect(validateOfficialContent(officialMissions,true)).toEqual([]);
+    const absent=structuredClone([...officialMissions]);
+    delete absent[15]!.difficulties.hard;
+    expect(validateOfficialContent(absent,true)).toContain('M16 unfinished');
     expect(recommendedLevel(40,'inferno')).toBe(50);
     const definitions=structuredClone([...officialMissions]);
-    definitions[0]!.enemies![0]!.at=[-1,0];
+    definitions[0]!.difficulties.normal!.enemies![0]!.at=[-1,0];
     expect(validateOfficialContent(definitions)).toContain('M01 placement');
   });
 
   it('preserves campaign content and guards entry and reward settlement',()=>{
     const campaign=freshCampaign('official');
     expect(campaign).toMatchObject({xp:0,wins:{},levels:{},favorites:[],edition:'official'});
-    expect(missionFor('M01')).toEqual(missionFor('MVP01'));
-    expect(missionFor('M02')).toEqual(missionFor('MVP02'));
-    for(const id of ['M02','M03','M16','MVP01'])expect(()=>createBattle(campaign,id,'easy')).toThrow();
+    expect(missionFor('M01')).toMatchObject({formal:true,number:1});
+    expect(missionFor('M01')).not.toEqual(missionFor('MVP01'));
+    expect(missionFor('M02')).toMatchObject({formal:true,number:2,goal:'defend'});
+    for(const id of ['M02','M03','M16','MVP01'])expect(()=>createBattle(campaign,id,'normal')).toThrow();
     expect(available(campaign,'M01','hard')).toBe(false);
-    const battle=createBattle(campaign,'M01','easy');
+    const battle=createBattle(campaign,'M01','normal');
     const first=settleBattle({...campaign,nextBattle:2},{...battle,result:'win'});
     expect(first.battle.report?.newMissions).toEqual(['M02']);
     expect(settleBattle(first.campaign,first.battle).campaign).toEqual(first.campaign);
-    expect(createBattle(first.campaign,'M02','easy').units.some(u=>u.model==='facility')).toBe(true);
+    expect(createBattle(first.campaign,'M02','normal').units.some(u=>u.model==='facility')).toBe(true);
     expect(available(first.campaign,'M02','normal')).toBe(true);
+    expect(available(first.campaign,'M01','hard')).toBe(true);
+    expect(available(first.campaign,'M02','hard')).toBe(false);
   });
 
   it('round-trips an in-progress official save and rejects cross-edition and corrupted files',()=>{
@@ -43,11 +48,11 @@ describe('official campaign foundation',()=>{
     const battle=createBattle(campaign,'M01','normal');
     const official=encode({campaign:{...campaign,nextBattle:2},battle},'official-test');
     const prototype=encode({campaign:freshCampaign()},'prototype-test');
-    expect(official).toMatchObject({edition:'official',schemaVersion:1,rulesVersion:1,contentVersion:1});
+    expect(official).toMatchObject({edition:'official',schemaVersion:1,rulesVersion:1,contentVersion:2});
     expect(upgradeSave(decode(JSON.parse(JSON.stringify(official)),'official'))).toEqual(official.payload);
     expect(()=>decode(prototype,'official')).toThrow();
     expect(()=>decode(official)).toThrow();
-    expect(()=>decode({...official,contentVersion:2},'official')).toThrow();
+    expect(()=>decode({...official,contentVersion:1},'official')).toThrow();
     expect(()=>decode({...official,checksum:'corrupt'},'official')).toThrow();
   });
 
@@ -64,14 +69,15 @@ describe('official campaign foundation',()=>{
 });
 
 it.each([
-  ['easy',16,28,14,4],
-  ['normal',16,28,14,4],
-  ['hard',18,32,18,5],
-] as const)('resolves both adopted M40 stages on %s',(difficulty,firstLimit,secondLimit,initial,waves)=>{
+  ['normal',16,28,6,6,2],
+  ['hard',16,28,8,8,2],
+  ['inferno',18,32,9,9,3],
+] as const)('resolves both adopted M40 stages on %s',(difficulty,firstLimit,secondLimit,initial,reinforcements,waveCount)=>{
   const first=missionFortyStage(difficulty,1);
   const second=missionFortyStage(difficulty,2);
   expect([first.limit,second.limit]).toEqual([firstLimit,secondLimit]);
-  expect([first.enemies.length,first.waves.length]).toEqual([initial,waves]);
+  expect([first.enemies.length,first.waves.length]).toEqual([initial,reinforcements]);
+  expect(new Set(first.waves.map(wave=>wave.trigger?.id)).size).toBe(waveCount);
   expect(first.waves.every(wave=>wave.required)).toBe(true);
   expect(second.enemies.map(enemy=>enemy.model)).toEqual(['B04']);
   expect(second.defeatTargets).toEqual([second.enemies[0]!.id]);
@@ -111,18 +117,18 @@ it('moves M40 survivors into the final stage without settling an intermediate vi
 });
 
 it.each([
-  ['easy',672,201],
-  ['normal',1141,456],
-  ['hard',3253,1951],
+  ['normal',4050,1215],
+  ['hard',5500,2200],
+  ['inferno',24600,14760],
 ] as const)('settles only the final M40 victory once on %s',(difficulty,first,repeat)=>{
   const c=freshCampaign('official');
-  for(let i=1;i<=39;i++)c.wins['easy:M'+String(i).padStart(2,'0')]=1;
-  if(difficulty==='hard')c.wins['easy:M40']=1;
+  for(let i=1;i<=(difficulty==='normal'?39:40);i++)c.wins['normal:M'+String(i).padStart(2,'0')]=1;
+  if(difficulty==='inferno')for(let i=1;i<=40;i++)c.wins['hard:M'+String(i).padStart(2,'0')]=1;
   const m=missionFortyStage(difficulty,2);
   const final:Battle={id:1,mission:'M40',stage:2,difficulty,rules:3,size:m.size,
     terrain:Array(m.size*m.size).fill('plain'),units:[],round:1,side:'player',revision:5,
     spawned:[],log:[],stats:{tank:{damage:123}},result:'win'};
-  expect(available(c,'M40',difficulty)).toBe(false);
+  expect(available(c,'M40',difficulty)).toBe(true);
   expect(settleBattle(c,{...final,stage:1}).campaign.receipts).toEqual({});
   expect(settleBattle(c,{...final,result:'loss'}).campaign.receipts).toEqual({});
   const victory=settleBattle(c,final);
@@ -134,11 +140,13 @@ it.each([
   expect(replay.campaign.xp-recovered.xp).toBe(repeat);
 });
 
-it('keeps the unfinished campaign route separate from the implemented M40 direct sortie',()=>{
+it('keeps M40 progression unlocks separate from an internal direct sortie',()=>{
   const campaign=freshCampaign('official');
-  expect(sortieError(campaign,'M40','normal')).toBe('未解禁');
-  campaign.wins['easy:M39']=1;
+  expect(sortieError(campaign,'M40','normal')).toBe('前のミッションをクリアしてください');
+  expect(()=>createBattle(campaign,'M40','normal')).toThrow('前のミッションをクリアしてください');
+  expect(createBattle(directCampaign('M40','normal'),'M40','normal',true)).toMatchObject({stage:1});
+  campaign.wins['normal:M39']=1;
   expect(missionFortyPendingEnemies('normal')).toEqual([]);
-  expect(sortieError(campaign,'M40','normal')).toBe('二段階作戦の出撃接続を実装中');
-  expect(()=>createBattle(campaign,'M40','normal')).toThrow();
+  expect(sortieError(campaign,'M40','normal')).toBe('');
+  expect(createBattle(campaign,'M40','normal')).toMatchObject({stage:1});
 });

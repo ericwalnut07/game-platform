@@ -1,3 +1,4 @@
+import { omnicronBarrier, omnicronPhase } from '../../src/games/monster-wars/omnicron';
 import { battleEnemyGrowth, battleMission, effectiveAttack, genesionFormOf, name as unitName } from '../../src/games/monster-wars/battle-state';
 import { effectiveAffinity, effectiveDefense } from '../../src/games/monster-wars/attack';
 import { layerName, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
@@ -17,7 +18,7 @@ export const btn=(label:string,action:string,data='',disabled=false,css='')=>'<b
 export { arrows } from './projection';
 export const icons:Record<string,string>={infantry:'歩',apc:'装',tank:'戦',heavy:'重',helicopter:'ヘ',aa:'空',lightArt:'砲',heavyArt:'重砲',repair:'修',supply:'補',sniper:'狙',facility:'基',transport:'輸',K01:'グ',K03:'シ',K04:'フ',K06:'ガ',K11:'レ',K21:'バ'};
 export const attributes:Record<Attribute,string>={gun:'銃撃',shell:'砲撃',blast:'爆撃',heat:'熱撃',cold:'冷撃',electric:'電撃',beam:'光線',impact:'衝撃'};
-const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲'};
+const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲',carpet:'縦5×横3（機首方向）',diamond:'ひし形13マス'};
 export const statusNames={shellBreak:'外殻破損',armorBreak:'装甲破壊',bound:'拘束',burn:'燃焼',chill:'冷却'};
 export const roles:Record<string,string>={
   infantry:'地形を使う低COSTの歩兵。装備で救護や対大型を担当。',sniper:'長射程から本体と部位を狙う狙撃兵。',
@@ -27,7 +28,7 @@ export const roles:Record<string,string>={
   K01:'近くの同種に応じて群体打撃を強化。',K03:'防御姿勢で被害を軽減。',K04:'空中戦と地上への急降下。',K06:'複数セルを占有し、正面突進で押し出す。',
   K11:'地上と空中を射程に収める光線。',K21:'両層を占有。頭部と胸部に制約される予告光線を使用する。',
 };
-const metrics:Record<string,string>={kills:'撃破数',damage:'与ダメージ',gun:'銃撃ダメージ',shell:'砲撃ダメージ',ground:'対地ダメージ',antiAirGun:'対空銃撃',moved:'移動後ダメージ',area:'範囲ダメージ',large:'対大型ダメージ',frontal:'正面被弾',healed:'回復量',repair:'修理回数',supplied:'補給量',supply:'補給回数'};
+const metrics:Record<string,string>={kills:'撃破数',damage:'与ダメージ',gun:'銃撃ダメージ',shell:'砲撃ダメージ',ground:'対地ダメージ',antiAirGun:'対空銃撃',moved:'移動後ダメージ',area:'範囲ダメージ',large:'対大型ダメージ',frontal:'正面被弾',healed:'回復量',repair:'修理回数',supplied:'補給量',supply:'補給回数',multiEntityDamage:'複数の敵に同時に与えたダメージ',blastCells:'爆撃の実命中座標数'};
 
 export const partEffect=(p:{id:string;defense?:number;movement?:number})=>p.defense?'DEF −'+p.defense:p.movement?'MOV −'+p.movement:p.id==='head'?'頭部光線・予告光線を停止':p.id==='chest'?'予告光線を停止':'対応する武装を制限';
 export function weaponInfo(model:string,id:string){
@@ -55,7 +56,7 @@ export function unitDetails(b:Battle,u:Unit){
     (u.burn?'<p>燃焼 残り'+u.burn.remaining+'R</p>':'')+(u.chill?'<p>冷却 R'+u.chill.through+'の対象手番終了まで</p>':'')+
     (u.model==='B02'?'<p>'+(u.chimeraMode?.biological?'生体モード':'機械モード')+'</p>':'')+
     (u.robotAdaptation?'<p>適応 '+attributes[u.robotAdaptation.attribute]+'耐性＋25pt</p>':'')+
-    (u.bound&&u.bound.through>=b.round?'<p>拘束</p>':'')+
+    (u.bound&&u.bound.through>=b.round?'<p>'+(u.bound.frozen?'凍結':'拘束')+'</p>':'')+
     (u.armorBreak?'<p>装甲破壊 残り'+u.armorBreak+'手番</p>':'')+
     (u.regenerationSuppressed?'<p>再生抑制 残り'+u.regenerationSuppressed+'手番</p>':'')+
     (u.shellBreak?'<p>外殻破損 残り'+u.shellBreak+'手番</p>':'')+'</section>';
@@ -126,13 +127,14 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
       (m.regeneration?row('所属ターン開始時に自己再生 '+m.regeneration+'%'):'')+
       (u.guarding?row('防御中'):'')+(u.overwatch?row('迎撃待機・'+weaponFor(u.model,u.overwatch).name):'')+
       (u.burn?row('燃焼 残り'+u.burn.remaining+'R'):'')+
-      ([['冷却',u.chill?.through],['拘束',u.bound?.through],['飛行阻害',u.flightBlock?.through],
+      ([['冷却',u.chill?.through],[u.bound?.frozen?'凍結':'拘束',u.bound?.through],['飛行阻害',u.flightBlock?.through],
         [u.electronicStop?.reduced?'電子停止軽減':'電子停止',u.electronicStop?.through],['電磁障害',u.disruptionThrough]] as const)
         .filter(([,until])=>until!==undefined&&until>=b.round).map(([label,until])=>row(label+' R'+until+'まで')).join('')+
       ([['外殻破損',u.shellBreak],['装甲破壊',u.armorBreak],['再生抑制',u.regenerationSuppressed]] as const)
         .filter(([,count])=>!!count).map(([label,count])=>row(label+' 残り'+count+'手番')).join('')+
       (u.model==='R18'?row(u.titanMode?.melee?'近接モード':'砲撃モード'):'')+
       (u.model==='B02'?row(u.chimeraMode?.biological?'生体モード':'機械モード'):'')+
+      (u.model==='R20'?row('現在の形態 '+omnicronPhase(u)+' ／ 自己障壁 '+omnicronBarrier(b,u)+'%'):'')+
       (u.model==='B04'?row('現在の形態 '+formLabels[u.genesionForm??'bio-dominant']+' ／ 形態再生 '+(u.parts.regenOrgan?genesionFormOf(u)!.regeneration:0)+'%'):'')+
       (u.genesionEvolution?row('生体進化 '+u.genesionEvolution):'')+
       [...(u.genesionAdaptation??[]),...(u.resistAdaptations??[]),...(u.robotAdaptation?[u.robotAdaptation]:[])]
@@ -146,7 +148,7 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
         return w.parts?.includes(part.id)||w.anyPart?.includes(part.id);
       });
       const stopped=linked.filter(id=>!u.parts[part.id]&&partWeapons(u,id));
-      return row(part.label+'（'+layerName(part.layer)+'） '+u.parts[part.id]+'/'+u.partMax[part.id]+
+      return row(part.label+'（'+(part.airCells?.length?'地上・空中':layerName(part.layer))+'） '+u.parts[part.id]+'/'+u.partMax[part.id]+
         (u.parts[part.id]===0?' ／ 破壊済み':'')+' ／ '+(u.model==='B04'&&genesionPartEffects[part.id]||partEffect(part))+
         (linked.length?' ／ 関連武装 '+linked.map(id=>weaponFor(u.model,id).name).join('・'):'')+
         (stopped.length?' ／ 停止 '+stopped.map(id=>weaponFor(u.model,id).name).join('・'):''));

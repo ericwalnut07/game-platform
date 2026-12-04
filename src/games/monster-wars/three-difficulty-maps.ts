@@ -32,7 +32,8 @@ const map=z.object({
   transport:z.object({start:z.tuple([z.number().int(),z.number().int(),z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)])]),
     route:z.array(z.tuple([z.number().int(),z.number().int(),z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)])])),
     exit:z.tuple([z.number().int(),z.number().int(),z.number().int(),z.number().int()]),hp:z.number().int(),def:z.number().int(),
-    spawnMinDistance:z.number().int(),priority:z.array(z.string()),spawnPriority:z.array(z.string())}).optional(),carrierGeneration:z.unknown().optional(),
+    spawnMinDistance:z.number().int(),priority:z.array(z.string()),spawnPriority:z.array(z.string())}).optional(),carrierGeneration:z.object({interval:number.positive(),perHangar:number.positive(),aliveCap:number.positive(),
+    modelByHangar:z.tuple([z.enum(['R10','R11']),z.enum(['R10','R11'])])}).optional(),
   bossActions:z.tuple([number,number,number,number]).optional(),
 });
 const chapter=z.object({status:z.literal('adopted-static-coordinate-checked-not-core-verified'),maps:z.array(map)});
@@ -85,6 +86,6 @@ export function threeMission(id:string,d:ThreeDifficulty):Mission{
     ...(row.spawnMinDistance===undefined?{}:{facilitySpawnDistance:row.spawnMinDistance}),
     ...(row.bossActions?{bossActions:row.bossActions}:{}),
     ...(escort?{escort}:{}),
-    ...(row.carrierGeneration?{corePending:'格納庫からの固有増援'}:{}),
+    ...(row.carrierGeneration?{carrierGeneration:row.carrierGeneration}:{}),
   };
 }

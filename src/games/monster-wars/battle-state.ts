@@ -1,5 +1,7 @@
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
+import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
+import { omnicronAttack } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
 import { weaponFor, modelFor, isBombingWeapon } from './catalog';
@@ -11,9 +13,11 @@ import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission,
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
+  omnicronPhase?:1|2|3;
+  omnicronAdaptation?:{attribute:Attribute;until:number}[];
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
-  cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; bound?:{source:string; through:number; immuneThrough:number}; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
+  cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; bound?:{source:string; through:number; immuneThrough:number; frozen?:true}; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
   disruptionThrough?:number;
   resistAdaptations?:{attribute:Attribute;until:number}[];
   robotAdaptation?:{attribute:Attribute;until:number};
@@ -21,7 +25,7 @@ export type Unit = Pose & {
   chimeraMode?:{biological:boolean;since:number};
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
-  commands?:Record<string,number>;
+  commands?:Record<string,number>; commandCredits?:string[];
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
   usedOrgans?:string[];
@@ -30,7 +34,8 @@ export type Unit = Pose & {
   genesionAdaptation?:{attribute:Attribute; until:number}[];
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   escortIndex?:number;
-  moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
+  carrierRound?:number; carrierSource?:string;
+  moved:number; scoutDistance?:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string };
 export type Warning = { source:string; weapon:string; target:Target; cells:Cell[]; due:number; delays:number };
@@ -40,13 +45,14 @@ export type BattleEvent =
   | {kind:'defeat';source:string;target:string;model:string;playerCredit:boolean}
   | {kind:'move';entity:string;from:Cell;to:Cell; facing?:Pose['facing']; forced?:boolean}
   | {kind:'stance';entity:string; stance:'guard'|'watch'}
-  | {kind:'status';target:string;status:'shellBreak'|'armorBreak'|'bound'|'regenerationSuppressed'|'burn'|'chill'|'flightBlock'|'electronicStop'|'reducedStop'|'disruption';at:Cell;layer:Layer;cleared?:true}
+  | {kind:'status';target:string;status:'shellBreak'|'armorBreak'|'bound'|'freeze'|'regenerationSuppressed'|'burn'|'chill'|'flightBlock'|'electronicStop'|'reducedStop'|'disruption';at:Cell;layer:Layer;cleared?:true}
   | {kind:'terrain-break';at:Cell}
   | {kind:'warning';source:string;weapon:string;area:Cell[];layer:Layer}
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
   rules?:RulesVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
 export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
@@ -58,6 +64,7 @@ export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),messa
 export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
 export function clearIssuedSupport(b:Battle,source:Unit){
   delete source.creditedSupport;
+  delete source.commandCredits;
   for(const target of b.units){
     if(target.commands)delete target.commands[source.id];
     if(target.barriers)delete target.barriers[source.id];
@@ -66,7 +73,7 @@ export function clearIssuedSupport(b:Battle,source:Unit){
 }
 export const electronicallyStopped=(b:Battle,u:Unit)=>!u.electronicStop?.reduced&&(u.electronicStop?.through??0)>=b.round;
 const reducedStopModels=new Set(['R06','R16','shieldron','resistStriker']);
-const highStopModels=new Set(['R17','R18','R19']);
+const highStopModels=new Set(['R20','R17','R18','R19']);
 export const usesFusionElectronics=(u:Unit)=>modelFor(u.model).group==='融合';
 export const stopResistance=(u:Unit)=>usesFusionElectronics(u)?'fusion':highStopModels.has(u.model)?'high':
   u.equipment.includes('P12')||reducedStopModels.has(u.model)?'reduced':'standard';
@@ -129,9 +136,10 @@ export function effectiveAttack(b:Battle,u:Unit){
   const form=genesionFormOf(u);
   if(form)return u.atk*form.attack/100;
   if(usesFusionElectronics(u))return u.atk;
+  if(u.model==='R20')return u.atk*omnicronAttack(u)*(100-10*Number(reducedElectronicStop(u,b.round))-20*Number(disrupted(u,b.round)))/10000;
   const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
-  if(u.model==='R17')return u.atk*(stop+disruption-100)/100;
+  if(u.model==='R17')return u.atk*(stop+disruption-100)/100*(u.parts.engine===0?0.8:1);
   return u.atk*stop*disruption/10000*(u.model==='R18'&&u.parts.head===0?0.85:1);
 }
 export function applyElectronicStop(b:Battle,target:Unit){
@@ -140,9 +148,10 @@ export function applyElectronicStop(b:Battle,target:Unit){
   const reduced=stopResistance(target)!=='standard';
   target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
   if(target.model==='B04')delete target.genesionAdaptation;
+  delete target.omnicronAdaptation;
   delete target.robotAdaptation;
   delete target.resistAdaptations;
-  if(target.model==='shieldron')clearIssuedSupport(b,target);
+  if(['shieldron','R19'].includes(target.model))clearIssuedSupport(b,target);
   if(reduced)return true;
   target.move=false;
   target.main=false;
@@ -152,7 +161,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   return true;
 }
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
-  if(target.model==='R15'||target.model==='shieldron')clearIssuedSupport(b,target);
+  if(['R15','shieldron','R19','reconDrone','commandCar','barrierCar'].includes(target.model))clearIssuedSupport(b,target);
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});
@@ -166,7 +175,8 @@ export function record(b:Battle,u:Unit,metric:Metric,amount:number){
 export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3):Unit {
   const m=modelFor(p.model),e=index===undefined?undefined:c?.roster[index],ranks=c&&side==='player'?meritRanks(c,p.model):[];
   const equipment=e?.equipment??[];
-  const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0);
+  const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0)
+    +(p.model==='bindCar'||p.model==='fortEngineer'?4*(ranks[0]??0):0);
   const atkBonus=m.merits?.[0]?.effect==='ATK'?3*(ranks[0]??0):0;
   const stat=(base:number,growth:number,bonus:number)=>{
     const n=l-1;
@@ -185,7 +195,8 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
     const specialAmmoBonus=!w.kind&&equipment.includes('P26')&&e?.weapons.includes(id)&&e.equipmentTargets?.P26===id?3:0;
     const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?1:0;
     const supportBonus=w.kind&&equipment.includes('P27')?2:0;
-    capacity[id]=w.uses+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus
+    const bindAmmo=p.model==='bindCar'&&id==='bindingLauncher'?Math.min(10-w.uses,ranks[2]??0):0;
+    capacity[id]=w.uses+bindAmmo+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
   for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
@@ -244,11 +255,12 @@ export function advanceMissionForty(b:Battle){
       if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
     }
     if(!pose)throw Error('第2段階の出撃区画に空きがありません');
-    const {burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    const {scoutDistance,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
     units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
       ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
       cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});
   }
+  delete b.fortifications;
   Object.assign(b,{stage:2,size,terrain,units,round:1,side:'player',spawned:[]});
   delete b.result;
   delete b.reason;
