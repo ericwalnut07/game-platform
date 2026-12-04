@@ -79,6 +79,16 @@ try {
         await page.reload();
         await click(page,'内部試遊・直接出撃');
       }
+      await page.locator('[data-value="M07:normal"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const chapterOne=(await inspect(page,'monster-wars-v2-direct-normal-M07')).payload.battle;
+      assert.equal(chapterOne.mission,'M07');
+      assert.ok(chapterOne.units.some(unit=>unit.model==='K28'));
+      assert.ok(chapterOne.units.some(unit=>unit.model==='K29'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
       await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('');
       await click(page,'装備変更を適用');

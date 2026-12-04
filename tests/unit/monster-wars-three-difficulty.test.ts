@@ -8,6 +8,7 @@ import { available, directCampaign, freshCampaign, sortieError } from '../../src
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { encode, decode } from '../../src/games/monster-wars/save';
 import { effectiveAffinity, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
+import { act, enemyAction } from '../../src/games/monster-wars/battle';
 
 it('validates identities, placements, objectives, waves and counts across the 123 adopted battlefields',()=>{
   const identities=new Set<string>(), errors:string[]=[];
@@ -107,4 +108,34 @@ it('shares the direct-attack and reaction cooldown for the Resist Striker missil
   resolveAttack(battle,striker,weapon,reaction!);
   expect(striker.cooldown[weapon]).toBe(battle.round+2);
   expect(planAttack(battle,striker,weapon,aim)).toBeNull();
+});
+
+it('opens M04, M07 and M08 on all three difficulties with the chapter-one enemies connected',()=>{
+  for(const difficulty of threeDifficulties)for(const mission of ['M04','M07','M08']){
+    const campaign=directCampaign(mission,difficulty);
+    expect(sortieError(campaign,mission,difficulty,true),difficulty+':'+mission).toBe('');
+    const battle=createBattle(campaign,mission,difficulty,true);
+    expect(battle.units.some(u=>u.model==='K28')).toBe(true);
+  }
+});
+
+it('prioritizes Balflare splash and applies the four Regel regeneration cases once at enemy turn start',()=>{
+  const battle=createBattle(directCampaign('M07','normal'),'M07','normal',true);
+  const balflare=unit({id:'flare',model:'K28',at:[4,4],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[4,2],facing:2},'player',1,100);
+  const infantry=unit({id:'infantry',model:'infantry',at:[5,3],facing:2},'player',1,100);
+  battle.terrain.fill('plain');
+  const attackBoard={...battle,side:'enemy' as const,units:[balflare,tank,infantry]};
+  balflare.main=true;
+  expect(enemyAction(attackBoard)).toMatchObject({type:'attack',weapon:'balflareFlame'});
+  for(const [burn,suppression,expected] of [[0,0,33],[3,0,16],[0,2,8],[3,2,4]] as const){
+    const regel=unit({id:'regen',model:'K29',at:[6,5],facing:0},'enemy',1,100);
+    regel.hp=300;
+    if(burn)regel.burn={source:tank.id,remaining:burn};
+    if(suppression)regel.regenerationSuppressed=suppression;
+    const state={...battle,units:[regel,tank]};
+    const next=act(state,{battleId:state.id,revision:state.revision,action:{type:'end'}});
+    expect(next?.units.find(u=>u.id===regel.id)?.hp).toBe(300+expected);
+    expect(act(next!,{battleId:state.id,revision:state.revision,action:{type:'end'}})).toBeNull();
+  }
 });

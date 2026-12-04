@@ -412,6 +412,10 @@ export function enemyAction(b:Battle):Action{
         }
       }
       // An attack now is more reliable than damage telegraphed for the next round.
+      if(u.model==='K28'){
+        if(id==='balflareFlame'&&plan.hits.length>1)score+=35;
+        if(gap(v)<2)score-=20;
+      }
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;
@@ -436,7 +440,8 @@ export function enemyAction(b:Battle):Action{
     const danger=u.hp-safe.hp;
     const cost=last.cost/10+danger/4;
     const obstruction=u.model==='valneck'?2*(blockage(pose.at)-currentBlockage):0;
-    offer((gap(u)-remaining)*5+forward+obstruction-cost,action);
+    const approach=u.model==='K28'?Math.max(0,gap(u)-3)-Math.max(0,remaining-3):gap(u)-remaining;
+    offer(approach*5+forward+obstruction-cost,action);
     if(u.main&&same(safe.at,pose.at)){
       attacks(board,fake,action,cost);
     }
