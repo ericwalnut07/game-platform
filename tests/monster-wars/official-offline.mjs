@@ -54,12 +54,6 @@ try {
       assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),3);
       for(const d of ['normal','hard','inferno']){
         await page.locator('[data-value="M40:'+d+'"]').click();
-        if(d==='inferno'){
-          await page.getByText(/敵の戦闘処理を実装中：.*レジストライカー/).first().waitFor();
-          await page.reload();
-          await click(page,'内部試遊・直接出撃');
-          continue;
-        }
         await click(page,'配置へ');
         await click(page,'出撃');
         await page.getByRole('button',{name:'移動',exact:true}).waitFor();
@@ -72,12 +66,6 @@ try {
       for(const d of ['normal','hard','inferno'])for(const stage of [1,2]){
         const option=page.locator('[data-value="M40:'+d+':'+stage+'"]');
         await option.click();
-        if(d==='inferno'&&stage===1){
-          await page.getByText(/敵の戦闘処理を実装中：.*レジストライカー/).first().waitFor();
-          await page.reload();
-          await click(page,'内部試遊・直接出撃');
-          continue;
-        }
         await click(page,'配置へ');
         await click(page,'出撃');
         await page.getByRole('button',{name:'移動',exact:true}).waitFor();

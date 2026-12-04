@@ -110,7 +110,7 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
-  const robotAdaptation=!part&&u.robotAdaptation?.attribute===attr?25:0;
+  const robotAdaptation=!part&&(u.robotAdaptation?.attribute===attr||u.resistAdaptations?.some(entry=>entry.attribute===attr))?25:0;
   const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
   const chimeraWeakPart=u.model==='B02'&&part&&(['bioShell','regenOrgan'].includes(part)?
@@ -423,6 +423,12 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
       if(w.attribute){
         if(b.side==='player'&&u.side==='player'&&!w.indirect)recordGenesionDamage(v,w.attribute,actual);
         updateGenesionAdaptation(b,v,w.attribute);
+        if(v.model==='resistStriker'&&!w.indirect&&!reducedElectronicStop(v,b.round)){
+          const attribute=w.attribute;
+          const previous=v.resistAdaptations??[];
+          const until=b.round+2+Number(b.side==='enemy');
+          v.resistAdaptations=[...previous.filter(entry=>entry.attribute!==attribute),{attribute,until}].slice(-2);
+        }
         if(v.model==='R16'&&!w.indirect&&!reducedElectronicStop(v,b.round))
           v.robotAdaptation={attribute:w.attribute,until:b.round+2+Number(b.side==='enemy')};
       }

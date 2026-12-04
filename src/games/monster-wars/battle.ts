@@ -152,6 +152,7 @@ function startSide(b:Battle,side:Side){
     if(u.side===side){
       clearIssuedSupport(b,u);
       delete u.usedOrgans;
+      if(u.resistAdaptations)u.resistAdaptations=u.resistAdaptations.filter(e=>e.until>b.round);
       if(u.robotAdaptation&&u.robotAdaptation.until<=b.round)delete u.robotAdaptation;
       if(u.genesionAdaptation)u.genesionAdaptation=u.genesionAdaptation.filter(e=>e.until>b.round);
     }
@@ -391,6 +392,11 @@ export function enemyAction(b:Battle):Action{
           // Favor fragile targets among legal strikes, including projected positions.
           score+=Math.max(0,30-defender.hp/10);
         }
+        if(u.model==='resistStriker'&&hit.layer==='air'){
+          score+=20;
+          if(plan.weapon.status==='chill'&&!defender.chill)score+=25;
+          if(defender.weapons.some(id=>!!weaponFor(defender.model,id).kind))score+=15;
+        }
         if(u.model==='R06'&&plan.weapon.electronicEffect&&defender.model!=='facility'&&!isInfantry(defender.model)){
           const vulnerable=plan.weapon.electronicEffect==='stop'?
             (defender.electronicStop?.immuneThrough??0)<b.round:!(defender.disruptionThrough&&defender.disruptionThrough>=b.round+1);
@@ -436,7 +442,7 @@ export function enemyAction(b:Battle):Action{
     }
   }
   if(best&&best.score>0)return best.action;
-  if(u.main&&(u.model==='R01'||u.model==='R02'||u.model==='R04')){
+  if(u.main&&(u.model==='R01'||u.model==='R02'||u.model==='R04'||(u.model==='resistStriker'&&targets.some(cell=>cell.layer==='air')))){
     const weapon=u.weapons.find(id=>weaponFor(u.model,id).overwatch&&canArm(b,u,id));
     if(weapon)return {type:'watch',id:u.id,weapon};
   }

@@ -5,8 +5,9 @@ import { officialUnlocks, officialRewards, resolveOfficialReward, unlockedOffici
 import { officialStageUnlocked, campaignMissionIds } from '../../src/games/monster-wars/official-campaign';
 import { cellsOf, inside } from '../../src/games/monster-wars/grid';
 import { available, directCampaign, freshCampaign, sortieError } from '../../src/games/monster-wars/campaign';
-import { createBattle } from '../../src/games/monster-wars/battle-state';
+import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { encode, decode } from '../../src/games/monster-wars/save';
+import { effectiveAffinity, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 
 it('validates identities, placements, objectives, waves and counts across the 123 adopted battlefields',()=>{
   const identities=new Set<string>(), errors:string[]=[];
@@ -75,4 +76,35 @@ it('loads a new official save without accepting the former official content vers
   expect(decode(encoded,'official')).toEqual(encoded);
   expect(()=>decode({...encoded,contentVersion:1},'official')).toThrow();
   expect(sortieError(directCampaign('M20','inferno'),'M20','inferno',true)).toContain('護衛判定');
+});
+
+it('opens Inferno M40 and preserves Resist Striker adaptations across a save',()=>{
+  const c=directCampaign('M40','inferno');
+  expect(sortieError(c,'M40','inferno',true)).toBe('');
+  const battle=createBattle(c,'M40','inferno',true);
+  const striker=battle.units.find(u=>u.model==='resistStriker')!;
+  expect(striker).toBeDefined();
+  striker.resistAdaptations=[{attribute:'cold',until:3},{attribute:'blast',until:3}];
+  expect(effectiveAffinity(battle,striker,'cold')).toBe(100);
+  const direct={mission:'M40',difficulty:'inferno'} as const;
+  const saved=decode(encode({campaign:{...c,nextBattle:2},battle},'v2',undefined,direct),'official',direct);
+  expect(saved.payload.battle?.units.find(u=>u.id===striker.id)?.resistAdaptations).toEqual(striker.resistAdaptations);
+  expect(applyElectronicStop(battle,striker)).toBe(true);
+  expect(striker.resistAdaptations).toBeUndefined();
+  expect(effectiveAffinity(battle,striker,'cold')).toBe(125);
+});
+
+
+it('shares the direct-attack and reaction cooldown for the Resist Striker missile',()=>{
+  const battle=createBattle(directCampaign('M40','inferno'),'M40','inferno',true);
+  const striker=unit({id:'rs',model:'resistStriker',at:[4,4],facing:0},'enemy',1,100);
+  const target=unit({id:'air',model:'helicopter',at:[4,1],facing:2},'player',1,100);
+  battle.units=[striker,target];
+  const aim={at:target.at,layer:'air'} as const;
+  const weapon='resistStrikerMissile';
+  const reaction=planAttack(battle,striker,weapon,aim,{reaction:true});
+  expect(reaction?.hits.map(hit=>hit.id)).toEqual(['air']);
+  resolveAttack(battle,striker,weapon,reaction!);
+  expect(striker.cooldown[weapon]).toBe(battle.round+2);
+  expect(planAttack(battle,striker,weapon,aim)).toBeNull();
 });
