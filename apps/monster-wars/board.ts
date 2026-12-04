@@ -83,8 +83,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     if(art&&model.airCells&&typeof model.size==='number'&&matches('air')){
       const size=model.size;
       for(const part of model.parts??[]){
-        if(part.layer!=='air')continue;
-        for(const offset of part.cells){
+        for(const offset of part.layer==='air'?part.cells:part.airCells??[]){
           const [px,py]=rotate(u.at,offset,u.facing,size);
           hud.push('<span class="part-pin board-anchor'+(u.parts[part.id]===0?' destroyed':'')+'"'+entity+
             ' title="'+esc(part.label)+'" style="'+anchor(px+.84,py+.20)+'">'+esc(part.label[0])+'</span>');
@@ -95,15 +94,17 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   const renderCell=(at:Cell)=>{
     const key=String(at),terrain=displayTerrain?.[at[1]*b.size+at[0]]??terrainAt(b,at),placed=marks.get(key)??[];
     const t=terrain==='fort'?'defensive_position':terrain;
-    const object=objectArt[t];
+    const fort=b.fortifications?.[key];
+    const objectType=fort?'defensive_position':t;
+    const object=objectArt[objectType];
     const covered=groundCells.has(key);
-    if(object)figures.push('<span class="battle-art terrain-object art-object-'+t+(covered?' occupied-object':'')+
-      '" data-object="'+t+'" style="'+anchor(at[0]+.5,at[1]+.5)+';--depth:'+((at[0]+at[1]+1)*2-1)+'"></span>');
+    if(object)figures.push('<span class="battle-art terrain-object art-object-'+objectType+(covered?' occupied-object':'')+
+      '" data-object="'+objectType+'" style="'+anchor(at[0]+.5,at[1]+.5)+';--depth:'+((at[0]+at[1]+1)*2-1)+'"></span>');
     const css=['cell',t,placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',
       escortRoute.has(key)?'escort-route':'',mission.escort&&inRect(at,mission.escort.exit)?'escort-exit':'',ranges.targets.has(key)?'target':'',ranges.route.some(c=>same(c,at))?'path':'',
       b.warning?.cells.some(c=>same(c,at))?'warning':'',ranges.area.some(c=>same(c,at))?'area':'',ranges.origin&&same(ranges.origin,at)?'ray':'',
       placed.some(m=>m.layer==='ground')?'occupied-ground':'',placed.some(m=>m.unit.side==='enemy')?'enemy-cell':'',placed.some(m=>m.layer==='air')?'occupied-air':''];
-    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
+    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort?' 構築陣地 '+fort.percent+'%':'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
     const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit'].includes(c));
     if(selectionMode&&highlight.includes('selected')){
       css.push(selectionMode);

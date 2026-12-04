@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { hardStages } from '../../src/games/monster-wars/hard-missions';
+import { resolveThreeEnemy, threeMap } from '../../src/games/monster-wars/three-difficulty-maps';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { available, freshCampaign } from '../../src/games/monster-wars/campaign';
 import { createBattle } from '../../src/games/monster-wars/battle-state';
+import { distance, inside } from '../../src/games/monster-wars/grid';
 import { missionFor } from '../../src/games/monster-wars/missions';
 import { decode, encode } from '../../src/games/monster-wars/save';
 import { act, command } from '../../src/games/monster-wars/battle';
@@ -32,29 +34,32 @@ it('resolves all adopted Hard layouts and their coordinate records',()=>{
   expect([initial,waves,alternatives,ids.size]).toEqual([726,264,528,990]);
 });
 
-const clearedEasy=()=>({
-  ...freshCampaign('official'),wins:Object.fromEntries(missionIdsOfficial.map(id=>['easy:'+id,1])),
-});
+const clearedNormal=(id:string)=>({ ...freshCampaign('official'),wins:{['normal:'+id]:1} });
 
 it.each(['M01','M02'])('uses the canonical Hard %s layout through sortie and save restoration',id=>{
-  const campaign=clearedEasy();
+  const campaign=clearedNormal(id);
   expect(available(freshCampaign('official'),id,'hard')).toBe(false);
   expect(available(campaign,id,'hard')).toBe(true);
   const battle=createBattle(campaign,id,'hard'), mission=missionFor(id,undefined,'hard');
-  const adopted=hardStages.get(id)!;
+  const adopted=threeMap(id,'hard')!;
   expect(mission.limit).toBe(adopted.limit);
   expect(battle.units.filter(u=>u.side==='enemy').map(u=>[u.id,u.model,...u.at,u.facing]))
-    .toEqual(adopted.e.map(e=>[e.id,e.k,e.x,e.y,e.d]));
+    .toEqual(adopted.initial.map(e=>[e.id,resolveThreeEnemy(e.k),e.x,e.y,e.d]));
   expect(mission.waves.map(w=>[w.id,w.round,w.at,w.alternatives]))
-    .toEqual(adopted.w.map(w=>[w.id,w.r,[w.x,w.y],w.alt]));
+    .toEqual(adopted.reinforcements.map(w=>[w.id,w.r,[w.x,w.y],w.alt]));
   const envelope=encode({campaign:{...campaign,nextBattle:2},battle},'hard');
   expect(decode(envelope,'official').payload.battle).toEqual(battle);
 });
 
 it('delays a blocked Hard reinforcement and spawns it once at an adopted alternative',()=>{
-  let battle=createBattle(clearedEasy(),'M01','hard');
+  let battle=createBattle(clearedNormal('M01'),'M01','hard');
   const wave=missionFor('M01',undefined,'hard').waves[0]!;
+  // Formal layouts may also use any free cell within two tiles of the primary slot.
   const sites=[wave.at,...wave.alternatives];
+  for(let y=wave.at[1]-2;y<=wave.at[1]+2;y++)for(let x=wave.at[0]-2;x<=wave.at[0]+2;x++){
+    const at:[number,number]=[x,y];
+    if(inside(at,battle.size)&&distance(at,wave.at)<=2&&!sites.some(p=>String(p)===String(at)))sites.push(at);
+  }
   battle.units.push(...sites.map((at,i)=>unit({id:'block'+i,model:'infantry',at,facing:0},'player',1,100)));
   battle.round=wave.round;
   battle.side='enemy';

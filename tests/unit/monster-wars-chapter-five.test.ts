@@ -7,13 +7,13 @@ import { act, command, enemyAction } from '../../src/games/monster-wars/battle';
 
 it('covers the adopted 150 unlocks and uses only the matching difficulty victory', () => {
   expect(new Set(officialUnlocks.map(row=>row[0])).size).toBe(150);
-  expect(['easy','normal','hard','hardest','inferno'].map(d=>officialUnlocks.filter(row=>row[2]===d).length))
-    .toEqual([76,32,23,19,0]);
+  expect(['normal','hard','inferno'].map(d=>officialUnlocks.filter(row=>row[2]===d).length))
+    .toEqual([76,74,0]);
   expect(officialUnlocks.filter(row=>row[3]===0)).toHaveLength(9);
   expect(officialUnlocks.find(row=>row[0]==='W08')).toEqual(['W08','W','hard',32]);
-  expect(unlockedOfficialContent({'easy:M10':1})).not.toContain('W50');
-  expect(unlockedOfficialContent({'normal:M10':1})).toContain('W50');
-  expect(unlockedOfficialContent({'normal:M10':8})).toEqual(unlockedOfficialContent({'normal:M10':1}));
+  expect(unlockedOfficialContent({'normal:M10':1})).not.toContain('W50');
+  expect(unlockedOfficialContent({'hard:M10':1})).toContain('W50');
+  expect(unlockedOfficialContent({'hard:M10':8})).toEqual(unlockedOfficialContent({'hard:M10':1}));
 });
 
 it('ends a boss move at the first crossing of the defense line', () => {

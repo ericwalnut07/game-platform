@@ -23,7 +23,7 @@ type Attack=Extract<BattleEvent,{kind:'attack'}>;
 const zero:Point=[0,0];
 const delta=(a:Point,b:Point):Point=>[b[0]-a[0],b[1]-a[1]];
 const heading=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
-const statusStyle={bound:['拘束','#dfb4ff'],armorBreak:['装甲破壊','#ffc88a'],regenerationSuppressed:['再生抑制','#ffc88a'],shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
+const statusStyle={freeze:['凍結','#91e9ff'],bound:['拘束','#dfb4ff'],armorBreak:['装甲破壊','#ffc88a'],regenerationSuppressed:['再生抑制','#ffc88a'],shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
 
 export function timeline(before:Battle,after:Battle,mode:Mode){
   const effects:Effect[]=[],bodies:Body[]=[],attacks:{weapon:string;pattern:Pattern}[]=[];
@@ -80,6 +80,16 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
         body('M08','support',u,start,240);
         fx('EF16','ring',to,event.layer,impact,220,1,{color});
         fx('EF16','text',to,event.layer,impact,260,.5,{text:analysis?'解析':'障壁',color});
+      }
+      if(w.kind==='fortify'){
+        body('M08','support',u,start,240);
+        fx('EF16','ring',to,'ground',impact,250,1,{color:'#ffda8c'});
+        fx('EF16','text',to,'ground',impact,280,.5,{text:'陣地構築',color:'#ffda8c'});
+      }
+      if(w.kind==='command')for(const at of event.area){
+        const point=projectedCell(at,size,event.layer);
+        fx('EF16','ring',point,event.layer,impact,220,1,{color:'#ffda8c'});
+        fx('EF16','text',point,event.layer,impact,260,.5,{text:'指揮',color:'#ffda8c'});
       }
       if(w.electronicEffect){
         const stop=w.electronicEffect==='stop';

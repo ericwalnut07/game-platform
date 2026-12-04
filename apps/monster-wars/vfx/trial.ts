@@ -20,6 +20,40 @@ export const trials:readonly Spec[]=[
   {model:'K04',weapon:'dive',from:[6,6],enemy:'apc',to:[7,6]},
   {model:'K11',weapon:'lineRay',from:[5,7],enemy:'tank',to:[6,3]},
   {model:'K21',weapon:'headRay',from:[5,5],enemy:'helicopter',to:[6,2],layer:'air'},
+  preview('heavyInfantry','heavyRifle'),
+  preview('armoredCar','armoredCarGun'),
+  preview('rocketArt','multiRocket','K03',[6,4]),
+  preview('longRangeAA','longRangeAAMissile','K04',[6,2],'air'),
+  preview('heavyHeli','heavyHeliGun','K04',[6,6],'air'),
+  preview('interceptor','interceptorMissile','K04',[6,5],'air'),
+  preview('multirole','multiroleGun'),
+  preview('heavyBomber','heavyBomberBomb'),
+  preview('mobileSniper','mobileSniperRifle'),
+  preview('specialSniper','specialSniperRifle'),
+  preview('combinedAA','combinedAAGun','K04',[6,5],'air'),
+  preview('combinedAA','combinedAAMissile','K04',[6,4],'air'),
+  preview('attackDrone','attackDroneGun'),
+  preview('heavyBeamCar','largeBeam','K03',[6,3]),
+  preview('superHeavyArt','superHeavyCannon'),
+  preview('mortar','mortarBomb'),
+  preview('heavyFighter','heavyAirBeam','K04',[6,5],'air'),
+  preview('specialEngineer','specialEngineerGun'),
+  preview('specialEngineer','suppressionRound','K12'),
+  preview('combatEngineer','combatCarbine'),
+  preview('combatEngineer','combatRepair','tank',[6,7]),
+  preview('combinedSupport','combinedRepair','tank',[6,7]),
+  preview('combinedSupport','combinedSupply','infantry',[6,7]),
+  preview('reconDrone','reconAnalysis','K03',[6,5]),
+  preview('jamDrone','droneJam','R02'),
+  preview('emJamCar','wideEmJam','R02'),
+  preview('emJamCar','focusedEmp','R02'),
+  preview('emCannonCar','largeEmCannon','R02'),
+  preview('lightBomber','lightBomberBomb'),
+  preview('precisionBomber','precisionBomberBomb'),
+  preview('supportDrone','droneSupply','heavyBomber',[6,7],'air'),
+  preview('supportDrone','droneRepair','fighter',[6,7],'air'),
+  preview('coolingCar','coolingCross'),
+  preview('coolingCar','W32'),
   preview('infantry','W01'),
   preview('apc','cannon'),
   preview('helicopter','W04','K04',[7,6],'air'),
@@ -52,6 +86,17 @@ export const trials:readonly Spec[]=[
   preview('apc','W47','infantry',[6,7]),
   preview('commandCar','W50','K15'),
   preview('infantry','W45','sniper',[6,7]),
+  preview('commandCar','commandSupport','tank',[6,6]),
+  preview('barrierCar','barrierField','helicopter',[6,6],'air'),
+  preview('barrierCar','barrierGun','K03',[6,6]),
+  preview('R19','carrierGunL','tank',[4,5],'ground',[5,6]),
+  preview('R19','carrierGunR','tank',[9,5],'ground',[5,6]),
+  preview('R19','carrierBeam','tank',[7,2],'ground',[5,6]),
+  preview('R19','carrierBomb','tank',[7,3],'ground',[5,6]),
+  preview('R19','carrierMissile','helicopter',[7,3],'air',[5,6]),
+  preview('R19','carrierRepair','R10',[4,6],'air',[5,6]),
+  preview('R19','carrierBarrier','R10',[4,6],'air',[5,6]),
+  preview('R19','carrierCommand','R10',[4,6],'air',[5,6]),
   preview('R11','interceptCannon','helicopter',[6,5],'air'),
   preview('R11','interceptMissile','helicopter',[6,4],'air'),
   preview('R11','interceptBeam','tank',[6,6]),
@@ -111,6 +156,8 @@ export const trials:readonly Spec[]=[
   preview('valneck','valneckLongArm','tank',[6,7]),
   preview('valneck','valneckJaw','helicopter',[6,7],'air'),
   preview('valneck','valneckBeam','tank',[6,4]),
+  preview('fortEngineer','fortGun','tank',[6,6]),
+  preview('fortEngineer','fortify','tank',[6,7]),
 ];
 export function trial(spec:Spec){
   const size=12,side:Side=(/^[BKR]/.test(spec.model)||['valneck','crystalga','bioJaguar'].includes(spec.model))?'enemy':'player',other=side==='enemy'?'player':'enemy';
@@ -122,12 +169,13 @@ export function trial(spec:Spec){
     shooter.weapons.push(spec.weapon);
     if(weapon.uses!==undefined)shooter.ammo[spec.weapon]=shooter.capacity[spec.weapon]=weapon.uses;
   }
-  const receiver=unit({id:'demo-target',model:spec.enemy,at:spec.to,facing:2},weapon.kind&&weapon.kind!=='flightBlock'?side:other,1,100);
+  const receiver=unit({id:'demo-target',model:spec.enemy,at:spec.to,facing:2},weapon.kind&&weapon.kind!=='flightBlock'&&weapon.kind!=='analysis'?side:other,1,100);
   if(weapon.kind==='repair'||weapon.kind==='medic')receiver.hp=Math.floor(receiver.hp/2);
   if(weapon.kind==='supply'){
-    receiver.weapons.push('W01');
-    receiver.capacity.W01=weaponFor(receiver.model,'W01').uses!;
-    receiver.ammo.W01=0;
+    const ammo=spec.weapon==='droneSupply'?'heavyBomberBomb':'W01';
+    if(!receiver.weapons.includes(ammo))receiver.weapons.push(ammo);
+    receiver.capacity[ammo]=weaponFor(receiver.model,ammo).uses!;
+    receiver.ammo[ammo]=0;
   }
   const victims=[receiver];
   if(spec.weapon==='lightArt')victims.push(unit({id:'demo-extra',model:'K03',at:[8,5],facing:2},other,1,100));

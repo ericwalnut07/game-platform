@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "apps/monster-wars/**"
+      - "docs/monster-wars/**"
       - "src/games/monster-wars/**"
       - "tests/monster-wars/**"
       - "tests/unit/monster-wars*.test.ts"
@@ -28,6 +29,8 @@ jobs:
       - name: Build official internal HTML
         run: npx vite build --config apps/monster-wars/vite.config.mts --mode official
       - run: npx playwright install --with-deps chromium
+      - name: Official offline enemy and roster smoke
+        run: node tests/monster-wars/connections-offline.mjs
       - name: Offline Chromium desktop and touch test
         run: node tests/monster-wars/offline.mjs
       - name: Official edition storage and offline regression
@@ -36,3 +39,8 @@ jobs:
         with:
           name: monster-wars-offline-${{ github.sha }}
           path: dist/monster-wars-offline/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-wars-official-internal-${{ github.sha }}
+          path: dist/monster-wars-official-internal/index.html
+          if-no-files-found: error

@@ -47,6 +47,7 @@ try {
       for(const code of JSON.stringify(body).split(''))hash=Math.imul(hash^code.charCodeAt(0),16777619);
       const completed={...body,checksum:(hash>>>0).toString(16)};
       await page.locator('#import').setInputFiles(fixture('completed.json',completed));
+      await expect.poll(async()=> (await inspect(page,'monster-wars-official-v2'))?.payload.campaign.wins).toEqual(completed.payload.campaign.wins);
       await click(page,'作戦司令部');
       assert.equal(await page.locator('.mission[data-value="M40"]').isDisabled(),true);
       const normalBefore=await inspect(page,'monster-wars-official-v2');
@@ -170,6 +171,15 @@ try {
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const airBattle=(await inspect(page,'monster-wars-v2-direct-inferno-M34')).payload.battle;
       assert.ok(airBattle.units.some(unit=>unit.model==='cyberWyvern'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M35:hard"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const trigenos=(await inspect(page,'monster-wars-v2-direct-hard-M35')).payload.battle.units.find(unit=>unit.model==='K23');
+      assert.equal(trigenos.weapons.length,9);
+      assert.ok(trigenos.parts.heatHead>0&&trigenos.parts.coldHead>0&&trigenos.parts.beamHead>0);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M32:normal"]').click();

@@ -65,8 +65,11 @@ test('each preview executes a real Core attack and all four layer routes are rep
     if(spec.weapon==='lineRay')expect(normal.effects.filter(e=>e.id==='EF06').map(e=>e.layer)).toEqual(['ground','air']);
     if(spec.weapon==='headRay')expect(action.sourceLayer).toBe('air');
   }
-  expect(weapons).toEqual(new Set(Object.keys(weaponEffects)));
-  expect(weapons.size).toBe(100);
+  // The preview gallery uses explicit curated scenes. The entire live registry is
+  // independently checked against all supported catalog weapons below.
+  expect(weapons.size).toBe(trials.length-1); // Helicopter has distinct ground and air scenes.
+  expect(weapons.size).toBeGreaterThanOrEqual(100);
+  expect([...weapons].filter(id=>!Object.hasOwn(weaponEffects,id))).toEqual([]);
   expect(routes.size).toBe(4);
 
   const prepared=trial(trials.find(s=>s.weapon==='warningRay')!).warning!;

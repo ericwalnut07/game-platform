@@ -6,11 +6,11 @@ import { ceiling } from '../../src/games/monster-wars/missions';
 import { officialRewards } from '../../src/games/monster-wars/official-unlocks';
 import { decode, encode } from '../../src/games/monster-wars/save';
 
-it.each([['easy',10,130],['normal',15,145],['hard',25,175]] as const)(
+it.each([['normal',21,163],['hard',31,193],['inferno',50,250]] as const)(
   'uses M40 %s progression assets and recommended levels and prepares its direct sortie',(difficulty,lv,cost)=>{
     const mission='M40';
     const normal=freshCampaign('official');
-    normal.wins={'easy:M01':1,'easy:M02':1};
+    normal.wins={'normal:M01':1,'normal:M02':1};
     const initial=structuredClone(normal);
     const c=directCampaign(mission,difficulty);
     expect(Object.values(c.levels).map(level).every(value=>value===lv)).toBe(true);
@@ -20,7 +20,7 @@ it.each([['easy',10,130],['normal',15,145],['hard',25,175]] as const)(
     const firstClear=officialRewards(difficulty,40);
     expect(c.open.some(id=>firstClear.includes(id))).toBe(false);
     expect(c.open).toEqual(expect.arrayContaining(officialRewards(difficulty,39)));
-    expect(sortieError(normal,mission,difficulty)).toBe('未解禁');
+    expect(sortieError(normal,mission,difficulty)).toBe('前のミッションをクリアしてください');
     expect(directPendingEnemies(mission,difficulty)).toEqual([]);
     expect(createBattle(c,mission,difficulty,true)).toMatchObject({mission,stage:1,difficulty});
     expect(normal).toEqual(initial);
@@ -40,13 +40,13 @@ it('directly deploys a locked supported variant and isolates its save from norma
   const regular=encode({campaign:freshCampaign('official')},'regular');
   expect(decode(regular,'official')).toEqual(regular);
   expect(()=>decode(regular,'official',scenario)).toThrow();
-  expect(()=>createBattle(c,'M03','hard',true)).toThrow('未実装');
+  expect(()=>createBattle(c,'M41','hard',true)).toThrow('未実装');
   expect(()=>createBattle({...c,roster:[{model:'tank',weapons:['W01'],equipment:[]}]},scenario.mission,'hard',true)).toThrow();
 });
 
 
-it('advances an Easy direct sortie into the Genesion stage and resumes it from its own save',()=>{
-  const scenario={mission:'M40',difficulty:'easy'} as const;
+it('advances a Normal direct sortie into the Genesion stage and resumes it from its own save',()=>{
+  const scenario={mission:'M40',difficulty:'normal'} as const;
   const c=directCampaign(scenario.mission,scenario.difficulty);
   const started=createBattle(c,scenario.mission,scenario.difficulty,true);
   const first=directMission(scenario.mission,scenario.difficulty)!;
@@ -66,7 +66,7 @@ it('advances an Easy direct sortie into the Genesion stage and resumes it from i
 });
 
 
-it.each(['easy','normal','hard'] as const)('isolates both M40 stage-only modes on %s',difficulty=>{
+it.each(['normal','hard','inferno'] as const)('isolates both M40 stage-only modes on %s',difficulty=>{
   const c=directCampaign('M40',difficulty);
   const first={mission:'M40',difficulty,stage:1} as const;
   const second={...first,stage:2} as const;
