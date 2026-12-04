@@ -3,7 +3,7 @@ import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/gam
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
-import { designatedEquipment, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
+import { designatedEquipment, designationTargetLabel, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
 import { ceiling, debrief, missionFor, missionTerrain, recommended } from '../../src/games/monster-wars/missions';
@@ -82,7 +82,7 @@ function designationSelectors(entry:RosterEntry){
   return designatedEquipment.filter(key=>entry.equipment.includes(key)).map(key=>
     '<label>'+esc(equipmentFor(key).name)+'の対象<select data-change="gear-target" data-kind="'+key+'"><option value="">未指定</option>'+
     designationTargets(key,entry.model,entry.weapons).map(id=>'<option value="'+esc(id)+'"'+
-      (entry.equipmentTargets?.[key]===id?' selected':'')+'>'+esc(weaponFor(entry.model,id).name)+'</option>').join('')+
+      (entry.equipmentTargets?.[key]===id?' selected':'')+'>'+esc(designationTargetLabel(entry.model,id))+'</option>').join('')+
     '</select></label>').join('');
 }
 function gearInfo(e:RosterEntry,edition?:Campaign['edition']){

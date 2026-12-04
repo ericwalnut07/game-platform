@@ -18,7 +18,7 @@ export const btn=(label:string,action:string,data='',disabled=false,css='')=>'<b
 export { arrows } from './projection';
 export const icons:Record<string,string>={infantry:'歩',apc:'装',tank:'戦',heavy:'重',helicopter:'ヘ',aa:'空',lightArt:'砲',heavyArt:'重砲',repair:'修',supply:'補',sniper:'狙',facility:'基',transport:'輸',K01:'グ',K03:'シ',K04:'フ',K06:'ガ',K11:'レ',K21:'バ'};
 export const attributes:Record<Attribute,string>={gun:'銃撃',shell:'砲撃',blast:'爆撃',heat:'熱撃',cold:'冷撃',electric:'電撃',beam:'光線',impact:'衝撃'};
-const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲',carpet:'縦5×横3（機首方向）',diamond:'ひし形13マス'};
+const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲',carpet:'縦5×横3（機首方向）',diamond:'ひし形13マス',bombStrip:'進行方向5×幅2（着弾位置から左／右）'};
 export const statusNames={shellBreak:'外殻破損',armorBreak:'装甲破壊',bound:'拘束',burn:'燃焼',chill:'冷却'};
 export const roles:Record<string,string>={
   infantry:'地形を使う低COSTの歩兵。装備で救護や対大型を担当。',sniper:'長射程から本体と部位を狙う狙撃兵。',

@@ -1,6 +1,6 @@
 import { adaptOmnicron, advanceOmnicron, omnicronBarrier, omnicronCommand, omnicronDefense, omnicronOrgan, omnicronPhase, omnicronResistance } from './omnicron';
-import { weaponFor, modelFor, isInfantry } from './catalog';
-import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
+import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog';
+import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
 import type { Attribute, Cell, Layer, Weapon } from './types';
@@ -66,7 +66,7 @@ export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   const w=weaponFor(u.model,id);
   if(u.model==='R20'&&(id==='omniBurst'&&omnicronPhase(u)!==3||!reserved&&omnicronOrgan(id)==='combatCore'&&b.warning?.source===u.id))return false;
   if(u.model==='K23'&&!trigenosOrgans(b,u,w,reserved).length)return false;
-  if(u.model==='R19'&&w.kind&&reducedElectronicStop(u,b.round))return false;
+  if((u.model==='R19'&&w.kind||id==='W49')&&reducedElectronicStop(u,b.round))return false;
   const apocalypse=apocalypseOrgan(u,id);
   if(apocalypse&&(!reserved&&u.usedOrgans?.includes(apocalypse)||
     !reserved&&b.warning?.source===u.id&&apocalypseOrgan(u,b.warning.weapon)===apocalypse||
@@ -110,8 +110,8 @@ function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
   return w.directed!=='front'||f>=0;
 }
 function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
-  // Infantry may aim the flamethrower in any of the four cardinal directions.
-  if(w.status!=='burn'||w.shape!=='cone'||w.directed)return u;
+  // Freely aimed cones choose one of the four cardinal axes, independent of facing.
+  if(w.shape!=='cone'||w.directed||!w.aimCone&&w.status!=='burn')return u;
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
 }
@@ -123,6 +123,12 @@ function titanChestArea(b:Battle,u:Unit,origin:Cell){
     if(depth>=2)cells.push(cell);
   }
   return cells;
+}
+export function bombStripOffsets(u:Pick<Unit,'facing'>,strip:NonNullable<Target['strip']>):Cell[]{
+  const [fx,fy]=vector[u.facing],side=strip==='left'?-1:1,offsets:Cell[]=[];
+  for(let depth=0;depth<5;depth++)for(const width of [0,side])
+    offsets.push([fx*depth-fy*width,fy*depth+fx*width]);
+  return offsets;
 }
 export function wideBlastOffsets(u:Pick<Unit,'facing'>,shape:Weapon['shape']):Cell[]|undefined{
   if(shape!=='carpet'&&shape!=='diamond')return undefined;
@@ -165,7 +171,7 @@ function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
     const cells:Cell[]=[];
     for(let y=0;y<b.size;y++)for(let x=0;x<b.size;x++){
       const at:Cell=[x,y],d=distance(at,origin);
-      if(d>=w.range[0]&&d<=w.range[1]&&directionValid(aim,w,origin,at)&&(w.status!=='burn'||lineOfSight(b,origin,at)))cells.push(at);
+      if(d>=w.range[0]&&d<=w.range[1]&&directionValid(aim,w,origin,at)&&((!w.aimCone&&w.status!=='burn')||w.indirect||lineOfSight(b,origin,at)))cells.push(at);
     }
     return cells;
   }
@@ -215,7 +221,10 @@ export function effectiveDefense(u:Unit){
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
 }
-const weakened=(v:Unit,round:number)=>!!(v.burn||v.chill||v.shellBreak||v.armorBreak||v.regenerationSuppressed||(v.flightBlock?.through??0)>=round);
+const weakened=(v:Unit,round:number)=>(v.burn?.remaining??0)>0||(v.chill?.through??0)>=round||
+  (v.shellBreak??0)>0||(v.armorBreak??0)>0||(v.regenerationSuppressed??0)>0||
+  (v.flightBlock?.through??0)>=round||(v.bound?.through??0)>=round||
+  (v.electronicStop?.through??0)>=round||disrupted(v,round);
 const fixedAttack=(u:Unit,id:string)=>modelFor(u.model).weapons.includes(id);
 function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell,layer:Layer,reaction:boolean,part?:string){
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
@@ -311,6 +320,12 @@ function strongestSupport(b:Battle,side:Unit['side'],effects:[string,number][]):
   return effects.filter(([id])=>b.units.some(u=>u.id===id&&u.hp>0&&u.side===side))
     .sort(([id,a],[other,z])=>z-a||(id<other?-1:id>other?1:0))[0];
 }
+// Core 05/06: suppression reduces both passive regeneration and external healing.
+const suppressionImmune=new Set(['K23','K26','R11','R12','R16','R17','R19','R20','shieldron','resistStriker','bioPillar','cyberWyvern']);
+const canSuppressRecovery=(u:Unit)=>!suppressionImmune.has(u.model)&&
+  (u.side==='player'||modelFor(u.model).group==='ロボット'||(modelFor(u.model).regeneration??0)>0||['B02','B03','B04'].includes(u.model));
+const externalRecoveryFactor=(u:Unit)=>u.regenerationSuppressed?(modelFor(u.model).parts?.length?0.5:0.25):1;
+
 export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:string):number {
   const weapon=weaponFor(target.model,id);
   if(supply.kind!=='supply'||weapon.kind||weapon.uses===undefined)return 0;
@@ -318,7 +333,7 @@ export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:strin
   const extra=Number(source.equipment.includes('P36')), cost=weapon.supplyPoints??1;
   if(source.model==='supportDrone'&&supply.layers.includes('air')){
     if((target.flightLayer??modelFor(target.model).layer)!=='air')return 0;
-    return Math.max(0,Math.min(missing,supply.power+extra,Math.floor((source.ammo.droneSupply??0)/cost)));
+    return Math.max(0,Math.min(missing,supply.power+Math.floor(extra/cost),Math.floor((source.ammo.droneSupply??0)/cost)));
   }
   return Math.max(0,Math.min(missing,Math.floor((supply.power+extra)/cost)));
 }
@@ -338,6 +353,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     ...(id==='titanShoulder'?{hits:2*(Number(!!u.parts.shoulderL)+Number(!!u.parts.shoulderR))}:damagedPerimeter?{hits:3}:{}),
     ...(id==='K26Spines'?{hits:u.parts.spineL&&u.parts.spineR?5:3}:{}),
   }:base;
+  if(w.shape==='bombStrip'?(target.strip!=='left'&&target.strip!=='right'):target.strip!==undefined)return null;
   if(!w.layers.includes(target.layer)||w.sameLayer&&target.layer!==(u.flightLayer??modelFor(u.model).layer))return null;
   if(w.telegraph&&!options.fixed&&(!options.prepare||b.round<3||b.warning))return null;
   const variablePartOrigins=(u.model==='K23'&&(id==='K23Bite'||id==='K23Stomp'))||(u.model==='K26'&&(id==='K26Stomp'||id==='K26Spines'))?
@@ -381,8 +397,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const selected=receivers.find(v=>cellsOf(v).some(cell=>cell.layer===target.layer&&same(cell.at,target.at)));
     if(!selected)return null;
     if(id==='carrierRepair'){
-      const cap=Math.floor(effectiveAttack(b,u)*w.power/100);
-      const damaged=receivers.map(unit=>({unit,amount:Math.min(unit.maxHp-unit.hp,cap)})).filter(x=>x.amount>0);
+      const cap=effectiveAttack(b,u)*w.power/100;
+      const damaged=receivers.map(unit=>({unit,amount:Math.min(unit.maxHp-unit.hp,Math.max(1,Math.floor(cap*externalRecoveryFactor(unit))))})).filter(x=>x.amount>0);
       if(!damaged.some(x=>x.unit===selected))return null;
       const chosen=damaged.sort((a,z)=>Number(z.unit===selected)-Number(a.unit===selected)||z.amount-a.amount||
         a.unit.id.localeCompare(z.unit.id)).slice(0,w.maxTargets??1);
@@ -431,14 +447,15 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const kind=w.kind;
     const candidates=kind==='analysis'?opposed(b,u):b.units.filter(v=>v.side===u.side&&v.id!==u.id&&v.hp>0);
     const victim=candidates.find(v=>cellsOf(v).some(c=>c.layer===target.layer&&same(c.at,target.at)));
-    if(!victim||victim.model==='facility')return null;
+    if(!victim||victim.model==='facility'||kind==='barrier'&&victim.model==='transport'||id==='W48'&&target.part===undefined)return null;
     if(target.part!==undefined){
       const part=modelFor(victim.model).parts?.find(p=>p.id===target.part);
       if(kind!=='analysis'||!part||!victim.parts[part.id]||partLayer(victim,part)!==target.layer||
         !includes(partCells(victim,part.id),target.at))return null;
     }
-    const bonus=w.power+10*Number(u.equipment.includes(kind==='analysis'?'P40':'P39'))
-      +(kind==='analysis'&&u.model==='reconDrone'?(u.ranks[0]??0)+2*(u.ranks[2]??0):0);
+    const merit=kind==='analysis'&&u.model==='reconDrone'?(u.ranks[0]??0)+2*(u.ranks[2]??0)*Number(id==='reconAnalysis'):
+      kind==='barrier'&&u.model==='barrierCar'?(u.ranks[0]??0):0;
+    const bonus=Math.min(kind==='analysis'?30:40,w.power+merit)+10*Number(u.equipment.includes(kind==='analysis'?'P40':'P39'));
     return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
       tactic:{id:victim.id,kind,bonus,...(target.part!==undefined?{part:target.part}:{})}};
   }
@@ -453,7 +470,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
         u.model==='combatEngineer'?4*(u.ranks[2]??0):
         u.model==='supportDrone'?3*(u.ranks[0]??0)+5*(u.ranks[2]??0):0;
       const facilityFactor=w.kind==='repair'&&v.model==='facility'&&['M02','M06','M08','M12','M31'].includes(b.mission)?0.5:1;
-      const amount=Math.min(v.maxHp-v.hp,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))*facilityFactor/10000));
+      const amount=Math.min(v.maxHp-v.hp,Math.max(1,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))*facilityFactor*externalRecoveryFactor(v)/10000)));
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
     if(w.kind!=='supply')return null;
@@ -462,7 +479,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
   const chestArea=id==='titanChest'?titanChestArea(b,u,origin.at):undefined;
-  const area=chestArea?(options.fixed?options.fixed.filter(cell=>includes(chestArea,cell)):chestArea):options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
+  const area=w.shape==='bombStrip'?bombStripOffsets(u,target.strip!).map(offset=>add(target.at,offset)).filter(at=>inside(at,b.size)):chestArea?(options.fixed?options.fixed.filter(cell=>includes(chestArea,cell)):chestArea):options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   const strongestCommand=strongestSupport(b,u.side,Object.entries(u.commands??{}));
   const attackCommand=strongestCommand&&b.units.some(ally=>ally.id===strongestCommand[0]&&ally.model==='commandCar')
@@ -481,8 +498,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const intrinsicBarrier=v.model==='R20'&&!w.indirect?omnicronBarrier(b,v):v.model==='B03'&&!w.indirect&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
       (nexaComplement(b,v)?30:15):
       v.model==='B04'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?(genesionFormOf(v)?.barrier??0):0;
-    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}).filter(([source])=>
-      !w.indirect||!b.units.some(unit=>unit.id===source&&['shieldron','R19','barrierCar'].includes(unit.model))));
+    const issuedBarrier=w.indirect?undefined:strongestSupport(b,v.side,Object.entries(v.barriers??{}));
     const barrier=issuedBarrier&&issuedBarrier[1]>intrinsicBarrier?issuedBarrier:undefined;
     const barrierPercent=barrier?.[1]??intrinsicBarrier;
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
@@ -540,7 +556,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
 }
 export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const w=plan.weapon;
-  if(stationaryFire(u,w,plan.reaction)||!plan.reaction&&id==='longRangeAAMissile')u.move=false;
+  if(stationaryFire(u,w,plan.reaction)||!plan.reaction&&['longRangeAAMissile','W15','W39'].includes(id))u.move=false;
   emit(b,{kind:'attack',source:u.id,weapon:id,origin:plan.origin,area:plan.area,aim:plan.aim.at,layer:plan.aim.layer,sourceLayer:plan.sourceLayer,strikes:w.kind?1:w.hits??1,reaction:plan.reaction});
   if(plan.construct){
     (b.fortifications??={})[String(plan.construct.at)]={source:u.id,side:u.side,percent:plan.construct.percent};
@@ -578,7 +594,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   if(plan.tactic){
     const effect=plan.tactic;
     const target=b.units.find(v=>v.id===effect.id)!;
-    if(u.creditedSupport)delete u.creditedSupport[effect.kind];
+    clearIssuedTactic(b,u,effect.kind);
     if(effect.kind==='barrier')(target.barriers??={})[u.id]=effect.bonus;
     else (target.analysis??={})[u.id]={bonus:effect.bonus,...(effect.part===undefined?{}:{part:effect.part})};
     addLog(b,name(u)+' → '+name(target)+' '+w.name);
@@ -701,9 +717,10 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
-      const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
+      const extension=(status:Parameters<typeof extensionDesignation>[2])=>
+        Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===extensionDesignation(id,w,status));
       if(w.status==='shellBreak'&&v.model!=='R20'&&v.model!=='R17'&&v.model!=='B01'&&v.model!=='bioJaguar'&&v.model!=='shieldron'&&v.model!=='R19'&&!['airMedulla','bioPillar','cyberWyvern'].includes(v.model)){
-        v.shellBreak=Math.max(v.shellBreak??0,3+extension);
+        v.shellBreak=Math.max(v.shellBreak??0,(w.effectRounds??3)+extension('shellBreak'));
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
       }
       if((w.status==='bound'||w.freeze)&&b.round>(v.bound?.immuneThrough??0)){
@@ -716,18 +733,21 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         }
       }
       if(w.status==='armorBreak'&&!v.shellBreak&&v.model!=='facility'&&modelFor(v.model).group!=='怪獣')
-        v.armorBreak=Math.max(v.armorBreak??0,(w.effectRounds??3)+extension);
-      if(w.suppressionRounds&&((modelFor(v.model).regeneration??0)>0||['B02','B03','B04'].includes(v.model))){
-        const remaining=w.suppressionRounds+extension;
+        v.armorBreak=Math.max(v.armorBreak??0,(w.effectRounds??3)+extension('armorBreak'));
+      if(w.suppressionRounds&&canSuppressRecovery(v)){
+        const remaining=w.suppressionRounds+extension('regenerationSuppressed');
         if((v.regenerationSuppressed??0)<remaining){
           v.regenerationSuppressed=remaining;
           if(u.model==='specialEngineer')record(b,u,'effectiveDisruption',1);
           emit(b,{kind:'status',target:v.id,status:'regenerationSuppressed',at:h.at,layer:h.layer});
         }
       }
-      if(w.status==='burn'&&(v.burn?.remaining??0)<3+extension)v.burn={source:u.id,remaining:3+extension};
+      if(w.status==='burn'){
+        const remaining=3+extension('burn');
+        if((v.burn?.remaining??0)<remaining)v.burn={source:u.id,remaining};
+      }
       if(w.status==='chill'&&!(v.bound?.frozen&&v.bound.through>=b.round)){
-        const through=b.round+1+Number(b.side==='enemy'||v.side==='player')+extension;
+        const through=b.round+(w.effectRounds??2)-1+Number(b.side==='enemy'||v.side==='player')+extension('chill');
         if((v.chill?.through??0)<through){
           v.chill={source:u.id,through};
           if(u.model==='coolingCar'){record(b,u,'effectiveChill',1);record(b,u,'effectiveChillFreeze',1);}

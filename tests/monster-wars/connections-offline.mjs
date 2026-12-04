@@ -8,6 +8,7 @@ const browser=await chromium.launch(process.env.MONSTER_WARS_CHROMIUM?{executabl
 const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
 const cases=[
   ['M26','normal','R17'], ['M28','hard','R19'], ['M35','hard','K23'], ['M37','hard','K26'], ['M38','inferno','R20'],
+  ['M40','inferno','resistStriker'],
 ];
 try{
   for(const [label,device] of [['desktop',{viewport:{width:1280,height:800}}],['landscape touch',devices['Pixel 7 landscape']]]){
@@ -24,6 +25,17 @@ try{
         if(mission==='M35'){
           await click(page,'全展開');
           await page.locator('[data-a="add"][data-value="heavyInfantry"]').click();
+        }else if(mission==='M40'){
+          await click(page,'全展開');
+          await page.locator('[data-a="add"][data-value="coolingCar"]').click();
+          await page.locator('[data-a="edit"]').filter({hasText:'冷却兵器車'}).click();
+          await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('W28');
+          await page.locator('[data-change="gear"][data-kind="equipment"]').first().selectOption('P30');
+          const designation=page.locator('[data-change="gear-target"][data-kind="P30"]');
+          await expect(designation.locator('option[value="W28:burn"]')).toHaveText(/燃焼/);
+          await expect(designation.locator('option[value="W28:regenerationSuppressed"]')).toHaveText(/再生抑制/);
+          await designation.selectOption('W28:regenerationSuppressed');
+          await click(page,'装備変更を適用');
         }
         await click(page,'配置へ');
         await click(page,'出撃');
@@ -42,6 +54,8 @@ try{
         assert.equal(battle.difficulty,difficulty);
         assert.ok(battle.units.some(unit=>unit.side==='enemy'&&unit.model===model&&unit.weapons.length>0));
         if(mission==='M35')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='heavyInfantry'&&unit.weapons.includes('heavyRifle')));
+        if(mission==='M40')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='coolingCar'&&
+          unit.weapons.includes('W28')&&unit.ammo.W28===3&&unit.equipmentTargets?.P30==='W28:regenerationSuppressed'));
         console.log(label+' '+mission+' '+difficulty+' passed');
       }
       assert.deepEqual(pageErrors,[]);

@@ -37,7 +37,7 @@ export type Unit = Pose & {
   carrierRound?:number; carrierSource?:string;
   moved:number; scoutDistance?:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
-export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string };
+export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string; strip?:'left'|'right' };
 export type Warning = { source:string; weapon:string; target:Target; cells:Cell[]; due:number; delays:number };
 export type BattleEvent =
   | {kind:'attack';source:string;weapon:string;origin:Cell;area:Cell[]; aim:Cell; layer:Layer; sourceLayer:Layer; strikes:number; reaction:boolean}
@@ -62,6 +62,13 @@ export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
 export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),message];};
 export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
+export function clearIssuedTactic(b:Battle,source:Unit,kind:'analysis'|'barrier'){
+  if(source.creditedSupport)delete source.creditedSupport[kind];
+  for(const recipient of b.units){
+    const effects=kind==='barrier'?recipient.barriers:recipient.analysis;
+    if(effects)delete effects[source.id];
+  }
+}
 export function clearIssuedSupport(b:Battle,source:Unit){
   delete source.creditedSupport;
   delete source.commandCredits;
@@ -152,7 +159,10 @@ export function applyElectronicStop(b:Battle,target:Unit){
   delete target.robotAdaptation;
   delete target.resistAdaptations;
   if(['shieldron','R19'].includes(target.model))clearIssuedSupport(b,target);
-  if(reduced)return true;
+  if(reduced){
+    if(target.weapons.includes('W49')||target.model==='barrierCar')clearIssuedTactic(b,target,'barrier');
+    return true;
+  }
   target.move=false;
   target.main=false;
   delete target.attacksLeft;
@@ -161,7 +171,8 @@ export function applyElectronicStop(b:Battle,target:Unit){
   return true;
 }
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
-  if(['R15','shieldron','R19','reconDrone','commandCar','barrierCar'].includes(target.model))clearIssuedSupport(b,target);
+  if(['R15','shieldron','R19','reconDrone','commandCar','barrierCar'].includes(target.model)||
+    target.weapons.some(id=>id==='W48'||id==='W49'))clearIssuedSupport(b,target);
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});
