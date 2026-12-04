@@ -5,7 +5,7 @@ import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number} };
 export type Hit = { credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
+export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; command?:{ids:string[];ready:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -152,7 +152,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const power=effectiveAttack(b,u)*chimeraPower*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
-  let bonus=0;
+  let bonus=strongestSupport(b,u.side,Object.entries(u.commands??{}))?.[1]??0;
   if(b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&ally.equipment.includes('P38')&&
     cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2))))bonus+=5;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
@@ -231,6 +231,22 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const first=b.round+Number(b.side!==victim.side&&victim.side==='player');
     return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
       flightBlock:{id:victim.id,through:first+(w.effectRounds??1)-1}};
+  }
+  if(id==='commanderSupport'){
+    const receivers=b.units.filter(v=>v.hp>0&&v.id!==u.id&&v.side===u.side&&modelFor(v.model).group==='ロボット'&&
+      cellsOf(v).some(cell=>w.layers.includes(cell.layer)&&origins(u,w).some(o=>{
+        const range=distance(o.at,cell.at);
+        return range>=w.range[0]&&range<=w.range[1];
+      })));
+    const selected=receivers.find(v=>cellsOf(v).some(cell=>cell.layer===target.layer&&same(cell.at,target.at)));
+    if(!selected)return null;
+    const ready=(ally:Unit)=>ally.main&&ally.weapons.some(id=>!weaponFor(ally.model,id).kind&&
+      opposed(b,ally).some(foe=>cellsOf(foe).some(cell=>planAttack(b,ally,id,cell)!==null)));
+    const ranked=receivers.map(unit=>({unit,ready:ready(unit)})).sort((a,b)=>
+      Number(b.unit===selected)-Number(a.unit===selected)||Number(b.ready)-Number(a.ready)||a.unit.id.localeCompare(b.unit.id));
+    const chosen=ranked.slice(0,w.maxTargets??1);
+    return {...visual,weapon:w,origin:origin.at,area:chosen.map(({unit})=>unit.at),hits:[],
+      command:{ids:chosen.map(({unit})=>unit.id),ready:chosen.filter(unit=>unit.ready).length}};
   }
   if(w.kind==='analysis'||w.kind==='barrier'){
     const kind=w.kind;
@@ -328,6 +344,10 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     target.flightBlock={through,immuneThrough:through+1};
     emit(b,{kind:'status',target:id,status:'flightBlock',at:plan.aim.at,layer:plan.aim.layer});
     addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
+  }
+  if(plan.command)for(const target of b.units.filter(v=>plan.command!.ids.includes(v.id))){
+    (target.commands??={})[u.id]=w.power;
+    addLog(b,name(u)+' → '+name(target)+' '+w.name);
   }
   if(plan.tactic){
     const effect=plan.tactic;

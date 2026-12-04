@@ -415,6 +415,7 @@ export function enemyAction(b:Battle):Action{
           if(modelFor(defender.model).facing&&!hit.front)score+=12;
         }
       }
+      if(plan.command)score+=plan.command.ready>=2?110+plan.command.ready*15:plan.command.ready?20:-35;
       if(plan.support){
         const ally=b.units.find(target=>target.id===plan.support?.id)!;
         score+=plan.support.amount*(ally.hp*2<ally.maxHp?1.5:1);

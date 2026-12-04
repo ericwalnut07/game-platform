@@ -20,6 +20,7 @@ export type Unit = Pose & {
   chimeraMode?:{biological:boolean;since:number};
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
+  commands?:Record<string,number>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
   usedOrgans?:string[];
@@ -55,6 +56,7 @@ export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
 export function clearIssuedSupport(b:Battle,source:Unit){
   delete source.creditedSupport;
   for(const target of b.units){
+    if(target.commands)delete target.commands[source.id];
     if(target.barriers)delete target.barriers[source.id];
     if(target.analysis)delete target.analysis[source.id];
   }
@@ -146,6 +148,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   return true;
 }
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
+  if(target.model==='R15')clearIssuedSupport(b,target);
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});

@@ -130,6 +130,15 @@ try {
       assert.ok(thirdChapter.units.some(unit=>unit.model==='K30'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M22:inferno"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const commanderSortie=(await inspect(page,'monster-wars-v2-direct-inferno-M22')).payload.battle;
+      assert.equal(commanderSortie.mission,'M22');
+      assert.equal(commanderSortie.difficulty,'inferno');
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
       await page.getByRole('button',{name:'全展開',exact:true}).click();
       assert.ok(await page.locator('details.model-group[open]').count()>1);
