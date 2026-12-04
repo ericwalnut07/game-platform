@@ -6,10 +6,10 @@ import { directCampaign, rosterEntryReady, sortieError } from '../../src/games/m
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
 import { flightDisabled, tryForcedLanding } from '../../src/games/monster-wars/grid';
 
-it('connects six chapter-one models and opens the supported chapter-two sorties',()=>{
-  for(const model of ['assault','machineGun','lightHeli','engineer','rocket','kaijuTank'])
+it('connects the chapter-one and chapter-two models and opens the supported chapter-two sorties',()=>{
+  for(const model of ['assault','machineGun','lightHeli','engineer','rocket','kaijuTank','heavyMissile','antiMonsterHeli','longRangeArt','shortRangeAA','fighter'])
     expect(rosterEntryReady({model,weapons:[],equipment:[]}),model).toBe(true);
-  for(const difficulty of threeDifficulties)for(const id of ['M10','M11','M12','M13']){
+  for(const difficulty of threeDifficulties)for(const id of ['M10','M11','M12','M13','M14']){
     const c=directCampaign(id,difficulty);
     expect(sortieError(c,id,difficulty,true),id+':'+difficulty).toBe('');
     expect(createBattle(c,id,difficulty,true).units.length).toBeGreaterThan(1);
@@ -54,4 +54,44 @@ it('counts only damaging machine gun hits up to the killing shot',()=>{
   resolveAttack(battle,source,'machineGun',plan);
   expect(battle.stats.machineGun?.multiHit).toBe(1);
   expect(foe.hp).toBe(0);
+});
+
+it('uses Aeros ground-area bombing and keeps air and ground separated',()=>{
+  const battle=createBattle(directCampaign('M14','normal'),'M14','normal',true);
+  battle.terrain.fill('plain');
+  battle.side='enemy';
+  const bomber=unit({id:'bomber',model:'K16',at:[5,5],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[5,2],facing:0},'player',1,100);
+  const apc=unit({id:'apc',model:'apc',at:[6,2],facing:0},'player',1,100);
+  const fighter=unit({id:'fighter',model:'fighter',at:[5,2],facing:0},'player',1,100);
+  battle.units=[bomber,tank,apc,fighter];
+  bomber.main=true;
+  const action=enemyAction(battle);
+  expect(action).toMatchObject({type:'attack',weapon:'aerosBomb'});
+  const aim={at:tank.at,layer:'ground'} as const;
+  const plan=planAttack(battle,bomber,'aerosBomb',aim)!;
+  expect(plan.area).toHaveLength(9);
+  expect(plan.hits.map(hit=>hit.id)).toEqual(['tank','apc']);
+  expect(planAttack(battle,bomber,'aerosBomb',{at:fighter.at,layer:'air'})).toBeNull();
+  expect(planAttack(battle,bomber,'aerosShot',{at:fighter.at,layer:'air'})?.hits.map(hit=>hit.id)).toEqual(['fighter']);
+  resolveAttack(battle,bomber,'aerosBomb',plan);
+  expect(bomber.cooldown.aerosBomb).toBe(4);
+});
+
+it('records range-seven damage and the first anti-air kill',()=>{
+  const battle=createBattle(directCampaign('M14','normal'),'M14','normal',true);
+  battle.terrain.fill('plain');
+  const artillery=unit({id:'art',model:'longRangeArt',at:[4,9],facing:0},'player',1,100);
+  const target=unit({id:'target',model:'K27',at:[4,2],facing:0},'enemy',1,100);
+  const aa=unit({id:'aa',model:'shortRangeAA',at:[6,5],facing:0},'player',1,100);
+  const air=unit({id:'air',model:'K16',at:[6,3],facing:0},'enemy',1,100);
+  air.hp=1;
+  battle.units=[artillery,target,aa,air];
+  const indirect=planAttack(battle,artillery,'longRangeHowitzer',{at:target.at,layer:'ground'})!;
+  const missile=planAttack(battle,aa,'shortRangeAAMissile',{at:air.at,layer:'air'})!;
+  resolveAttack(battle,artillery,'longRangeHowitzer',indirect);
+  expect(battle.stats.longRangeArt?.longRangeDamage).toBeGreaterThan(0);
+  resolveAttack(battle,aa,'shortRangeAAMissile',missile);
+  expect(battle.stats.shortRangeAA?.airKills).toBe(1);
+  expect(battle.stats.shortRangeAA?.airDamage).toBe(1);
 });

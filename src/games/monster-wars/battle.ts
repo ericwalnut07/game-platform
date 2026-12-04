@@ -420,6 +420,7 @@ export function enemyAction(b:Battle):Action{
       if(u.model==='K14'||u.model==='K15'){
         if(id==='skyraDive'||id==='wingBlade')score+=8;
       }
+      if(u.model==='K16'&&id==='aerosBomb'&&plan.hits.length>=2)score+=25;
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;

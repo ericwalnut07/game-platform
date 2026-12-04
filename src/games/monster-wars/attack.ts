@@ -169,7 +169,8 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   if(part)bonus+=(w.partBonus??0)+(gear.includes('P06')?25:0);
   const metric=modelFor(u.model).merits?.[2];
   if(metric&&((metric.metric==='gun'&&attr==='gun')||(metric.metric==='shell'&&attr==='shell')||
-    (metric.metric==='ground'&&layer==='ground')||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
+    (metric.metric==='ground'&&layer==='ground')||((metric.metric==='airKills'||metric.metric==='airDamage')&&layer==='air')||
+    (metric.metric==='longRangeDamage'&&distance(at,origin)>=7)||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
     (metric.metric==='moved'&&u.moved>0)||(metric.metric==='movedFour'&&u.moved>=4)||(metric.metric==='multiHit'&&(w.hits??1)>=2)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
   const guard=v.guarding?(v.equipment.includes('P16')?45:(m.defense??30)):0;
   const forest=layer==='ground'&&['forest','rubble'].includes(terrainAt(b,at))&&['一般歩兵','狙撃兵'].includes(m.group);
@@ -372,6 +373,9 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(w.attribute==='shell')record(b,u,'shell',actual);
     if(w.attribute==='gun'&&h.layer==='air')record(b,u,'antiAirGun',actual);
     if(h.layer==='ground')record(b,u,'ground',actual);
+    if(h.layer==='air')record(b,u,'airDamage',actual);
+    if(!v.hp&&actual>0&&(v.flightLayer??modelFor(v.model).layer)==='air')record(b,u,'airKills',1);
+    if(distance(h.at,plan.origin)>=7)record(b,u,'longRangeDamage',actual);
     if(major(v))record(b,u,'large',actual);
     if(w.shape&&w.shape!=='single')record(b,u,'area',actual);
     if(u.moved)record(b,u,'moved',actual);
