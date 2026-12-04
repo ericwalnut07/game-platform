@@ -1,12 +1,13 @@
+import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import { missionFortyStage } from './mission-forty';
 import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
 import { weaponFor, modelFor, isBombingWeapon } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
-import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
+import { cellsInZone, cellsOf, deploymentPositions, dirs, occupied, placement } from './grid';
 import { available, directMission, rosterEntryReady, sortieError } from './campaign';
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
-import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
+import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission, Placement, Pose, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
@@ -14,10 +15,13 @@ export type Unit = Pose & {
   ammo:Record<string,number>; capacity:Record<string,number>; parts:Record<string,number>; partMax:Record<string,number>;
   cooldown:Record<string,number>; flightBlock?:{through:number; immuneThrough:number}; ranks:number[]; shellBreak?:number; armorBreak?:number; bound?:{source:string; through:number; immuneThrough:number}; regenerationSuppressed?:number; burn?:{source:string; remaining:number}; chill?:{source:string; through:number}; automatic?:boolean; order?:Order; move:boolean; main:boolean; attacksLeft?:number;
   disruptionThrough?:number;
+  resistAdaptations?:{attribute:Attribute;until:number}[];
   robotAdaptation?:{attribute:Attribute;until:number};
+  titanMode?:{melee:boolean;since:number};
   chimeraMode?:{biological:boolean;since:number};
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
+  commands?:Record<string,number>;
   barriers?:Record<string,number>;
   analysis?:Record<string,{bonus:number;part?:string}>;
   usedOrgans?:string[];
@@ -25,6 +29,7 @@ export type Unit = Pose & {
   genesionDamage?:{group:GenesionEvolution; amount:number}[];
   genesionAdaptation?:{attribute:Attribute; until:number}[];
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
+  escortIndex?:number;
   moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string };
@@ -46,13 +51,15 @@ export type Battle = {
 };
 export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
   missionFor(b.mission,b.rules,b.difficulty);
-export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&u.model!=='facility');
+export const controllableUnit=(u:Unit)=>u.model!=='facility'&&u.model!=='transport';
+export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&controllableUnit(u));
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
 export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),message];};
 export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
 export function clearIssuedSupport(b:Battle,source:Unit){
   delete source.creditedSupport;
   for(const target of b.units){
+    if(target.commands)delete target.commands[source.id];
     if(target.barriers)delete target.barriers[source.id];
     if(target.analysis)delete target.analysis[source.id];
   }
@@ -93,6 +100,8 @@ export function genesionEvolutionBonus(u:Unit,group:GenesionEvolution,normal:num
 }
 export function genesionActions(b:Battle,u:Unit){
   const phase=u.genesionForm??'bio-dominant';
+  const actions=b.mission==='M40'&&b.stage===2?battleMission(b).bossActions:undefined;
+  if(actions)return actions[phase==='bio-dominant'?0:phase==='mechanical-dominant'?1:phase==='fusion-collapse'?3:2];
   if(phase==='bio-dominant')return 1;
   if(phase==='mechanical-dominant')return b.difficulty==='hard'?2:1;
   return b.difficulty==='easy'||phase==='fusion-collapse'?1:2;
@@ -123,7 +132,7 @@ export function effectiveAttack(b:Battle,u:Unit){
   const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
   if(u.model==='R17')return u.atk*(stop+disruption-100)/100;
-  return u.atk*stop*disruption/10000;
+  return u.atk*stop*disruption/10000*(u.model==='R18'&&u.parts.head===0?0.85:1);
 }
 export function applyElectronicStop(b:Battle,target:Unit){
   const through=b.round+Number(target.side==='player'&&b.side==='enemy');
@@ -132,6 +141,8 @@ export function applyElectronicStop(b:Battle,target:Unit){
   target.electronicStop={through,immuneThrough:through+1,...(reduced?{reduced:true as const}:{})};
   if(target.model==='B04')delete target.genesionAdaptation;
   delete target.robotAdaptation;
+  delete target.resistAdaptations;
+  if(target.model==='shieldron')clearIssuedSupport(b,target);
   if(reduced)return true;
   target.move=false;
   target.main=false;
@@ -141,6 +152,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   return true;
 }
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
+  if(target.model==='R15'||target.model==='shieldron')clearIssuedSupport(b,target);
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});
@@ -157,7 +169,9 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0);
   const atkBonus=m.merits?.[0]?.effect==='ATK'?3*(ranks[0]??0):0;
   const stat=(base:number,growth:number,bonus:number)=>{
-    const scaled=base*(1000+growth*(l-1))*scale/100000;
+    const n=l-1;
+    const acceleration=p.model==='K22'?n*(n-1):0;
+    const scaled=base*(4000+4*growth*n+acceleration)*scale/400000;
     return side==='player'?Math.floor(Math.floor(scaled)*(100+bonus)/100):Math.floor(scaled);
   };
   const maxHp=stat(side==='enemy'&&rules<3?(legacyEnemyHp[p.model]??m.hp):m.hp,30,hpBonus), atk=stat(m.atk,25,atkBonus);
@@ -178,15 +192,18 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   return {...p,...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
+export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
+  [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
-  if(direct){
-    const gate=sortieError(c,mission,difficulty,true,trialStage);
+  if(direct||c.edition==='official'){
+    const gate=sortieError(c,mission,difficulty,direct,trialStage);
     if(gate)throw Error(gate);
   }
   if(!direct&&(c.edition==='official'||/^M[0-9]{2}$/.test(mission))&&!available(c,mission,difficulty))throw Error('この作戦には出撃できません');
   if(c.roster.some(entry=>!rosterEntryReady(entry)))throw Error('未接続のモデル・武装・追加装備が編成されています');
-  const m=(direct?directMission(mission,difficulty,trialStage):undefined)??missionFor(mission,undefined,difficulty),l=recommended(m,difficulty),scale=enemyScale(difficulty);
+  const m=(c.edition==='official'?directMission(mission,difficulty,trialStage):undefined)??missionFor(mission,undefined,difficulty);
+  const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
   const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
@@ -199,29 +216,14 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
       }
     }else b.units.push(unit({id:'facility',model:'facility',at:m.facilityAt??[8,11],facing:0},'player',1,100));
   }
-  const zones=m.deployment?.zones??[{area:m.zone}];
-  if(m.deployment){
-    const air=c.roster.filter(e=>modelFor(e.model).layer==='air').length;
-    if(air<m.deployment.minAir||c.roster.length-air<m.deployment.minGround)throw Error('層別の最低出撃数を満たしていません');
+  if(m.escort){
+    const escort=unit({...m.escort.start,id:'transport',model:'transport'},'player',1,100);
+    b.units.push({...escort,hp:m.escort.hp,maxHp:m.escort.hp,facilityDef:m.escort.def,move:false,main:false,escortIndex:0});
   }
-  const order=c.roster.map((e,i)=>({e,i})).sort((a,b)=>Number(modelFor(b.e.model).size!==1)-Number(modelFor(a.e.model).size!==1)||a.i-b.i);
-  for(const {e,i} of order){
-    const used=occupied(b);
-    let success=false;
-    for(const {area, layer} of zones){
-      if(success)break;
-      if(layer && modelFor(e.model).layer!==layer)continue;
-      const [left,top,right,bottom]=area;
-      for(let y=top;y<=bottom&&!success;y++)for(let x=left;x<=right&&!success;x++){
-        const p:Placement={model:e.model,id:'P'+String(i+1).padStart(2,'0'),at:[x,y],facing:0};
-        if(cellsInZone(p,area)&&placement(b,e.model,p,used)){
-          b.units.push(unit(p,'player',level(c.levels[modelFor(e.model).group]??0),100,c,i));
-          success=true;
-        }
-      }
-    }
-    if(!success)throw Error('出撃区画に空きがありません');
-  }
+  const placements=deploymentPositions(b,m,c.roster.map(entry=>entry.model));
+  if(!placements)throw Error('出撃区画に空きがありません');
+  for(const {pose,index} of placements)
+    b.units.push(unit(pose,'player',level(c.levels[modelFor(pose.model).group]??0),100,c,index));
   addLog(b,m.briefing);
   return b;
 }
@@ -229,7 +231,8 @@ export function advanceMissionForty(b:Battle){
   if(b.mission!=='M40'||b.stage===2||b.trialStage===1||b.result!=='win')return;
   const mission=missionFortyStage(b.difficulty,2);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
-  const units=mission.enemies.map(p=>unit(p,'enemy',recommended(mission,b.difficulty),enemyScale(b.difficulty)));
+  const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
+  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;
@@ -253,9 +256,8 @@ export function advanceMissionForty(b:Battle){
   delete b.automation;
   addLog(b,mission.briefing);
 }
-export const cellsInZone=(p:Pose&{model:string},zone:Rectangle)=>footprint(modelFor(p.model),p).every(c=>inRect(c.at,zone));
 export function deploy(b:Battle,id:string,pose:Pose):Battle|null {
-  const u=b.units.find(u=>u.id===id&&u.side==='player'&&u.model!=='facility');
+  const u=b.units.find(u=>u.id===id&&u.side==='player'&&controllableUnit(u));
   if(b.revision||!u||!dirs.includes(pose.facing))return null;
   const mission=battleMission(b);
   const zones=mission.deployment?.zones??[{area:mission.zone}];

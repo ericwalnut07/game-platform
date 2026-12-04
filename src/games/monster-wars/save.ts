@@ -9,7 +9,7 @@ import { meritId } from './official-ids';
 import type { Cell, RulesVersion } from './types';
 
 export type Progress = { campaign:Campaign; battle?:Battle|undefined };
-export const officialSaveVersions = {schemaVersion:1,rulesVersion:1,contentVersion:1} as const;
+export const officialSaveVersions = {schemaVersion:1,rulesVersion:1,contentVersion:2} as const;
 export type SaveEdition = 'prototype'|'official';
 export type Envelope = {
   gameId:'monster-wars';
@@ -72,9 +72,9 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
   return (!b.automation||(rules>=2&&b.side==='player'&&!b.result&&['run','end'].includes(b.automation)))&&integer(b.id,1,c.nextBattle-1)&&integer(b.round,1,m.limit)&&integer(b.revision)&&
-    b.size===m.size&&(['easy','normal'].includes(b.difficulty)||c.edition==='official'&&b.difficulty==='hard')&&['player','enemy'].includes(b.side)&&
+    b.size===m.size&&(c.edition==='official'?['normal','hard','inferno'].includes(b.difficulty):['easy','normal'].includes(b.difficulty))&&['player','enemy'].includes(b.side)&&
     (!b.result||['win','loss','retreat'].includes(b.result))&&Array.isArray(b.terrain)&&b.terrain.length===b.size*b.size&&
-    b.terrain.every(t=>['plain','road','forest','rubble','building'].includes(t))&&Array.isArray(b.units)&&
+    b.terrain.every(t=>['plain','road','forest','rubble','building','mountain','water','fort'].includes(t))&&Array.isArray(b.units)&&
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&
       (u.flightLayer===undefined||!!models[u.model]?.airMove&&['ground','air'].includes(u.flightLayer))&&
@@ -84,6 +84,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       Array.isArray(u.weapons)&&u.weapons.every(id=>Object.hasOwn(weapons,id))&&Array.isArray(u.equipment)&&u.equipment.every(id=>Object.hasOwn(equipment,id))&&
       numbers(u.ammo)&&numbers(u.capacity)&&Object.entries(u.ammo).every(([id,n])=>integer(n,0,u.capacity[id]))&&
       numbers(u.parts)&&numbers(u.partMax)&&Object.entries(u.parts).every(([id,n])=>integer(n,0,u.partMax[id]))&&numbers(u.cooldown)&&
+      (u.escortIndex===undefined||u.model==='transport'&&b.mission==='M20'&&integer(u.escortIndex,0,(battleMission(b).escort?.route.length??0)-1))&&
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
         (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
@@ -91,7 +92,12 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.genesionDamage===undefined||u.model==='B04'&&Array.isArray(u.genesionDamage)&&
         new Set(u.genesionDamage.map(entry=>entry.group)).size===u.genesionDamage.length&&
         u.genesionDamage.every(entry=>genesionEvolutionGroups.includes(entry.group)&&integer(entry.amount,1)))&&
+      (u.resistAdaptations===undefined||u.model==='resistStriker'&&Array.isArray(u.resistAdaptations)&&
+        u.resistAdaptations.length<=2&&new Set(u.resistAdaptations.map(e=>e?.attribute)).size===u.resistAdaptations.length&&
+        u.resistAdaptations.every(e=>e&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(e.attribute)&&
+          integer(e.until,b.round,b.round+3)))&&
       (u.robotAdaptation===undefined||u.model==='R16'&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(u.robotAdaptation.attribute)&&integer(u.robotAdaptation.until,1,b.round+3))&&
+      (u.titanMode===undefined||u.model==='R18'&&typeof u.titanMode.melee==='boolean'&&integer(u.titanMode.since,1,b.round))&&
       (u.chimeraMode===undefined||u.model==='B02'&&typeof u.chimeraMode.biological==='boolean'&&integer(u.chimeraMode.since,1,b.round))&&
       (u.genesionAdaptation===undefined||u.model==='B04'&&Array.isArray(u.genesionAdaptation)&&
         u.genesionAdaptation.length<=(genesionForms[u.genesionForm??'bio-dominant']?.adaptationSlots??0)&&
@@ -106,6 +112,9 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.creditedSupport===undefined||u.creditedSupport!==null&&typeof u.creditedSupport==='object'&&
         !Array.isArray(u.creditedSupport)&&Object.entries(u.creditedSupport).every(([kind,value])=>
           (kind==='analysis'||kind==='barrier')&&value===true))&&
+      (!u.commands||numbers(u.commands,15,15)&&Object.keys(u.commands).every(id=>
+        b.units.some(source=>source.id===id&&source.id!==u.id&&source.side===u.side&&source.model==='R15'&&source.hp>0))&&
+        models[u.model]?.group==='ロボット')&&
       (!u.barriers||numbers(u.barriers,1,50)&&Object.keys(u.barriers).every(id=>b.units.some(source=>source.id===id&&source.side===u.side)))&&
       (!u.analysis||typeof u.analysis==='object'&&!Array.isArray(u.analysis)&&Object.entries(u.analysis).every(([id,effect])=>
         !!effect&&integer(effect.bonus,1,40)&&(effect.part===undefined||typeof effect.part==='string'&&Object.hasOwn(u.partMax,effect.part))&&
@@ -113,7 +122,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
       (u.usedOrgans===undefined||u.model==='B04'&&Array.isArray(u.usedOrgans)&&
         new Set(u.usedOrgans).size===u.usedOrgans.length&&u.usedOrgans.every(id=>id==='wings'||Object.hasOwn(u.partMax,id)))&&
-      (u.attacksLeft===undefined||(u.model==='B04'||b.difficulty==='hard')&&integer(u.attacksLeft,0,u.model==='B04'?2:models[u.model]?.hardActions??0))&&
+      (u.attacksLeft===undefined||(u.model==='B04'||['hard','inferno'].includes(b.difficulty))&&integer(u.attacksLeft,0,u.model==='B04'?3:models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&
       (!u.chill||integer(u.chill.through,b.round,b.round+3)&&b.units.some(s=>s.id===u.chill?.source)))&&
     occupied(b).size===b.units.filter(u=>u.hp>0).flatMap(cellsOf).length&&
@@ -137,7 +146,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype',direct?:Dir
       !integer(e.revision,1)||typeof e.saveId!=='string'||!e.payload)throw Error();
     const {campaign,battle:b}=e.payload;
     if(official?campaign.edition!=='official':campaign.edition!==undefined)throw Error();
-    if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal|hard):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
+    if(official&&(!Object.keys(campaign.wins).every(key=>/^(normal|hard|inferno):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
       b&&(b.rules!==3||b.trialStage!==direct?.stage||b.trialStage!==undefined&&b.stage!==b.trialStage||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;

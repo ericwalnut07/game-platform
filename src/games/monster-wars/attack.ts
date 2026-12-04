@@ -5,7 +5,7 @@ import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number} };
 export type Hit = { credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
+export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; command?:{ids:string[];ready:number}; barrierGroup?:{ids:string[];reduction:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -53,6 +53,7 @@ function origins(u:Unit,w:Weapon){
 }
 function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
   const d=sub(at,origin),f=dot(d,vector[u.facing]),side=dot(d,vector[((u.facing+1)%4) as Unit['facing']]);
+  if(w.directed==='right')return side>=0;
   if(w.directed==='frontRight')return f>=0&&side>=0;
   if(w.directed==='rearCone')return f<0&&Math.abs(side)<=-f;
   if(w.directed==='cardinal')return f>0&&side===0;
@@ -61,9 +62,18 @@ function directionValid(u:Unit,w:Weapon,origin:Cell,at:Cell){
 }
 function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
   // Infantry may aim the flamethrower in any of the four cardinal directions.
-  if(w.status!=='burn'||w.shape!=='cone')return u;
+  if(w.status!=='burn'||w.shape!=='cone'||w.directed)return u;
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
+}
+function titanChestArea(b:Battle,u:Unit,origin:Cell){
+  const [dx,dy]=vector[u.facing],cells:Cell[]=[];
+  for(const offset of [-1,0,1])for(let depth=1;depth<=8;depth++){
+    const cell:Cell=[origin[0]+dx*depth-dy*offset,origin[1]+dy*depth+dx*offset];
+    if(!inside(cell,b.size)||blocked(b,cell))break;
+    if(depth>=2)cells.push(cell);
+  }
+  return cells;
 }
 function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
   const aim=directionFor(u,w,origin,target);
@@ -110,19 +120,20 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
   const base=b.rules===1&&isInfantry(u.model)?100:(genesionFormOf(u)?.affinity[attr]??modelFor(u.model).affinity?.[attr]??100);
   const armor=affinityArmor[attr];
   const reduction=(armor&&u.equipment.includes(armor[0])?armor[1]:0)+20*Number(attr==='electric'&&u.equipment.includes('P12'));
-  const robotAdaptation=!part&&u.robotAdaptation?.attribute===attr?25:0;
+  const robotAdaptation=!part&&(u.robotAdaptation?.attribute===attr||u.resistAdaptations?.some(entry=>entry.attribute===attr))?25:0;
   const adaptation=!part&&u.parts.adaptationCore&&!reducedElectronicStop(u,b.round)&&
     u.genesionAdaptation?.some(e=>e.attribute===attr)?(genesionFormOf(u)?.adaptationReduction??0):0;
   const chimeraWeakPart=u.model==='B02'&&part&&(['bioShell','regenOrgan'].includes(part)?
     attr==='heat'||attr==='cold':attr==='shell'||attr==='electric');
-  const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):undefined;
+  const kind=part&&u.model==='B04'?(genesionPartKinds[part]??'fusion'):
+    part&&u.model==='B03'?(['control','reactor','mechArm','mechHead'].includes(part)?'mechanical':part==='chest'||part==='belly'?'fusion':'biological'):undefined;
   const weakPart=kind==='biological'?(attr==='heat'||attr==='cold'):
     kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
   return Math.max(25,Math.min(200,base+25*Number(weakPart||!!chimeraWeakPart)-reduction-adaptation-robotAdaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -152,7 +163,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const power=effectiveAttack(b,u)*chimeraPower*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
   const base=Math.max(1,Math.floor(power-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
-  let bonus=0;
+  let bonus=strongestSupport(b,u.side,Object.entries(u.commands??{}))?.[1]??0;
   if(b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&ally.equipment.includes('P38')&&
     cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2))))bonus+=5;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
@@ -169,8 +180,10 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   if(part)bonus+=(w.partBonus??0)+(gear.includes('P06')?25:0);
   const metric=modelFor(u.model).merits?.[2];
   if(metric&&((metric.metric==='gun'&&attr==='gun')||(metric.metric==='shell'&&attr==='shell')||
-    (metric.metric==='ground'&&layer==='ground')||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
-    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
+    (metric.metric==='ground'&&layer==='ground')||((metric.metric==='airKills'||metric.metric==='airDamage')&&layer==='air')||
+    (metric.metric==='longRangeDamage'&&distance(at,origin)>=7)||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
+    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='movedThree'&&u.moved>=3)||
+    (metric.metric==='flankDamage'&&m.facing&&!frontal(v,at,origin))||(metric.metric==='robotElectric'&&m.group==='ロボット'&&attr==='electric')||(metric.metric==='movedFour'&&u.moved>=4)||(metric.metric==='multiHit'&&(w.hits??1)>=2)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
   const guard=v.guarding?(v.equipment.includes('P16')?45:(m.defense??30)):0;
   const forest=layer==='ground'&&['forest','rubble'].includes(terrainAt(b,at))&&['一般歩兵','狙撃兵'].includes(m.group);
   const isFront=frontal(v,at,origin);
@@ -211,12 +224,19 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   if(u.model==='B04'&&id==='genesionNova'&&(u.attacksLeft??1)!==1)return null;
   const base=weaponFor(u.model,id);
   const rangeEquipment=base.kind?'P37':'P28';
-  const w:Weapon=u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id?
-    {...base,range:[base.range[0],base.range[1]+1]}:base;
+  const shooting=u.model==='R18'&&['titanRail','titanShoulder','titanAntiAir'].includes(id)&&!u.titanMode?.melee;
+  const melee=u.model==='R18'&&['titanStomp','titanSword','titanSweep'].includes(id)&&u.titanMode?.melee;
+  const extend=Number(shooting)+Number(u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id);
+  const w:Weapon=shooting||melee||extend||id==='titanShoulder'?{...base,
+    power:base.power*(shooting?1.2:melee?1.25:1),range:[base.range[0],base.range[1]+extend],
+    ...(id==='titanShoulder'?{hits:2*(Number(!!u.parts.shoulderL)+Number(!!u.parts.shoulderR))}:{}),
+  }:base;
   if(!w.layers.includes(target.layer)||w.sameLayer&&target.layer!==(u.flightLayer??modelFor(u.model).layer))return null;
   if(w.telegraph&&!options.fixed&&(!options.prepare||b.round<3||b.warning))return null;
   const origin=origins(u,w).filter(o=>{
     const d=distance(o.at,target.at);
+    if(id==='titanChest')return (!target.origin||same(o.at,target.origin))&&
+      (!!options.fixed||includes(titanChestArea(b,u,o.at),target.at));
     return (!target.origin||same(o.at,target.origin))&&
       (options.fixed||d>=w.range[0]&&d<=w.range[1]&&directionValid(directionFor(u,w,o.at,target.at),w,o.at,target.at)&&
       (w.indirect||(w.attribute!=='beam'&&(target.layer==='air'||!w.groundSight&&o.layer==='air'))||lineOfSight(b,o.at,target.at)));
@@ -230,6 +250,53 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const first=b.round+Number(b.side!==victim.side&&victim.side==='player');
     return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
       flightBlock:{id:victim.id,through:first+(w.effectRounds??1)-1}};
+  }
+  if(id==='commanderSupport'||id==='shieldronBarrier'){
+    if(id==='shieldronBarrier'&&reducedElectronicStop(u,b.round))return null;
+    const receivers=b.units.filter(v=>v.hp>0&&v.id!==u.id&&v.side===u.side&&modelFor(v.model).group==='ロボット'&&
+      cellsOf(v).some(cell=>w.layers.includes(cell.layer)&&origins(u,w).some(o=>{
+        const range=distance(o.at,cell.at);
+        return range>=w.range[0]&&range<=w.range[1];
+      })));
+    const selected=receivers.find(v=>cellsOf(v).some(cell=>cell.layer===target.layer&&same(cell.at,target.at)));
+    if(!selected)return null;
+    if(id==='shieldronBarrier'){
+      const reduction=(ally:Unit)=>{
+        const existing=strongestSupport(b,u.side,Object.entries(ally.barriers??{}))?.[1]??0;
+        if(existing>=w.power)return 0;
+        const protectedBoard={...b,units:b.units.map(unit=>unit===ally?{...ally,barriers:{...ally.barriers,[u.id]:w.power}}:unit)};
+        const hit=(board:Battle,foe:Unit,id:string,cell:Target)=>
+          planAttack(board,foe,id,cell)?.hits.find(hit=>hit.id===ally.id)?.damage??0;
+        let prevented=0;
+        for(const foe of opposed(b,u)){
+          const source={...foe,moved:0,usedMovement:false};
+          let highest=0,gain=0;
+          for(const key of source.weapons){
+            const attack=weaponFor(source.model,key);
+            if(attack.kind||attack.indirect||attack.telegraph)continue;
+            for(const cell of cellsOf(ally)){
+              const damage=hit(b,source,key,cell);
+              if(damage<=highest)continue;
+              highest=damage;
+              gain=Math.min(ally.hp,damage)-Math.min(ally.hp,hit(protectedBoard,source,key,cell));
+            }
+          }
+          prevented+=gain;
+        }
+        return prevented;
+      };
+      const chosen=receivers.map(unit=>({unit,reduction:reduction(unit)})).sort((a,b)=>
+        Number(b.unit===selected)-Number(a.unit===selected)||b.reduction-a.reduction||a.unit.id.localeCompare(b.unit.id)).slice(0,w.maxTargets??1);
+      return {...visual,weapon:w,origin:origin.at,area:chosen.map(({unit})=>unit.at),hits:[],
+        barrierGroup:{ids:chosen.map(({unit})=>unit.id),reduction:chosen.reduce((sum,ally)=>sum+ally.reduction,0)}};
+    }
+    const ready=(ally:Unit)=>ally.main&&ally.weapons.some(id=>!weaponFor(ally.model,id).kind&&
+      opposed(b,ally).some(foe=>cellsOf(foe).some(cell=>planAttack(b,ally,id,cell)!==null)));
+    const ranked=receivers.map(unit=>({unit,ready:ready(unit)})).sort((a,b)=>
+      Number(b.unit===selected)-Number(a.unit===selected)||Number(b.ready)-Number(a.ready)||a.unit.id.localeCompare(b.unit.id));
+    const chosen=ranked.slice(0,w.maxTargets??1);
+    return {...visual,weapon:w,origin:origin.at,area:chosen.map(({unit})=>unit.at),hits:[],
+      command:{ids:chosen.map(({unit})=>unit.id),ready:chosen.filter(unit=>unit.ready).length}};
   }
   if(w.kind==='analysis'||w.kind==='barrier'){
     const kind=w.kind;
@@ -249,9 +316,11 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const v=b.units.find(v=>v.side===u.side&&v.id!==u.id&&v.hp>0&&cellsOf(v).some(m=>m.layer===target.layer&&same(m.at,target.at)));
     if(!v)return null;
     if(w.kind==='repair'||w.kind==='medic'){
+      if(id==='repairedRepair'&&modelFor(v.model).group!=='ロボット')return null;
       if(w.kind==='medic'?!isInfantry(v.model):isInfantry(v.model)||v.model==='facility'&&!w.facility)return null;
-      const bonus=u.model==='repair'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
-      const amount=Math.min(v.maxHp-v.hp,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))/10000));
+      const bonus=u.model==='repair'||u.model==='engineer'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
+      const facilityFactor=w.kind==='repair'&&v.model==='facility'&&['M02','M06','M08','M12','M31'].includes(b.mission)?0.5:1;
+      const amount=Math.min(v.maxHp-v.hp,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))*facilityFactor/10000));
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
     }
     if(w.kind!=='supply')return null;
@@ -259,24 +328,31 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const amount=ammo?resupplyAmount(u,w,v,ammo):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
-  const area=options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
+  const chestArea=id==='titanChest'?titanChestArea(b,u,origin.at):undefined;
+  const area=chestArea?(options.fixed?options.fixed.filter(cell=>includes(chestArea,cell)):chestArea):options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
-    if(v.model==='facility'&&!w.facility)continue;
+    if(v.model==='facility'){
+      const allowed=b.mission==='M31'&&u.side==='enemy'?
+        ['armSoldoGun','armSoldoRocket','B01Gun','B01Claw','demolisherCannon'].includes(id):w.facility;
+      if(!allowed)continue;
+    }
     const groups=new Map<string|undefined,Map<string,ReturnType<typeof hitAmount>>>();
     const body=new Map<string,ReturnType<typeof hitAmount>>();
     groups.set(undefined,body);
     let at=target.at,layer=target.layer,front=false,highest=-1;
-    const intrinsicBarrier=v.model==='B03'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
+    const intrinsicBarrier=v.model==='B03'&&!w.indirect&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
       (nexaComplement(b,v)?30:15):
       v.model==='B04'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?(genesionFormOf(v)?.barrier??0):0;
-    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
+    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}).filter(([source])=>
+      !w.indirect||!b.units.some(unit=>unit.id===source&&unit.model==='shieldron')));
     const barrier=issuedBarrier&&issuedBarrier[1]>intrinsicBarrier?issuedBarrier:undefined;
     const barrierPercent=barrier?.[1]??intrinsicBarrier;
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
     for(const m of cellsOf(v)){
       if((!w.both&&m.layer!==target.layer)||!includes(area,m.at))continue;
-      const damage=hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction);
+      const weapon=chestArea&&dot(sub(m.at,origin.at),vector[((u.facing+1)%4) as Unit['facing']])!==0?{...w,power:180}:w;
+      const damage=hitAmount(b,u,v,weapon,origin.at,m.at,m.layer,!!options.reaction);
       const amount=damage(bodyAnalysis?.[1]??0,barrierPercent);
       if(amount>highest){highest=amount;at=m.at;layer=m.layer;front=frontal(v,m.at,origin.at);}
       const key=m.at.join(',');
@@ -284,7 +360,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       for(const part of modelFor(v.model).parts??[]){
         if(partLayer(v,part)!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
         const values=groups.get(part.id)??new Map<string,ReturnType<typeof hitAmount>>();
-        values.set(key,hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction,part.id));
+        values.set(key,hitAmount(b,u,v,weapon,origin.at,m.at,m.layer,!!options.reaction,part.id));
         groups.set(part.id,values);
       }
     }
@@ -321,6 +397,17 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     target.flightBlock={through,immuneThrough:through+1};
     emit(b,{kind:'status',target:id,status:'flightBlock',at:plan.aim.at,layer:plan.aim.layer});
     addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
+  }
+  if(plan.barrierGroup){
+    delete u.creditedSupport?.barrier;
+    for(const target of b.units.filter(v=>plan.barrierGroup!.ids.includes(v.id))){
+      (target.barriers??={})[u.id]=w.power;
+      addLog(b,name(u)+' → '+name(target)+' '+w.name);
+    }
+  }
+  if(plan.command)for(const target of b.units.filter(v=>plan.command!.ids.includes(v.id))){
+    (target.commands??={})[u.id]=w.power;
+    addLog(b,name(u)+' → '+name(target)+' '+w.name);
   }
   if(plan.tactic){
     const effect=plan.tactic;
@@ -367,9 +454,17 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(w.attribute==='shell')record(b,u,'shell',actual);
     if(w.attribute==='gun'&&h.layer==='air')record(b,u,'antiAirGun',actual);
     if(h.layer==='ground')record(b,u,'ground',actual);
+    if(h.layer==='air')record(b,u,'airDamage',actual);
+    if(!v.hp&&actual>0&&(v.flightLayer??modelFor(v.model).layer)==='air')record(b,u,'airKills',1);
+    if(distance(h.at,plan.origin)>=7)record(b,u,'longRangeDamage',actual);
     if(major(v))record(b,u,'large',actual);
     if(w.shape&&w.shape!=='single')record(b,u,'area',actual);
     if(u.moved)record(b,u,'moved',actual);
+    if(u.moved>=3)record(b,u,'movedThree',actual);
+    if(modelFor(v.model).facing&&!h.front)record(b,u,'flankDamage',actual);
+    if(w.attribute==='electric'&&modelFor(v.model).group==='ロボット')record(b,u,'robotElectric',actual);
+    if(u.moved>=4)record(b,u,'movedFour',actual);
+    if((w.hits??1)>1&&h.damage>0)record(b,u,'multiHit',Math.ceil(actual/(h.damage/(w.hits??1))));
     if(h.front)record(b,v,'frontal',actual);
     for(const [part,damage] of Object.entries(h.parts)){
       const reduction=Math.min(v.parts[part]??0,damage);
@@ -382,7 +477,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
-      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'){
+      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'&&v.model!=='shieldron'&&!['airMedulla','bioPillar','cyberWyvern'].includes(v.model)){
         v.shellBreak=Math.max(v.shellBreak??0,3+extension);
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
       }
@@ -419,6 +514,12 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
       if(w.attribute){
         if(b.side==='player'&&u.side==='player'&&!w.indirect)recordGenesionDamage(v,w.attribute,actual);
         updateGenesionAdaptation(b,v,w.attribute);
+        if(v.model==='resistStriker'&&!w.indirect&&!reducedElectronicStop(v,b.round)){
+          const attribute=w.attribute;
+          const previous=v.resistAdaptations??[];
+          const until=b.round+2+Number(b.side==='enemy');
+          v.resistAdaptations=[...previous.filter(entry=>entry.attribute!==attribute),{attribute,until}].slice(-2);
+        }
         if(v.model==='R16'&&!w.indirect&&!reducedElectronicStop(v,b.round))
           v.robotAdaptation={attribute:w.attribute,until:b.round+2+Number(b.side==='enemy')};
       }

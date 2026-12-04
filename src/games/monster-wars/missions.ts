@@ -123,7 +123,10 @@ const hardMissions = new Map(Object.entries(officialMissionSources).map(([id,sou
   id,composeHardMission(missions[source]!,hardStages.get(id)!),
 ]));
 export const officialHardMission = (id:string)=>hardMissions.get(id);
+import { threeMission } from './three-difficulty-maps';
+import { isThreeDifficulty, officialCost, officialRecommended } from './three-difficulty';
 export function missionFor(id:string,rules?:RulesVersion,difficulty?:Difficulty):Mission{
+  if(/^M[0-9]{2}$/.test(id)&&isThreeDifficulty(difficulty??'normal'))return threeMission(id==='M40'?'M40-1':id,(difficulty??'normal') as import('./three-difficulty').ThreeDifficulty);
   if(difficulty==='hard'){
     const hard=officialHardMission(id);
     if(!hard)throw Error('Unknown Hard mission: '+id);
@@ -138,8 +141,9 @@ const startLevel = {easy:1,normal:6,hard:16,hardest:26,inferno:41};
 export const recommendedLevel = (number:number,difficulty:keyof typeof startLevel) =>
   startLevel[difficulty]+Math.floor(9*(number-1)/39);
 export const recommended = (mission:Mission,difficulty:Difficulty,rules?:RulesVersion) =>
+  mission.formal&&isThreeDifficulty(difficulty)?officialRecommended(mission.number,difficulty):
   rules===1?startLevel[difficulty]+mission.number-1:recommendedLevel(mission.number,difficulty);
-export const ceiling = (mission: Mission, difficulty: Difficulty) => 100+3*recommended(mission,difficulty);
+export const ceiling = (mission: Mission, difficulty: Difficulty) => mission.formal&&isThreeDifficulty(difficulty)?officialCost(mission.number,difficulty):100+3*recommended(mission,difficulty);
 export const debrief = (difficulty: Difficulty, first: boolean) => difficulty==='easy'?(first?288:86):difficulty==='normal'?(first?489:195):(first?1394:836);
 export const enemyScale = (difficulty:Difficulty) => difficulty==='easy'?80:difficulty==='hard'?110:100;
 

@@ -1,8 +1,10 @@
+import { changeModelGrouping, rememberModelGroups } from './model-groups';
+import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty';
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
 import { available, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
-import { battleMission, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
+import { battleMission, controllableUnit, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
 import { decode as decodeEnvelope, encode, upgradeSave, type Envelope, type Progress } from '../../src/games/monster-wars/save';
@@ -12,7 +14,7 @@ import { EffectsPlayer, getMode, saveMode } from './vfx/player';
 import { modeLabels, modes, type Mode } from './vfx/timeline';
 import { resultView } from './result-view';
 import { effectiveDefense } from '../../src/games/monster-wars/attack';
-import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails } from './presentation';
+import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails, showUnitPopup } from './presentation';
 import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
@@ -41,7 +43,7 @@ const decode=(value:unknown)=>decodeEnvelope(value,edition,direct);
 const makeSaveId=()=>globalThis.crypto?.randomUUID?.()??'mw-'+Date.now()+'-'+Math.random();
 const newCampaign=()=>freshCampaign(official?'official':undefined);
 let store:Awaited<ReturnType<typeof openStorage>>|undefined;
-let saved:Envelope|undefined, backup:Envelope|undefined, draft:Battle|undefined, difficulty:Difficulty='easy', mission=campaignMissionIds(newCampaign())[0];
+let saved:Envelope|undefined, backup:Envelope|undefined, draft:Battle|undefined, difficulty:Difficulty=official?'normal':'easy', mission=campaignMissionIds(newCampaign())[0];
 let normalSession:{store:typeof store;saved:typeof saved;backup:typeof backup;temporary:boolean;corrupt:boolean;mission:string;difficulty:Difficulty}|undefined;
 let pickerFrom='title';
 let artPreview:ArtPreview|undefined;
@@ -50,7 +52,7 @@ let screen='title', message='', busy=false, corrupt=false, temporary=false, bloc
 let selected='', weapon='', mode='', planned:Pose|undefined, target:Target|undefined, layer:Layer='ground', gear=-1;
 let orderPanel=false, orderIds=new Set<string>(), pickOrder:'focus'|'guard'|undefined;
 let scheduled=false;
-let trainingFrom='base', trainingGroup='', modelFilter='';
+let trainingFrom='base', trainingGroup='';
 const commandScroll=new Map<string,number>();
 let layerView:LayerView='both', detail=false, inspectCell:Cell|undefined;
 let bookFrom='base', bookTab:'ally'|'enemy'='ally', bookModel='', draftGear:RosterEntry|undefined;
@@ -132,7 +134,7 @@ function schedule(b:Battle){
 function exportSave(e=saved){
   if(!e)return;
   const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:'application/json'}));
-  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+(direct.stage===undefined?'':'-'+direct.stage)+'.json':official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+(direct.stage===undefined?'':'-'+direct.stage)+'.json':official?'monster-wars-official-v2-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const status=(text:string)=>'<p class="notice" role="status">'+esc(text)+'</p>';
 function titlePage(){
@@ -169,7 +171,7 @@ async function enterDirect(id:string,d:Difficulty,stage?:1|2){
   normalSession={store,saved,backup,temporary,corrupt,mission,difficulty};
   direct=selection;
   store=next;saved=envelope;backup=prior;temporary=false;corrupt=false;
-  mission=id;difficulty=d;draft=undefined;draftGear=undefined;gear=0;modelFilter='';
+  mission=id;difficulty=d;draft=undefined;draftGear=undefined;gear=0;
   const b=active();
   screen=b?(b.result?'result':'battle'):'formation';
   if(b){resetBattleView();const v=playerUnits(b)[0];if(v)selectUnit(v);}
@@ -178,12 +180,12 @@ function leaveDirect(){
   if(normalSession){
     store?.close();
     ({store,saved,backup,temporary,corrupt,mission,difficulty}=normalSession);
-    normalSession=undefined;direct=undefined;draft=undefined;draftGear=undefined;gear=-1;modelFilter='';
+    normalSession=undefined;direct=undefined;draft=undefined;draftGear=undefined;gear=-1;
   }
   screen='direct-picker';
 }
 function renderBattle(b:Battle,setup:boolean){
-  const u=activeUnit(b),own=!!u&&u.side==='player'&&u.model!=='facility',controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
+  const u=activeUnit(b),own=!!u&&u.side==='player'&&controllableUnit(u),controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
   const reachable=ready&&mode==='move'?paths(b,u!):new Map<string,Step[]>();
   const legal=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
   const plannedPath=planned?reachable.get(poseKey(planned)):undefined;
@@ -247,7 +249,9 @@ function renderBattle(b:Battle,setup:boolean){
     (orderPanel?'<div class="unit-list">'+playerUnits(b).map(v=>btn(v.id+' '+name(v),'order-unit',v.id,false,orderIds.has(v.id)?'on':'')).join('')+'</div><div class="actions">'+
     btn('自由行動','set-order','free',!picked.length)+btn('集中攻撃','set-order','focus',!picked.length)+btn('護衛','set-order','guard',!picked.length)+'</div>'+
     (pickOrder?'<p>マップまたは一覧から対象を選択</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>':''):'')+'</section>':'';
-  const m=battleMission(b),facility=b.units.find(v=>v.model==='facility');
+  const announcer=b.warning&&b.units.find(unit=>unit.id===b.warning?.source);
+  const warningWeapon=announcer&&b.warning?weaponFor(announcer.model,b.warning.weapon):undefined;
+  const m=battleMission(b),facility=b.units.find(v=>!controllableUnit(v));
   const enemyLeft=enemies.length;
   const waiting=m.waves.filter(w=>!b.spawned.includes(w.id)&&(w.required||m.goal==='defend'&&(b.rules??3)>=3)).length;
   const inspect=inspectCell?b.units.filter(v=>v.hp>0).flatMap(v=>cellsOf(v).filter(c=>same(c.at,inspectCell!)).map(c=>
@@ -258,12 +262,13 @@ function renderBattle(b:Battle,setup:boolean){
     btn(l==='both'?'両層':l==='ground'?'地上表示':'空中表示','view-layer',l,false,l===layerView?'on':'')).join('');
   const saveOptions=effectSetting()+(saved?btn('書き出す','export'):'')+
     (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation));
-  const terms=esc(m.briefing)+(m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
+  const escortNext=facility&&m.escort?.route[(facility.escortIndex??0)+1];
+  const terms=esc(m.briefing)+(escortNext?' ｜ 次の経由点 '+escortNext.at.join(','):'')+(m.goal==='escort'?' ｜ 輸送車撃破・自軍全滅・時間切れで敗北':m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
   const log=b.log.length?'<ol>'+b.log.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>':'<p class="muted">出撃後に行動を記録します</p>';
   return '<main class="battle-shell battle-workspace'+(collapsed.left?' fold-left':'')+(collapsed.right?' fold-right':'')+
     '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+(direct?'内部試遊 ／ ':'')+esc(m.name)+'　'+
     (setup?'出撃配置':'R'+b.round+' / '+m.limit)+'</strong><span>'+(b.side==='player'?'自軍':'敵軍')+'ターン'+
-    (facility?' ／ 施設HP '+facility.hp+'/'+facility.maxHp:'')+' ／ 残敵 '+enemyLeft+' ／ 予定増援 '+waiting+'</span></div>'+
+    (facility?' ／ '+(facility.model==='transport'?'輸送車':'施設')+'HP '+facility.hp+'/'+facility.maxHp:'')+' ／ 残敵 '+enemyLeft+' ／ 予定増援 '+waiting+'</span></div>'+
     '<div class="mission-tools">'+panelToggle('left','自軍')+panelToggle('right','敵軍')+
     '<details name="battle-menu" data-menu="conditions"'+(conditionsOpen?' open':'')+'><summary>勝敗条件</summary><div class="battle-popover">'+terms+'</div></details>'+
     btn('俯瞰','overview')+btn('−','zoom','-1')+btn('＋','zoom','1')+
@@ -275,9 +280,10 @@ function renderBattle(b:Battle,setup:boolean){
     '</section>'+
     (collapsed.right?'':'<aside class="battle-sidebar opposing-sidebar">'+roster('敵軍',enemies,selected,b.round)+
       '<div class="intel battle-intel" data-scroll="intel">'+
-      (b.warning?'<p class="error">敵軍R'+b.warning.due+'に光線発動予定。頭部・胸部破壊で中断</p>':'')+
+      (b.warning&&warningWeapon?'<p class="error">敵軍R'+b.warning.due+'に'+esc(warningWeapon.name)+'発動予定'+
+        (warningWeapon.parts?.length?'。対応部位の破壊で中断':'')+'</p>':'')+
       (inspect.length?'<div class="actions" aria-label="同座標の部隊">'+inspect.join('')+'</div>':'')+
-      actionPanel+(choice?'<section class="battle-choice">'+choice+btn('選択を取り消す','cancel-choice')+'</section>':'')+
+      (u?btn('ユニット詳細','unit-popup'):'')+actionPanel+(choice?'<section class="battle-choice">'+choice+btn('選択を取り消す','cancel-choice')+'</section>':'')+
       (detail&&u?unitDetails(b,u):'')+controls+
       (b.rules===1?'<p class="muted">初回試遊版の戦闘を再開しています</p>':b.rules===2?'<p class="muted">第1回調整版の戦闘を再開しています</p>':'')+
       '</div>'+
@@ -290,6 +296,8 @@ function renderBattle(b:Battle,setup:boolean){
 function render(){
   const b=screen==='setup'?draft:active();
   const field=!!b&&!artPreview&&!vfxTrial&&(screen==='setup'||screen==='battle');
+  const popup=document.querySelector<HTMLDialogElement>('dialog.unit-popup[open]');
+  if(popup&&(!field||popup.dataset.battleState!==b.id+':'+b.revision))popup.close();
   const oldPoint=camera.read(root);
   const previewScroll=artPreview||vfxTrial?root.querySelector('.board-scroller'):null;
   const previewPosition=previewScroll?[previewScroll.scrollLeft,previewScroll.scrollTop] as const:undefined;
@@ -313,7 +321,7 @@ function render(){
     (saved?btn('書き出す','export'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
-    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter,!!direct,direct?.stage):
+    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,!!direct,direct?.stage):
       screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty,!!direct,direct?.stage):missionsView(campaign(),mission,difficulty,internal));
   const command=root.querySelector<HTMLElement>('.command-screen');
   if(command){
@@ -341,6 +349,15 @@ function render(){
   }
   if(screen==='battle'&&b)schedule(b);
 }
+root.addEventListener('toggle',ev=>{
+  if(ev.target instanceof HTMLDetailsElement&&ev.target.matches('[data-model-label]')&&root.contains(ev.target))rememberModelGroups(root);
+},true);
+root.addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest<HTMLElement>('[data-model-expand]');
+  if(!button)return;
+  for(const group of root.querySelectorAll<HTMLDetailsElement>('details[data-model-label]'))group.open=button.dataset.modelExpand==='all';
+  rememberModelGroups(root);
+});
 root.addEventListener('click',async ev=>{
   const el=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]');
   if(!el||busy)return;
@@ -351,6 +368,7 @@ root.addEventListener('click',async ev=>{
     effects.skip();
   }
   const b=screen==='setup'?draft:active(),u=b&&activeUnit(b);
+  if(a==='unit-popup'&&b&&u){showUnitPopup(b,u,campaign(),el);return;}
   if(a==='vfx-open'){vfxTrial=new VfxTrial();render();return;}
   if(vfxTrial){
     if(a==='vfx-close')vfxTrial=undefined;
@@ -400,7 +418,7 @@ root.addEventListener('click',async ev=>{
     case 'direct-back':if(screen==='direct-picker')screen=pickerFrom;break;
     case 'direct-select':{
       const [id,d,stage]=value.split(':');
-      if(id&&(d==='easy'||d==='normal'||d==='hard'))await enterDirect(id,d,stage==='1'?1:stage==='2'?2:undefined);
+      if(id&&d&&isThreeDifficulty(d))await enterDirect(id,d,stage==='1'?1:stage==='2'?2:undefined);
       render();return;
     }
     case 'retry':retrySave?.();return;
@@ -420,9 +438,9 @@ root.addEventListener('click',async ev=>{
       try{if(backup&&confirm('直前の保存時点へ戻しますか？')&&await save(upgradeSave(backup),corrupt))screen='title';}
       catch(e){return error((e as Error).message);}
       break;
-    case 'mission':if(campaign().edition==='official'&&value==='M40'||available(campaign(),value,difficulty))mission=value;break;
+    case 'mission':if(available(campaign(),value,difficulty))mission=value;break;
     case 'difficulty':
-      if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(mission!=='M40'&&!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
+      if(official?isThreeDifficulty(value):value==='easy'||value==='normal'){difficulty=value as Difficulty;if(!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign()).find(id=>available(campaign(),id,difficulty))??'M01';}
       break;
     case 'formation':
       if(direct||available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}
@@ -632,7 +650,7 @@ root.addEventListener('error',ev=>{
 root.addEventListener('change',ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;
-  if(e.dataset.change==='model-group'){modelFilter=e.value;render();}
+  if(changeModelGrouping(e.dataset.change,e.value)){render();return;}
   if(e.dataset.change==='gear-target'&&gear>=0){
     const old=draftGear??campaign().roster[gear];
     const key=designatedEquipment.find(id=>id===e.dataset.kind);
