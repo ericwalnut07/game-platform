@@ -1,10 +1,11 @@
 {
-  "status": "proposal-static-coordinate-check-not-adopted",
+  "status": "adopted-static-coordinate-checked-not-core-verified",
   "base": "1aca927988bf8a155434b3c909a0a014f594af80",
   "notes": [
     "Exact enemy counts from R7-E/V6-D. Normal/Hard inherit old E/N limits; Inferno old Hard. ModelAfter soft target, never hard cap; individual proposals.",
     "M20 all route cells excluded for initial and reinforcement; all primary/alternate candidates distance >=6 from theoretical transport position at scheduled R, dynamic check at actual position on every spawn/retry mandatory.",
-    "R18 full bounding box on both layers conservative; actual masks, attack legality, movement/path and battle unverified. M22 exact two targets, M24 R18 only."
+    "R18 full bounding box on both layers conservative; actual masks, attack legality, movement/path and battle unverified. M22 exact two targets, M24 R18 only.",
+    "User adopted 2026-12-04; filename retained. Dynamic transport, exact masks and battle balance unverified."
   ],
   "staticErrors": [],
   "maps": [
