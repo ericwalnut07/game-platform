@@ -51,7 +51,7 @@ export type BattleEvent =
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
-  rules?:RulesVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  rules?:RulesVersion; growthCurve?:'B'; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
@@ -177,13 +177,14 @@ export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});
 }
+type GrowthCurve = 'B'|'legacy';
 const legacyEnemyHp:Record<string,number>={K01:70,K03:140,K04:90};
 export const name=(u:Unit)=>u.facilityName??modelFor(u.model).name;
 export function record(b:Battle,u:Unit,metric:Metric,amount:number){
   if(u.side!=='player'||!amount||!modelFor(u.model).merits)return;
   const m=b.stats[u.model]??={};m[metric]=(m[metric]??0)+amount;
 }
-export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3):Unit {
+export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3,curve:GrowthCurve='B'):Unit {
   const m=modelFor(p.model),e=index===undefined?undefined:c?.roster[index],ranks=c&&side==='player'?meritRanks(c,p.model):[];
   const equipment=e?.equipment??[];
   const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0)
@@ -191,7 +192,8 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   const atkBonus=m.merits?.[0]?.effect==='ATK'?3*(ranks[0]??0):0;
   const stat=(base:number,growth:number,bonus:number)=>{
     const n=l-1;
-    const acceleration=p.model==='K22'?n*(n-1):0;
+    // The legacy snapshot keeps the deployed stats and applies the same curve to later arrivals.
+    const acceleration=curve==='B'||p.model==='K22'?n*(n-1):0;
     const scaled=base*(4000+4*growth*n+acceleration)*scale/400000;
     return side==='player'?Math.floor(Math.floor(scaled)*(100+bonus)/100):Math.floor(scaled);
   };
@@ -228,7 +230,7 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
     units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
@@ -254,7 +256,7 @@ export function advanceMissionForty(b:Battle){
   const mission=missionFortyStage(b.difficulty,2);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
   const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
-  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale));
+  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale,undefined,undefined,3,b.growthCurve??'legacy'));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;

@@ -29,6 +29,7 @@ try{
           await click(page,'全展開');
           await page.locator('[data-a="add"][data-value="coolingCar"]').click();
           await page.locator('[data-a="edit"]').filter({hasText:'冷却兵器車'}).click();
+          await expect(page.locator('.formation-unit-summary')).toContainText('HP 672 ／ ATK 225');
           await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('W28');
           await page.locator('[data-change="gear"][data-kind="equipment"]').first().selectOption('P30');
           const designation=page.locator('[data-change="gear-target"][data-kind="P30"]');
@@ -55,7 +56,8 @@ try{
         assert.ok(battle.units.some(unit=>unit.side==='enemy'&&unit.model===model&&unit.weapons.length>0));
         if(mission==='M35')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='heavyInfantry'&&unit.weapons.includes('heavyRifle')));
         if(mission==='M40')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='coolingCar'&&
-          unit.weapons.includes('W28')&&unit.ammo.W28===3&&unit.equipmentTargets?.P30==='W28:regenerationSuppressed'));
+          unit.weapons.includes('W28')&&unit.ammo.W28===3&&unit.equipmentTargets?.P30==='W28:regenerationSuppressed'&&
+          unit.hp===672&&unit.maxHp===672&&unit.atk===225));
         console.log(label+' '+mission+' '+difficulty+' passed');
       }
       assert.deepEqual(pageErrors,[]);

@@ -13,7 +13,7 @@ import layered from '../monster-wars/fixtures/layer-v3.json';
 
 const end=(b:Battle)=>act(b,command(b,{type:'end'}))!;
 it('uses the new HP and grants defense victory only after the planned waves or the deadline',()=>{
-  for(const [difficulty,v] of [['easy',[120,144,120]],['normal',[172,207,172]]] as const){
+  for(const [difficulty,v] of [['easy',[120,144,120]],['normal',[173,207,173]]] as const){
     const b=createBattle(freshCampaign(),'MVP01',difficulty);
     expect(b.units.find(u=>u.model==='K01')?.hp).toBe(v[0]);
     expect(b.units.find(u=>u.model==='K03')?.hp).toBe(v[1]);
