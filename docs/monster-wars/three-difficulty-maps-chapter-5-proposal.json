@@ -1,11 +1,12 @@
 {
-  "status": "proposal-static-coordinate-check-not-adopted",
+  "status": "adopted-static-coordinate-checked-not-core-verified",
   "base": "4465610802a1a704c8e94824787db89808ea17e5",
   "notes": [
     "R7-G and R7-H exact totals and limits. M39 initial number recalculated from model totals; M40 R7-H overrides R7-G.",
     "Mixed boss air occupancy conservative full bounding square; actual masks and movement reachability require Core check.",
     "M37 all initial/alternate cells north of line; target K26 only. M39 all three designated targets, no reinforcements. M40-1 mandatory exact waves and transfer, M40-2 B04 only.",
-    "Special model caps soft for composite, fixed waves may exceed. Normal M36 BJ target 2 is design goal, not hard cap."
+    "Special model caps soft for composite, fixed waves may exceed. Normal M36 BJ target 2 is design goal, not hard cap.",
+    "User adopted 2026-12-04; exact masks, legality, movement and battle remain subject to R7-J-7 and runtime validation."
   ],
   "staticErrors": [],
   "maps": [
