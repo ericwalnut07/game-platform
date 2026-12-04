@@ -1,5 +1,5 @@
 import { modelFor } from './catalog';
-import type { Cell, Direction, Layer, Model, Pose, Rectangle, Terrain } from './types';
+import type { Cell, Direction, Layer, Mission, Model, Placement, Pose, Rectangle, Terrain } from './types';
 
 export type Mark = { at:Cell; layer:Layer };
 export type Occupant = Pose & { id:string; model:string; hp:number };
@@ -104,4 +104,30 @@ export function lineOfSight(b:Board,from:Cell,to:Cell){
     if((x!==tx||y!==ty)&&blocked(b,[x,y]))return false;
   }
   return true;
+}
+
+export const cellsInZone=(p:Pose&{model:string},zone:Rectangle)=>footprint(modelFor(p.model),p).every(c=>inRect(c.at,zone));
+
+export function deploymentPositions(board:Board,mission:Mission,models:string[]){
+  const zones=mission.deployment?.zones??[{area:mission.zone}];
+  const order=models.map((model,index)=>({model,index})).sort((a,b)=>
+    Number(modelFor(b.model).size!==1)-Number(modelFor(a.model).size!==1)||a.index-b.index);
+  const used=occupied(board);
+  const placements:{pose:Placement;index:number}[]=[];
+  for(const {model,index} of order){
+    let selected:Placement|undefined;
+    for(const {area,layer} of zones){
+      if(layer&&modelFor(model).layer!==layer)continue;
+      const [left,top,right,bottom]=area;
+      for(let y=top;y<=bottom&&!selected;y++)for(let x=left;x<=right&&!selected;x++){
+        const candidate:Placement={model,id:'P'+String(index+1).padStart(2,'0'),at:[x,y],facing:0};
+        if(cellsInZone(candidate,area)&&placement(board,model,candidate,used))selected=candidate;
+      }
+      if(selected)break;
+    }
+    if(!selected)return undefined;
+    placements.push({pose:selected,index});
+    for(const cell of footprint(modelFor(model),selected))used.add(cell.layer+':'+cell.at);
+  }
+  return placements;
 }

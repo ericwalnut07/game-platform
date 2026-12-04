@@ -4,10 +4,10 @@ import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
 import { weaponFor, modelFor, isBombingWeapon } from './catalog';
 import { level, meritRanks, type Campaign, type Stats } from './campaign';
-import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
+import { cellsInZone, cellsOf, deploymentPositions, dirs, occupied, placement } from './grid';
 import { available, directMission, rosterEntryReady, sortieError } from './campaign';
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
-import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
+import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission, Placement, Pose, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
@@ -207,25 +207,10 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
       }
     }else b.units.push(unit({id:'facility',model:'facility',at:m.facilityAt??[8,11],facing:0},'player',1,100));
   }
-  const zones=m.deployment?.zones??[{area:m.zone}];
-  const order=c.roster.map((e,i)=>({e,i})).sort((a,b)=>Number(modelFor(b.e.model).size!==1)-Number(modelFor(a.e.model).size!==1)||a.i-b.i);
-  for(const {e,i} of order){
-    const used=occupied(b);
-    let success=false;
-    for(const {area, layer} of zones){
-      if(success)break;
-      if(layer && modelFor(e.model).layer!==layer)continue;
-      const [left,top,right,bottom]=area;
-      for(let y=top;y<=bottom&&!success;y++)for(let x=left;x<=right&&!success;x++){
-        const p:Placement={model:e.model,id:'P'+String(i+1).padStart(2,'0'),at:[x,y],facing:0};
-        if(cellsInZone(p,area)&&placement(b,e.model,p,used)){
-          b.units.push(unit(p,'player',level(c.levels[modelFor(e.model).group]??0),100,c,i));
-          success=true;
-        }
-      }
-    }
-    if(!success)throw Error('出撃区画に空きがありません');
-  }
+  const placements=deploymentPositions(b,m,c.roster.map(entry=>entry.model));
+  if(!placements)throw Error('出撃区画に空きがありません');
+  for(const {pose,index} of placements)
+    b.units.push(unit(pose,'player',level(c.levels[modelFor(pose.model).group]??0),100,c,index));
   addLog(b,m.briefing);
   return b;
 }
@@ -258,7 +243,6 @@ export function advanceMissionForty(b:Battle){
   delete b.automation;
   addLog(b,mission.briefing);
 }
-export const cellsInZone=(p:Pose&{model:string},zone:Rectangle)=>footprint(modelFor(p.model),p).every(c=>inRect(c.at,zone));
 export function deploy(b:Battle,id:string,pose:Pose):Battle|null {
   const u=b.units.find(u=>u.id===id&&u.side==='player'&&u.model!=='facility');
   if(b.revision||!u||!dirs.includes(pose.facing))return null;

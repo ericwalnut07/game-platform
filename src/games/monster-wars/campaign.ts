@@ -1,8 +1,9 @@
+import { deploymentPositions, type Occupant } from './grid';
 import { isThreeDifficulty, threeDifficulties } from './three-difficulty';
 import { missionFortyStage } from './mission-forty';
 import { designatedEquipment, designationTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
-import { ceiling, debrief, missionIds, missionFor, recommended } from './missions';
-import type { Difficulty, Metric, RosterEntry } from './types';
+import { ceiling, debrief, missionIds, missionFor, missionTerrain, recommended } from './missions';
+import type { Difficulty, Metric, Mission, RosterEntry } from './types';
 
 import { officialStageUnlocked } from './official-campaign';
 import { officialRewards, unlockedOfficialContent } from './official-unlocks';
@@ -131,40 +132,54 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
   }
   c.open=unlockedOfficialContent(assumedWins);
   c.levels=Object.fromEntries(campaignGroups(c).map(group=>[group,totalXp(recommended(m,d))]));
-  const deployment=m.deployment;
-  if(deployment?.minAir){
-    const {air,ground}=rosterLayers(c.roster);
-    const needed=deployment.minAir-air;
-    if(needed>0&&ground-needed>=deployment.minGround){
-      const modelsByCost=c.open.filter(model=>models[model]?.slots&&models[model].layer==='air')
-        .map(model=>({model,weapons:[],equipment:[]}))
-        .filter(entry=>validEntry(c,entry)&&rosterEntryReady(entry))
-        .sort((a,b)=>modelFor(a.model).cost-modelFor(b.model).cost);
-      for(const entry of modelsByCost){
-        let remaining=needed;
-        const roster=[...c.roster];
-        for(let i=roster.length-1;i>=0&&remaining>0;i--){
-          if(modelFor(roster[i]!.model).layer!=='ground')continue;
-          roster[i]={...entry,weapons:[],equipment:[]};
-          remaining--;
-        }
-        if(rosterCost(roster,c.edition)<=ceiling(m,d)){
-          c.roster=roster;
-          break;
-        }
-      }
-    }
-  }
+  if(m.deployment?.minAir||m.deployment?.minGround)c.roster=defaultDeployment(c,m,d);
   return c;
 }
+function deploymentFits(m:Mission,roster:RosterEntry[]){
+  const units:Occupant[]=m.enemies.map(enemy=>({...enemy,hp:1}));
+  if(m.goal==='defend')for(const facility of m.facilities??[{id:'facility',at:m.facilityAt??[8,11]}])
+    units.push({id:facility.id,model:'facility',at:facility.at,facing:0,hp:1});
+  return !!deploymentPositions({size:m.size,terrain:missionTerrain(m),units},m,roster.map(entry=>entry.model));
+}
+
+function defaultDeployment(c:Campaign,m:Mission,d:Difficulty){
+  const {minAir,minGround}=m.deployment!;
+  const empty=(model:string):RosterEntry=>({model,weapons:[],equipment:[]});
+  const legal=(roster:RosterEntry[])=>{
+    const counts=rosterLayers(roster);
+    return counts.air>=minAir&&counts.ground>=minGround&&roster.every(entry=>validEntry(c,entry)&&rosterEntryReady(entry))&&
+      rosterCost(roster,c.edition)<=ceiling(m,d)&&deploymentFits(m,roster);
+  };
+  if(m.number===5&&d==='normal'){
+    const recommended=['tank','tank','apc','infantry','infantry','helicopter','helicopter'].map(empty);
+    if(legal(recommended))return recommended;
+  }
+  if(legal(c.roster))return c.roster;
+  const eligible=c.open.filter(model=>models[model]?.slots).map(empty)
+    .filter(entry=>validEntry(c,entry)&&rosterEntryReady(entry))
+    .sort((a,b)=>modelFor(a.model).cost-modelFor(b.model).cost);
+  const air=eligible.filter(entry=>modelFor(entry.model).layer==='air');
+  const ground=eligible.filter(entry=>modelFor(entry.model).layer==='ground');
+  const base=c.roster.filter(entry=>modelFor(entry.model).layer==='ground');
+  for(const entry of air){
+    const aircraft=Array.from({length:minAir},()=>empty(entry.model));
+    for(let count=Math.max(minGround,base.length-minAir);count>=minGround;count--){
+      const roster=[...base.slice(0,count),...aircraft];
+      if(legal(roster))return roster;
+    }
+    for(const unit of ground){
+      const roster=[...Array.from({length:minGround},()=>empty(unit.model)),...aircraft];
+      if(legal(roster))return roster;
+    }
+  }
+  return c.roster;
+}
+
 export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,stage?:1|2){
   if(!direct&&!available(c,id,d))return '前のミッションをクリアしてください';
   const trial=c.edition==='official'?directMission(id,d,stage):undefined;
   if(c.edition==='official'){
     if(!trial)return 'この作戦は未実装です';
-    if(trial.corePending)return '未接続：'+trial.corePending;
-    const pending=directPendingEnemies(id,d,stage);
-    if(pending.length)return '敵の戦闘処理を実装中：'+pending.map(id=>models[id]?.name??id).join('、');
   }
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
@@ -177,7 +192,12 @@ export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,sta
       return '最低出撃数を満たしていません（地上 '+ground+'/'+trial.deployment.minGround+'、空中 '+air+'/'+trial.deployment.minAir+'）';
   }
   const cap=trial?ceiling(trial,d):c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
-  return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
+  if(rosterCost(c.roster,c.edition)>cap)return '編成COSTが上限を超えています';
+  if(trial?.deployment&&!deploymentFits(trial,c.roster))return '編成を配置できる出撃区画に空きがありません';
+  if(trial?.corePending)return '未接続：'+trial.corePending;
+  const pending=trial?directPendingEnemies(id,d,stage):[];
+  return pending.length?'敵の戦闘処理を実装中：'+pending.map(id=>models[id]?.name??id).join('、'):'';
+
 }
 export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>,stage?:1|2):Campaign {
   if(Object.hasOwn(c.receipts,battle))return c;

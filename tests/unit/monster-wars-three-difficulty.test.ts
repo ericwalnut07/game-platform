@@ -1,10 +1,11 @@
+import { ceiling, missionTerrain } from '../../src/games/monster-wars/missions';
 import { expect, it } from 'vitest';
 import { adoptedMaps, threeMission } from '../../src/games/monster-wars/three-difficulty-maps';
 import { threeDifficulties, isThreeDifficulty, officialCost, officialEnemyLevel, officialExp, officialRecommended } from '../../src/games/monster-wars/three-difficulty';
 import { officialUnlocks, officialRewards, resolveOfficialReward, unlockedOfficialContent } from '../../src/games/monster-wars/official-unlocks';
 import { officialStageUnlocked, campaignMissionIds } from '../../src/games/monster-wars/official-campaign';
-import { cellsOf, inside, inRect } from '../../src/games/monster-wars/grid';
-import { available, directCampaign, freshCampaign, sortieError } from '../../src/games/monster-wars/campaign';
+import { cellsInZone, cellsOf, deploymentPositions, inside } from '../../src/games/monster-wars/grid';
+import { available, directCampaign, freshCampaign, rosterCost, rosterEntryReady, rosterLayers, sortieError, validEntry } from '../../src/games/monster-wars/campaign';
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { encode, decode } from '../../src/games/monster-wars/save';
 import { effectiveAffinity, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
@@ -140,17 +141,37 @@ it('prioritizes Balflare splash and applies the four Regel regeneration cases on
   }
 });
 
-it('prepares a legal air and ground formation for M05 without changing the campaign roster',()=>{
-  for(const difficulty of threeDifficulties){
-    const campaign=directCampaign('M05',difficulty);
-    const mission=threeMission('M05',difficulty);
-    expect(campaign.roster.filter(entry=>entry.model==='helicopter')).toHaveLength(1);
-    expect(sortieError(campaign,'M05',difficulty,true)).toBe('');
-    const battle=createBattle(campaign,'M05',difficulty,true);
-    const air=battle.units.find(u=>u.side==='player'&&u.model==='helicopter')!;
-    expect(mission.deployment?.zones.some(zone=>zone.layer==='air'&&inRect(air.at,zone.area))).toBe(true);
-    const groundOnly={...campaign,roster:freshCampaign('official').roster};
-    expect(sortieError(groundOnly,'M05',difficulty,true)).toContain('空中 0/1');
+it('builds legal defaults for all 12 missions with layer minima',()=>{
+  for(const difficulty of threeDifficulties)for(const id of ['M05','M10','M14','M34']){
+    const label=id+' '+difficulty;
+    const campaign=directCampaign(id,difficulty);
+    const mission=threeMission(id,difficulty);
+    const {air,ground}=rosterLayers(campaign.roster);
+    expect(air,label).toBeGreaterThanOrEqual(mission.deployment!.minAir);
+    expect(ground,label).toBeGreaterThanOrEqual(mission.deployment!.minGround);
+    expect(campaign.roster.every(entry=>validEntry(campaign,entry)&&rosterEntryReady(entry)),label).toBe(true);
+    expect(rosterCost(campaign.roster,'official'),label).toBeLessThanOrEqual(ceiling(mission,difficulty));
+    const positions=deploymentPositions({
+      size:mission.size,terrain:missionTerrain(mission),units:mission.enemies.map(enemy=>({...enemy,hp:1})),
+    },mission,campaign.roster.map(entry=>entry.model));
+    expect(positions,label).toHaveLength(campaign.roster.length);
+    for(const {pose} of positions??[])
+      expect(mission.deployment!.zones.some(zone=>cellsInZone(pose,zone.area)),label).toBe(true);
+    const gate=sortieError(campaign,id,difficulty,true);
+    if(id==='M05'){
+      expect(gate,label).toBe('');
+      expect(createBattle(campaign,id,difficulty,true).units.filter(unit=>unit.id.startsWith('P')&&unit.side==='player')).toHaveLength(campaign.roster.length);
+    }else expect(gate,label).toMatch(/^(|敵の戦闘処理を実装中：.+)$/);
   }
-  expect(freshCampaign('official').roster.some(entry=>entry.model==='helicopter')).toBe(false);
+  const normal=directCampaign('M05','normal');
+  expect(rosterCost(normal.roster,'official')).toBe(106);
+  expect(normal.roster.map(entry=>entry.model)).toEqual(['tank','tank','apc','infantry','infantry','helicopter','helicopter']);
+});
+
+it('keeps saved rosters and reports missing layer counts before deployment',()=>{
+  const selection={mission:'M05',difficulty:'normal'} as const;
+  const campaign={...directCampaign('M05','normal'),roster:freshCampaign('official').roster};
+  const saved=decode(encode({campaign},'layer-shortage',undefined,selection),'official',selection);
+  expect(sortieError(saved.payload.campaign,'M05','normal',true)).toContain('空中 0/1');
+  expect(saved.payload.campaign.roster).toEqual(campaign.roster);
 });
