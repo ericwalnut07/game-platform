@@ -1,12 +1,13 @@
 {
-  "status": "proposal-static-coordinate-check-not-adopted",
+  "status": "adopted-static-coordinate-checked-not-core-verified",
   "base": "5469cba204c86d77144233528b2648669f4561dc",
   "notes": [
     "New Normal/Hard inherit old Easy/Normal limits; Inferno inherits old Hard limits (M16 22R).",
     "Boss air occupancy conservatively checked as full bounding 3x3, not actual mask; runtime Core must use exact mask.",
     "Inferno composite modelAfter is soft condition, ignored at latest; M12 fixed waves retain D target as nonbinding design goal.",
     "Facility target tags K13破砕打撃 only; K01/K04/K06 existing MVP tags. Actual path/weapon legality and runtime unverified.",
-    "All zones conservatively excluded in both layers. M15/16 reinforcements optional; M12 requiredForEarlyWin only."
+    "All zones conservatively excluded in both layers. M15/16 reinforcements optional; M12 requiredForEarlyWin only.",
+    "User adopted 2026-12-04; filename retained for reference. Runtime, exact masks, path constraints and battle balance unverified."
   ],
   "staticErrors": [],
   "maps": [
