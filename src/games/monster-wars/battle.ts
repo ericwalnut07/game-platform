@@ -91,6 +91,11 @@ export function predictMove(b:Battle,u:Unit,path:Step[]){
   move(out,v,path);
   return {at:v.at,facing:v.facing,hp:v.hp};
 }
+// A slot that moved from the initial lineup to a wave may already be present
+// (even defeated) in a save made before the tuning pass.
+function arrived(b:Battle,id:string){
+  return b.spawned.includes(id)||b.units.some(u=>u.id===id&&u.side==='enemy');
+}
 function missionResult(b:Battle,atEnd=false){
   if(b.result)return;
   const m=battleMission(b);
@@ -105,14 +110,14 @@ function missionResult(b:Battle,atEnd=false){
   }
   if(m.goal==='defend'&&!(m.facilities?.map(f=>f.id)??m.requiredDefenders??['facility']).every(alive)){loss('防衛施設破壊');return;}
   if(m.goal==='defend'&&(b.rules??3)>=3&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&
-      m.waves.every(w=>w.requiredForEarlyWin===false||b.spawned.includes(w.id))){
+      m.waves.every(w=>w.requiredForEarlyWin===false||arrived(b,w.id))){
     win('敵全滅・防衛成功');return;
   }
   if(m.defeatTargets?.every(id=>b.units.some(u=>u.id===id&&u.side==='enemy'&&u.hp===0))){
     win('指定目標撃破');return;
   }
   if(m.goal==='boss'&&!m.defeatTargets&&!b.units.some(u=>u.model===(m.bossModel??'K21')&&u.hp>0)){win(modelFor(m.bossModel??'K21').name+'撃破');return;}
-  if(m.goal==='clear'&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&m.waves.every(w=>!w.required||b.spawned.includes(w.id))){
+  if(m.goal==='clear'&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&m.waves.every(w=>!w.required||arrived(b,w.id))){
     win('必須敵全滅');return;
   }
   if(atEnd&&b.round>=m.limit){
@@ -131,19 +136,19 @@ function placeReinforcements(b:Battle){
   const eligible=new Set<string>();
   for(const {trigger} of m.waves){
     if(!trigger||eligible.has(trigger.id)||b.round<trigger.earliest)continue;
-    const remaining=trigger.slots.filter(id=>!b.spawned.includes(id)).length;
+    const remaining=trigger.slots.filter(id=>!arrived(b,id)).length;
     if(b.round>=trigger.latest||trigger.type==='fixed'||(
       live.length<=(trigger.residual??Infinity)&&live.length+remaining<=(trigger.after??Infinity)&&
       Object.entries(trigger.modelAfter??{}).every(([key,max])=>{
         const model=resolveThreeEnemy(key);
         return live.filter(u=>u.model===model).length+m.waves.filter(w=>trigger.slots.includes(w.id)&&
-          w.model===model&&!b.spawned.includes(w.id)).length<=max;
+          w.model===model&&!arrived(b,w.id)).length<=max;
       })))eligible.add(trigger.id);
   }
   for(const wave of m.waves){
-    if(b.spawned.includes(wave.id)||wave.round>b.round||wave.trigger&&!eligible.has(wave.trigger.id))continue;
+    if(arrived(b,wave.id)||wave.round>b.round||wave.trigger&&!eligible.has(wave.trigger.id))continue;
     const reserved=occupied(b);
-    for(const other of m.waves.filter(s=>s.id!==wave.id&&!b.spawned.includes(s.id))){
+    for(const other of m.waves.filter(s=>s.id!==wave.id&&!arrived(b,s.id))){
       for(const at of [other.at,...other.alternatives])for(const c of cellsOf({...other,at,hp:1}))reserved.add(c.layer+':'+c.at);
     }
     const candidates=[wave.at,...wave.alternatives];

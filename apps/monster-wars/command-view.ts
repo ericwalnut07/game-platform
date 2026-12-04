@@ -26,9 +26,24 @@ function image(id:string,large=false){
 }
 function mapPreview(m:ReturnType<typeof missionFor>){
   const tiles=missionTerrain(m);
-  return '<div class="map-preview" role="img" aria-label="戦場の地形図" style="--map-size:'+m.size+'">'+tiles.map(t=>'<i class="'+t+'" aria-hidden="true"></i>').join('')+'</div>'+
+  const route=new Set(m.escort?.route.map(({at:[x,y]})=>y*m.size+x));
+  return '<div class="map-preview" role="img" aria-label="'+(route.size?'戦場の地形図と輸送車の予定経路':'戦場の地形図')+'" style="--map-size:'+m.size+'">'+tiles.map((t,i)=>'<i class="'+t+(route.has(i)?' route-preview':'')+'" aria-hidden="true"></i>').join('')+'</div>'+
     '<div class="map-legend">'+(['plain','road','forest','rubble','building'] as const).map((terrain,i)=>
-      '<small><i class="'+terrain+'"></i>'+['平地','道路','森林','瓦礫','建物'][i]+'</small>').join('')+'</div>';
+      '<small><i class="'+terrain+'"></i>'+['平地','道路','森林','瓦礫','建物'][i]+'</small>').join('')+
+      (route.size?'<small><i class="route-preview"></i>輸送車の予定経路</small>':'')+'</div>';
+}
+const tacticalNotes:Readonly<Record<string,string>>={
+  M09:'間接攻撃ができる自走砲と修理車を組み合わせ、砲撃部隊を維持しながら進みましょう。',
+  M10:'空中を攻撃できる武装を複数用意してください。スカイラは空中と地上を切り替えます。',
+  M12:'施設に向かうデストロンを優先して足止めし、修理役の行動を確保しましょう。',
+  M20:'自軍は輸送車の予定経路を塞がず、経路の側面から護衛してください。狭い曲がり角では先回りした敵を優先しましょう。',
+  M31:'施設の耐久だけでなく、挟撃を受ける自軍の生存を優先しましょう。',
+  M39:'最初に交戦する指定対象を一体に絞り、側面から接近しましょう。',
+  M40:'第2段階では側面から接近し、再生抑制を持つ部隊を護衛しながら射程へ進めましょう。',
+};
+function tacticalNote(id:string,formal?:boolean){
+  const note=formal&&tacticalNotes[id];
+  return note?'<p class="mission-tactical-note"><strong>攻略のヒント</strong> '+esc(note)+'</p>':'';
 }
 export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const final=c.edition==='official'&&id==='M40';
@@ -48,7 +63,7 @@ export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const [first,replay]=m.formal&&isThreeDifficulty(d)?[officialExp(m.number,d,true),officialExp(m.number,d,false)]:[debrief(d,true),debrief(d,false)];
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
-    '<p>勝利条件　'+esc(m.briefing)+'</p>'+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
+    '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
     '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>';
   return '<main class="command-screen compact-command-screen">'+head('作戦選択',actions)+
     '<div class="command-grid mission-grid">'+panel('作戦一覧',list)+panel(esc(m.name)+' ・ '+difficultyName(d),
@@ -156,7 +171,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
     '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+(stage?' ・ 第'+stage+'段階のみ':'')+'</small></div>'+
     meter+'<nav>'+actions+'</nav></div>'+
-    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+'<div class="command-grid formation-grid">'+panel('編成に追加',candidates)+
+    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+tacticalNote(id,m.formal)+'<div class="command-grid formation-grid">'+panel('編成に追加',candidates)+
     panel('現在の編成',lines||'<p>編成が空です。</p>')+panel('装備・功績',inspection,'',gearActions)+'</div></main>';
 }
 export function trainingView(c:Campaign,selected:string){

@@ -37,7 +37,43 @@ const map=z.object({
   bossActions:z.tuple([number,number,number,number]).optional(),
 });
 const chapter=z.object({status:z.literal('adopted-static-coordinate-checked-not-core-verified'),maps:z.array(map)});
-export const adoptedMaps=[chapter1,chapter2,chapter3,chapter4,chapter5].flatMap(raw=>chapter.parse(raw).maps);
+type MapRow=z.infer<typeof map>;
+type DelayedSlot={id:string;alt:[z.infer<typeof cell>,z.infer<typeof cell>]};
+const delayedWaves:Record<string,{round:number;slots:DelayedSlot[]}>={
+  'M10-Normal':{round:6,slots:[{id:'M10-N-E03',alt:[[15,3],[17,3]]}]},
+  'M12-Normal':{round:5,slots:[{id:'M12-N-E01',alt:[[4,3],[6,3]]}]},
+  'M20-Hard':{round:6,slots:[{id:'M20-H-E13',alt:[[5,10],[7,10]]}]},
+  'M31-Normal':{round:6,slots:[{id:'M31-N-E07',alt:[[21,24],[21,22]]},{id:'M31-N-E11',alt:[[20,23],[21,24]]}]},
+  'M31-Hard':{round:6,slots:[{id:'M31-H-E08',alt:[[21,24],[22,24]]},{id:'M31-H-E15',alt:[[20,23],[21,24]]}]},
+};
+
+function applyCampaignTuning(row:MapRow):MapRow{
+  const key=row.m+'-'+row.difficulty;
+  const delay=Object.hasOwn(delayedWaves,key)?delayedWaves[key]:undefined;
+  if(delay){
+    const ids=delay.slots.map(s=>s.id);
+    const reinforcement=delay.slots.map(({id,alt})=>{
+      const unit=row.initial.find(u=>u.id===id);
+      if(!unit)throw Error('初期配置に調整対象がありません '+id);
+      return {...unit,r:delay.round,alt,required:row.win==='all',
+        ...(row.win==='defense'?{requiredForEarlyWin:true}:{})};
+    });
+    const t=row.transport;
+    return map.parse({...row,initial:row.initial.filter(u=>!ids.includes(u.id)),
+      reinforcements:[...row.reinforcements,...reinforcement].sort((a,b)=>a.r-b.r),
+      waves:[...row.waves,{id:ids[0]+'-delayed-wave',type:'fixed',earliest:delay.round,latest:delay.round,slots:ids}]
+        .sort((a,b)=>a.earliest-b.earliest),
+      ...(t?{transport:{...t,priority:t.priority.filter(id=>!ids.includes(id)),
+        spawnPriority:[...t.spawnPriority,...t.priority.filter(id=>ids.includes(id))]}}:{}),
+    });
+  }
+  if(key==='M40-1-Hard')return {...row,limit:18};
+  if(key==='M40-2-Normal')return map.parse({...row,z:row.z.map(([x,y,r,b,layer])=>
+    layer?[x-1,y,r+1,b,layer]:[x-1,y,r+1,b])});
+  return row;
+}
+
+export const adoptedMaps=[chapter1,chapter2,chapter3,chapter4,chapter5].flatMap(raw=>chapter.parse(raw).maps.map(applyCampaignTuning));
 const index=new Map(adoptedMaps.map(m=>[m.difficulty.toLowerCase()+':'+m.m,m]));
 export const threeMap=(id:string,d:ThreeDifficulty)=>index.get(d+':'+id);
 export const resolveThreeEnemy=(key:string)=>key==='P'?'bioPillar':key==='RS'?'resistStriker':resolveHardEnemy(key);

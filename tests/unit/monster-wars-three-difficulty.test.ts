@@ -46,7 +46,7 @@ it('validates identities, placements, objectives, waves and counts across the 12
   expect(errors).toEqual([]);
   expect(identities.size).toBe(123);
   expect(perDifficulty).toEqual({normal:751,hard:970,inferno:1058});
-  expect([fixed,waves,alternatives]).toEqual([2779,226,2028]);
+  expect([fixed,waves,alternatives]).toEqual([2779,231,2042]);
 });
 
 it('uses the new progression, growth and 150 uniquely resolved rewards',()=>{
