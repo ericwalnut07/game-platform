@@ -2,7 +2,7 @@ import { launchCarrierUnits } from './carrier-generation';
 import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, type Plan } from './attack';
+import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
 import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
@@ -39,9 +39,9 @@ function checkDefenseLine(b:Battle,u:Unit){
   b.reason='防衛ライン突破';
   return true;
 }
-function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell){
+function shift(b:Battle,u:Unit,v:Unit,n:number,origin:Cell,contact?:Cell){
   if(v.model==='facility'||v.hp<=0)return;
-  const cell=cellsOf(v).find(c=>distance(origin,c.at)===1)?.at??v.at;
+  const cell=contact??cellsOf(v).find(c=>distance(origin,c.at)===1)?.at??v.at;
   const delta:Cell=[Math.sign(cell[0]-origin[0]),Math.sign(cell[1]-origin[1])];
   const fallback=vector[u.facing],dir=(Math.abs(delta[0])+Math.abs(delta[1])===1)?delta:fallback;
   const from=v.at;
@@ -360,9 +360,23 @@ export function act(state:Battle,command:Command):Battle|null{
         }else{
           if(active)delete b.warning;
           resolveAttack(b,u,a.weapon,plan,!active);
-          if(plan.weapon.push)for(const h of plan.hits){
-            shift(b,u,b.units.find(v=>v.id===h.id)!,plan.weapon.push,plan.origin);
-            if(b.result)break;
+          if(plan.weapon.push){
+            const wave=plan.weapon.shape==='perimeter'&&a.weapon==='W43';
+            const sources=wave?cellsOf(u).filter(c=>c.layer==='ground'):[];
+            const affected=plan.hits.map(hit=>{
+              const victim=b.units.find(v=>v.id===hit.id)!;
+              const nearest=sources.flatMap(s=>cellsOf(victim).filter(c=>c.layer==='ground')
+                .map(c=>({from:s.at,at:c.at,d:distance(s.at,c.at)})))
+                .sort((a,z)=>a.d-z.d||a.at[1]-z.at[1]||a.at[0]-z.at[0]||a.from[1]-z.from[1]||a.from[0]-z.from[0])[0];
+              return {hit,victim,nearest};
+            });
+            if(wave)affected.sort((a,z)=>(z.nearest?.d??0)-(a.nearest?.d??0)||
+              (a.nearest?.at[1]??a.hit.at[1])-(z.nearest?.at[1]??z.hit.at[1])||
+              (a.nearest?.at[0]??a.hit.at[0])-(z.nearest?.at[0]??z.hit.at[0])||a.hit.id.localeCompare(z.hit.id));
+            for(const {victim,nearest} of affected){
+              shift(b,u,victim,plan.weapon.push,nearest?.from??plan.origin,nearest?.at);
+              if(b.result)break;
+            }
           }
         }
         break;
@@ -402,8 +416,10 @@ export const command=(b:Battle,action:Action):Command=>({battleId:b.id,revision:
 export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan}[]{
   if(!u.main||!canArm(b,u,id))return [];
   const w=weaponFor(u.model,id),seen=new Set<string>(),list:{target:Target;plan:Plan}[]=[];
-  const area=w.shape==='cross'||w.shape==='square',wide=wideBlastOffsets(u,w.shape);
-  const cone=w.shape==='cone'&&w.status==='burn'&&!w.directed;
+  const area=w.shape==='cross'||w.shape==='square',wide=w.shape==='bombStrip'?
+    [...bombStripOffsets(u,'left'),...bombStripOffsets(u,'right')].map(([x,y]):Cell=>[-x,-y]):
+    wideBlastOffsets(u,w.shape);
+  const cone=w.shape==='cone'&&(w.aimCone||w.status==='burn')&&!w.directed;
   const fortCells:Array<{at:Cell;layer:'ground'}>=[];
   if(w.kind==='fortify')for(let y=u.at[1]-2;y<=u.at[1]+2;y++)for(let x=u.at[0]-2;x<=u.at[0]+2;x++)fortCells.push({at:[x,y],layer:'ground'});
   const candidates=w.kind==='fortify'?fortCells:cone?vector.map(offset=>({at:add(u.at,offset),layer:'ground' as const})):(w.kind&&w.kind!=='flightBlock'&&w.kind!=='analysis'?b.units.filter(v=>v.side===u.side&&v.hp>0&&(v.id!==u.id||id==='carrierBarrier')):opposed(b,u)).flatMap(v=>cellsOf(v));
@@ -418,7 +434,7 @@ export function legalTargets(b:Battle,u:Unit,id:string):{target:Target;plan:Plan
       const selections:Partial<Target>[]=receiver?Object.keys(receiver.capacity).map(ammo=>({ammo})):[
         {},...(analysed?Object.keys(analysed.parts).map(part=>({part})):[]),
       ];
-      for(const selection of selections){
+      for(const selection of w.shape==='bombStrip'?([{strip:'left'},{strip:'right'}] satisfies Partial<Target>[]):selections){
         const target={at:next,layer,...selection};
         const plan=planAttack(b,u,id,target,{prepare:true});
         if(plan)list.push({target,plan});

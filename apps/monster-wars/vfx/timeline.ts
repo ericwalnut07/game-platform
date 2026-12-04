@@ -150,6 +150,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
           case 'P10':
             body('M04','lunge',u,start,240,zero,event.weapon==='stomp'?[0,-.48]:[axis[0]*.35,axis[1]*.25]);
             if(event.weapon==='stomp')ground(projectedCell(event.aim,size,event.layer),event.layer,impact,1.5);
+            else if(event.weapon==='W43')fx('EF16','ring',from,event.layer,impact,255,1.65,{color:'#fff0ca'});
             else fx('EF11','fan',from,event.layer,impact,180,1,{to,color:'#fff0ca'});
             sheet('EF11','VFX13',to,event.layer,impact,strength,direction);
             break;
@@ -169,13 +170,19 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
         }
       }
       if(rule?.pattern==='P03'||rule?.pattern==='P05'){
-        for(const [i,at] of event.area.slice(0,9).entries()){
-          const contact=projectedCell(at,size,event.layer);
-          const burst=event.weapon==='W20'?impact+i*18:impact;
-          if(rule.breakArmor)fx('EF09','particles',contact,event.layer,burst,255,1.08,{color:'#ffce92'});
-          else sheet('EF10','VFX11',contact,event.layer,burst,(rule.pattern==='P03'?1.55:1.20)*strength,0,330);
-          ground(contact,event.layer,burst,1.05*strength);
+        for(const effectLayer of event.weapon==='W25'?(['ground','air'] as const):[event.layer])
+        for(const [i,at] of (event.weapon==='W24'?event.area:event.area.slice(0,9)).entries()){
+          const contact=projectedCell(at,size,effectLayer);
+          const burst=['W20','W24'].includes(event.weapon)?impact+i*18:impact;
+          if(rule.breakArmor)fx('EF09','particles',contact,effectLayer,burst,255,1.08,{color:'#ffce92'});
+          else sheet('EF10','VFX11',contact,effectLayer,burst,(rule.pattern==='P03'?1.55:1.20)*strength,0,330);
+          ground(contact,effectLayer,burst,1.05*strength);
         }
+      }
+      if(event.weapon==='W40'||event.weapon==='W43')for(const at of event.area){
+        const point=projectedCell(at,size,event.layer);
+        fx('EF16','ring',point,event.layer,impact,175,.42,
+          {color:event.weapon==='W40'?'#87ff9e':'#fff0ca'});
       }
       if(simple&&(rule?.pattern==='P08'||rule?.pattern==='P10'))sheet('EF11','VFX13',to,event.layer,impact,strength,direction);
       if(rule?.pattern==='P09'){

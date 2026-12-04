@@ -35,40 +35,40 @@ export const weapons: Record<string, Weapon> = {
   zelganosTail: gun('尾部薙ぎ払い','impact',130,1,1,2,air,{shape:'cone',directed:'rearCone',originCell:{at:[1,2],layer:'ground'},indirect:true,parts:['tail']}),
   zelganosRock: gun('岩石弾','impact',140,1,2,5,both,{indirect:true}),
   zelganosCollapse: gun('大地崩壊','impact',240,1,1,3,ground,{parts:['belly'],telegraph:true,cooldown:4,indirect:true,shape:'perimeter'}),
-  W02: gun('拡散散弾','gun',50,5,1,2,ground,{uses:4,cost:1,shape:'cone',corePending:'演出接続'}),
-  W03: gun('高速連射弾','gun',40,7,1,4,ground,{uses:4,cost:2,corePending:'演出接続'}),
-  W05: gun('精密狙撃弾','gun',220,1,3,8,both,{uses:4,cost:2,supplyPoints:1,corePending:'演出接続'}),
-  W07: gun('広域掃射機関砲','gun',45,4,1,4,ground,{uses:3,cost:3,shape:'cone',corePending:'演出接続'}),
-  W08: gun('高速対空機関砲弾','gun',50,5,1,6,air,{uses:4,cost:3,corePending:'演出接続'}),
-  W10: gun('高密度徹甲弾','shell',210,1,2,6,ground,{uses:4,cost:4,pierce:40,corePending:'演出接続'}),
-  W15: gun('長距離対空ミサイル','shell',220,1,3,10,air,{uses:3,cost:4,supplyPoints:2,stationary:true,corePending:'演出接続'}),
-  W22: gun('航空誘導爆弾','blast',170,1,2,5,ground,{uses:4,cost:3,shape:'cross',indirect:true,corePending:'演出接続'}),
-  W23: gun('大型貫通爆弾','blast',230,1,1,4,ground,{uses:3,cost:4,supplyPoints:2,pierce:30,partBonus:40,sourceLayer:'air',corePending:'航空爆撃・演出'}),
-  W27: gun('焼夷榴弾','heat',100,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'burn',corePending:'移動補正・演出'}),
+  W02: gun('拡散散弾','gun',50,5,1,2,ground,{uses:4,cost:1,shape:'cone',aimCone:true}),
+  W03: gun('高速連射弾','gun',40,7,1,4,ground,{uses:4,cost:2}),
+  W05: gun('精密狙撃弾','gun',220,1,3,8,both,{uses:4,cost:2,supplyPoints:1}),
+  W07: gun('広域掃射機関砲','gun',45,4,1,4,ground,{uses:3,cost:3,shape:'cone',aimCone:true}),
+  W08: gun('高速対空機関砲弾','gun',50,5,1,6,air,{uses:4,cost:3}),
+  W10: gun('高密度徹甲弾','shell',210,1,2,6,ground,{uses:4,cost:4,pierce:40}),
+  W15: gun('長距離対空ミサイル','shell',220,1,3,10,air,{uses:3,cost:4,supplyPoints:2,stationary:true}),
+  W22: gun('航空誘導爆弾','blast',170,1,2,5,ground,{uses:4,cost:3,shape:'cross',indirect:true,sourceLayer:'air'}),
+  W23: gun('大型貫通爆弾','blast',230,1,1,4,ground,{uses:3,cost:4,supplyPoints:2,pierce:30,partBonus:40,sourceLayer:'air'}),
+  W27: gun('焼夷榴弾','heat',100,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'burn'}),
   W29: gun('熱線放射砲','heat',180,1,2,6,ground,{uses:4,cost:4,supplyPoints:2,suppressionRounds:3}),
-  W31: gun('冷却榴弾','cold',110,1,2,6,ground,{uses:3,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'chill',effectRounds:2,corePending:'移動補正・演出'}),
+  W31: gun('冷却榴弾','cold',110,1,2,6,ground,{uses:3,cost:3,supplyPoints:1,shape:'cross',indirect:true,status:'chill',effectRounds:2}),
   W32: gun('凍結ミサイル','cold',140,1,2,7,both,{uses:3,cost:4,supplyPoints:2,effectRounds:1,status:'bound',freeze:true}),
-  W48: {name:'部位解析装置',kind:'analysis',power:20,range:[1,5],layers:[...both],uses:4,cost:3,indirect:true,effectRounds:1,corePending:'解析功績・EMP連携'},
+  W48: {name:'部位解析装置',kind:'analysis',power:20,range:[1,5],layers:[...both],uses:4,cost:3,indirect:true,effectRounds:1},
   W50: {name:'飛行阻害装置',kind:'flightBlock',power:0,range:[1,5],layers:[...both],uses:3,cost:4,indirect:true,effectRounds:2},
   W12: gun('装甲破砕弾','shell',150,1,2,6,ground,{uses:4,cost:3,supplyPoints:1,status:'armorBreak',effectRounds:3}),
-  W17: gun('対空装甲破砕弾','shell',150,1,2,6,air,{uses:4,cost:3,supplyPoints:1,effectRounds:3,corePending:'装甲破壊・演出'}),
-  W21: gun('多連装集束弾','blast',55,4,3,7,ground,{uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:60,corePending:'演出接続'}),
-  W24: gun('絨毯爆撃弾','blast',140,1,1,4,ground,{uses:3,cost:5,supplyPoints:2,sourceLayer:'air',corePending:'進行方向5×幅2の手前列指定・演出'}),
-  W25: gun('二層拡散ミサイル','blast',130,1,3,7,both,{uses:3,cost:5,supplyPoints:2,both:true,shape:'cross',indirect:true,afterMove:80,corePending:'演出接続'}),
-  W28: gun('高熱焼却弾','heat',180,1,2,5,ground,{uses:3,cost:4,supplyPoints:2,status:'burn',effectRounds:2,afterMove:80,corePending:'燃焼3Rと再生抑制2R・演出'}),
-  W33: gun('電磁弾','electric',150,1,2,5,both,{electronicEffect:'disruption',uses:4,cost:2,supplyPoints:1,effectRounds:2,corePending:'電磁障害・演出'}),
-  W34: gun('EMP弾','electric',80,1,1,4,both,{electronicEffect:'stop',uses:3,cost:3,supplyPoints:2,effectRounds:1,corePending:'電子停止・演出'}),
-  W35: gun('電磁榴弾','electric',110,1,2,6,ground,{electronicEffect:'disruption',uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:80,effectRounds:2,corePending:'電磁障害・演出'}),
-  W36: gun('高出力電磁ミサイル','electric',210,1,2,7,both,{uses:3,cost:4,supplyPoints:2,corePending:'演出接続'}),
-  W37: gun('貫通光線砲','beam',190,1,2,6,both,{uses:4,cost:4,supplyPoints:2,pierce:30,afterMove:80,corePending:'演出接続'}),
-  W38: gun('高密度光線弾','beam',45,6,1,4,both,{uses:4,cost:3,supplyPoints:1,corePending:'演出接続'}),
-  W39: gun('大型収束光線弾','beam',250,1,3,8,both,{uses:3,cost:5,supplyPoints:2,pierce:40,partBonus:30,stationary:true,corePending:'演出接続'}),
-  W40: gun('広域拡散光線砲','beam',120,1,2,6,both,{uses:3,cost:4,supplyPoints:2,shape:'square',afterMove:80,corePending:'演出接続'}),
-  W41: gun('二層収束光線砲','beam',200,1,2,8,both,{uses:3,cost:5,supplyPoints:2,shape:'line',both:true,pierce:20,stationary:true,corePending:'方向・遮蔽・演出'}),
-  W42: gun('高圧衝撃弾','impact',220,1,1,4,ground,{uses:4,cost:3,supplyPoints:1,pierce:20,corePending:'演出接続'}),
-  W43: gun('衝撃波発生装置','impact',140,1,1,2,ground,{uses:3,cost:4,supplyPoints:2,push:1,afterMove:80,corePending:'占有周囲2・遠い実体から押し出し・演出'}),
-  W44: gun('拘束衝撃弾','impact',120,1,1,4,ground,{uses:4,cost:3,supplyPoints:1,effectRounds:1,corePending:'拘束・演出'}),
-  W49: {name:'局所防護装置',kind:'barrier',power:20,range:[1,3],layers:[...both],uses:4,cost:3,indirect:true,corePending:'障壁功績・EMP連携'},
+  W17: gun('対空装甲破砕弾','shell',150,1,2,6,air,{uses:4,cost:3,supplyPoints:1,status:'armorBreak',effectRounds:3}),
+  W21: gun('多連装集束弾','blast',55,4,3,7,ground,{uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:60}),
+  W24: gun('絨毯爆撃弾','blast',140,1,1,4,ground,{uses:3,cost:5,supplyPoints:2,sourceLayer:'air',shape:'bombStrip'}),
+  W25: gun('二層拡散ミサイル','blast',130,1,3,7,both,{uses:3,cost:5,supplyPoints:2,both:true,shape:'cross',indirect:true,afterMove:80}),
+  W28: gun('高熱焼却弾','heat',180,1,2,5,ground,{uses:3,cost:4,supplyPoints:2,status:'burn',suppressionRounds:2,afterMove:80}),
+  W33: gun('電磁弾','electric',150,1,2,5,both,{electronicEffect:'disruption',uses:4,cost:2,supplyPoints:1,effectRounds:2}),
+  W34: gun('EMP弾','electric',80,1,1,4,both,{electronicEffect:'stop',uses:3,cost:3,supplyPoints:2,effectRounds:1}),
+  W35: gun('電磁榴弾','electric',110,1,2,6,ground,{electronicEffect:'disruption',uses:3,cost:4,supplyPoints:2,shape:'cross',indirect:true,afterMove:80,effectRounds:2}),
+  W36: gun('高出力電磁ミサイル','electric',210,1,2,7,both,{uses:3,cost:4,supplyPoints:2}),
+  W37: gun('貫通光線砲','beam',190,1,2,6,both,{uses:4,cost:4,supplyPoints:2,pierce:30,afterMove:80}),
+  W38: gun('高密度光線弾','beam',45,6,1,4,both,{uses:4,cost:3,supplyPoints:1}),
+  W39: gun('大型収束光線弾','beam',250,1,3,8,both,{uses:3,cost:5,supplyPoints:2,pierce:40,partBonus:30,stationary:true}),
+  W40: gun('広域拡散光線砲','beam',120,1,2,6,both,{uses:3,cost:4,supplyPoints:2,shape:'square',afterMove:80}),
+  W41: gun('二層収束光線砲','beam',200,1,2,8,both,{uses:3,cost:5,supplyPoints:2,shape:'line',both:true,pierce:20,stationary:true,directed:'cardinal',origin:'front'}),
+  W42: gun('高圧衝撃弾','impact',220,1,1,4,ground,{uses:4,cost:3,supplyPoints:1,pierce:20}),
+  W43: gun('衝撃波発生装置','impact',140,1,1,2,ground,{uses:3,cost:4,supplyPoints:2,push:1,afterMove:80,shape:'perimeter'}),
+  W44: gun('拘束衝撃弾','impact',120,1,1,4,ground,{uses:4,cost:3,supplyPoints:1,status:'bound',effectRounds:1}),
+  W49: {name:'局所防護装置',kind:'barrier',power:20,range:[1,3],layers:[...both],uses:4,cost:3,indirect:true},
   heavyRifle: gun('重アサルトライフル','gun',45,3,1,3,ground,{overwatch:true}),
   heavyMonsterMissile: gun('重対怪獣ミサイル','shell',200,1,3,6,ground,{afterMove:70}),
   armoredCarGun: gun('車載機関砲','gun',50,3,1,4,ground,{overwatch:true}),
@@ -296,7 +296,7 @@ export const weapons: Record<string, Weapon> = {
   W19: gun('高性能榴弾','blast',130,1,2,6,ground,{uses:4,cost:3,shape:'cross'}),
   W20: gun('集束榴弾','blast',100,1,3,8,ground,{uses:3,cost:4,shape:'square',indirect:true,afterMove:80}),
   W26: gun('火炎放射器','heat',45,3,1,2,ground,{uses:5,cost:3,shape:'cone',status:'burn'}),
-  W30: gun('冷却弾','cold',100,1,1,4,ground,{uses:4,cost:3,status:'chill'}),
+  W30: gun('冷却弾','cold',100,1,1,4,ground,{uses:4,cost:3,supplyPoints:1,status:'chill',effectRounds:2}),
   W45: support('戦場救護装置','medic',250,{uses:5,cost:3}),
   W46: support('応急修理装置','repair',150,{uses:4,cost:3}),
   W47: support('携行補給装置','supply',1,{uses:3,cost:3}),
@@ -651,7 +651,7 @@ for(const [id,name,cost,description] of [
   ["P37", "広域支援通信装置", 2, "指定支援武装の最大射程+1"],
   ["P38", "戦術通信装置", 3, "距離2以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
   ["P39", "防護障壁増幅装置", 4, "障壁+10pt"],
-] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27','P24','P28','P26','P37','P30','P38','P39'].includes(id)?{}:{corePending:true})};
+] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P12','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27','P24','P28','P26','P37','P30','P38','P39','P40'].includes(id)?{}:{corePending:true})};
 export const affinities: Record<string,string[]> = {
   W24:['heavyBomber'],
   W21:['rocketArt'],
@@ -679,13 +679,22 @@ export const affinities: Record<string,string[]> = {
   W13:['infantry','rocket','heavyMissile','antiMonsterHeli','fireSupportCar'],W26:['infantry','assault','engineer','heavyInfantry','specialOps'],W30:['infantry','sniper','assault','heavyInfantry','specialOps'],W45:['infantry','assault','engineer','heavyInfantry','specialOps'],W14:['aa','helicopter','lightHeli','rocket','heavyMissile','shortRangeAA','antiMonsterHeli','fighter','longRangeAA','heavyHeli','interceptor','multirole'],W16:['heavy','helicopter','kaijuTank','heavyMissile','antiMonsterHeli','fighter','mobileTank','emTank','heavyHeli','interceptor','multirole'],W18:['infantry','sniper','assault','engineer','machineGun','rocket','heavyInfantry','specialOps'],
   W19:['tank','heavy','lightArt','heavyArt','kaijuTank','longRangeArt','mobileTank','rocketArt'],W20:['heavyArt','longRangeArt','rocketArt'],W46:['apc','repair','supply','armoredCar','commandCar','fireSupportCar','supportDrone'],W47:['apc','repair','supply','engineer','armoredCar','commandCar','fireSupportCar','supportDrone'],
 };
+const modelFacingStatusWeapons=new Set(['W12','W17','W28','W29','W30','W32','W33','W34','W35','W44']);
 export function weaponFor(modelId: string, id: string): Weapon {
   const base = weapons[id];
   if(!base)throw Error('Unknown weapon: '+id);
   if (!base.cost || base.kind) return base;
   if(id==='W36'&&modelId==='longRangeAA')return {...base,layers:['air']};
+  const group=models[modelId]?.group;
+  if(group==='戦車'&&['W10','W36','W37','W39','W42'].includes(id)||
+    group==='戦闘機'&&['W08','W36','W37','W38','W39'].includes(id))return {...base,...front};
   if (id === 'W04' && (modelId === 'apc'||modelId === 'machineGun'||modelId==='armoredCar')) return {...base,layers:['ground']};
   if ((modelId === 'tank' || modelId === 'heavy'||modelId==='kaijuTank') && id!=='W29') return {...base,...front};
+  if(id==='W27'||id==='W31'){
+    if(modelId==='longRangeArt')return {...base,stationary:true};
+    if(modelId==='heavyArt')return {...base,afterMove:80};
+  }
+  if(modelFacingStatusWeapons.has(id)&&['戦車','戦闘機'].includes(models[modelId]?.group??''))return {...base,...front};
   if (id === 'W19') return {...base,indirect:true,...(modelId==='heavyArt'?{afterMove:80}:{})};
   return base;
 }
@@ -693,13 +702,30 @@ const bombingWeapons=new Set(['lightBomberBomb','precisionBomberBomb','heavyBomb
 export const isBombingWeapon=(id:string)=>bombingWeapons.has(id);
 
 export const designatedEquipment=['P24','P26','P28','P30','P37'] as const;
+const extendableStatuses={burn:'燃焼',chill:'冷却',shellBreak:'外殻破壊',armorBreak:'装甲破壊',regenerationSuppressed:'再生抑制'} as const;
+type ExtendableStatus=keyof typeof extendableStatuses;
+function extensionOptions(w:Weapon):ExtendableStatus[]{
+  const options:ExtendableStatus[]=[];
+  if(w.status&&w.status!=='bound')options.push(w.status);
+  if(w.suppressionRounds)options.push('regenerationSuppressed');
+  return options;
+}
+export function extensionDesignation(id:string,w:Weapon,status:ExtendableStatus){
+  return extensionOptions(w).length===1?id:id+':'+status;
+}
+export function designationTargetLabel(modelId:string,value:string){
+  const [id,status]=value.split(':');
+  const label=weaponFor(modelId,id!).name;
+  return status&&Object.hasOwn(extendableStatuses,status)?label+'（'+extendableStatuses[status as ExtendableStatus]+'）':label;
+}
 export function designationTargets(equipmentId:typeof designatedEquipment[number],modelId:string,selected:readonly string[]):string[] {
   const candidates=equipmentId==='P26'?selected:[...(models[modelId]?.weapons??[]),...selected];
-  return candidates.filter(id=>{
+  return candidates.flatMap(id=>{
     const weapon=weapons[id];
-    if(equipmentId==='P30')return !!weapon&&(!!weapon.status&&weapon.status!=='bound'||!!weapon.suppressionRounds);
-    if(equipmentId==='P37')return !!weapon?.kind;
-    return !!weapon&&!weapon.kind&&(equipmentId==='P28'||weapon.uses!==undefined);
+    if(!weapon)return [];
+    if(equipmentId==='P30')return extensionOptions(weapon).map(status=>extensionDesignation(id,weapon,status));
+    if(equipmentId==='P37')return weapon.kind?[id]:[];
+    return !weapon.kind&&(equipmentId==='P28'||weapon.uses!==undefined)?[id]:[];
   });
 }
 export function officialEquipmentCompatible(modelId:string,id:string,selectedIds:readonly string[]):boolean {

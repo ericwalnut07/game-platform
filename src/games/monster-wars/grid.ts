@@ -76,7 +76,10 @@ export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,init
       const turn=next.facing!==p.facing;
       const rotation=turn?((next.facing+2)%4===p.facing?2:1):0;
       const infantry=['一般歩兵','狙撃兵'].includes(m.group);
-      const rough=!roughTerrainDiscount&&cells.some(({at})=>['building','rubble','forest','mountain'].includes(terrainAt(b,at)));
+      const rough=cells.some(({at})=>{
+        const terrain=terrainAt(b,at);
+        return terrain==='building'||terrain==='mountain'||!roughTerrainDiscount&&(terrain==='forest'||terrain==='rubble');
+      });
       const step=(next.flightLayer??m.layer)!==(p.flightLayer??m.layer)?2:turn?rotation+turnPenalty-Number(current.free):(!infantry&&rough?2:1);
       const cost=current.cost+step;
       if(cost>budget)continue;

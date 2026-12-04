@@ -13,13 +13,13 @@ export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirG
 export type Pose = { at: Cell; facing: Direction; flightLayer?:Layer|undefined };
 export type Part = { id: string; label: string; layer: Layer; cells: Cell[]; hp: number; airCells?:Cell[]; followsFlight?:boolean; defense?: number; movement?: number };
 export type Merit = { metric: Metric; threshold: number; effect: string; amount: number };
-export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter' | 'carpet' | 'diamond';
+export type Shape = 'single' | 'cross' | 'square' | 'line' | 'cone' | 'perimeter' | 'carpet' | 'diamond' | 'bombStrip';
 export type Weapon = {
   name: string; cost?: number; kind?: 'repair' | 'supply' | 'medic' | 'flightBlock' | 'analysis' | 'barrier' | 'command' | 'fortify'; attribute?: Attribute;
   power: number; hits?: number; range: [number, number]; layers: Layer[];
   operation?:'biological'|'mechanical'|'fusion';
   electronicEffect?:'stop'|'disruption';
-  shape?: Shape; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
+  shape?: Shape; aimCone?: true; indirect?: boolean; both?: boolean; uses?: number; overwatch?: boolean;
   afterMove?: number; stationary?: boolean; directed?: 'front' | 'frontRight' | 'frontLeft' | 'frontRightCone' | 'frontCone' | 'right' | 'left' | 'cardinal' | 'rear' | 'rearCone'; origin?: 'front' | string;
   originCell?: {at:Cell;layer:Layer}; groundSight?: boolean;
   status?: 'shellBreak' | 'armorBreak' | 'bound' | 'burn' | 'chill'; freeze?:boolean; suppressionRounds?:number; push?: number; cooldown?: number; telegraph?: boolean;

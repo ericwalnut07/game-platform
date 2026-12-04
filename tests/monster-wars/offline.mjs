@@ -294,6 +294,9 @@ try{
     await slot.getByRole('heading',{name:/前衛・防衛隊/}).waitFor();
     await click(page.getByRole('button',{name:'編成へ戻る',exact:true}));
     const add=page.locator('[data-a="add"][data-value="tank"]');
+    const tankGroup=page.locator('details.model-group').filter({has:add});
+    if(await tankGroup.getAttribute('open')===null)await click(tankGroup.locator('summary'));
+    await add.waitFor({state:'visible'});
     const delta=Number((await add.textContent()).split('＋')[1]);
     await click(add);
     await page.locator('[data-cost="'+(initialCost+delta)+'"]').waitFor();

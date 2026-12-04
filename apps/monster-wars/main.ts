@@ -190,7 +190,7 @@ function renderBattle(b:Battle,setup:boolean){
   const legal=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
   const plannedPath=planned?reachable.get(poseKey(planned)):undefined;
   const forecast=u&&plannedPath?predictMove(b,u,plannedPath):null;
-  const selectedAttack=target?legal.find(a=>a.target.layer===target!.layer&&a.target.ammo===target!.ammo&&a.target.part===target!.part&&same(a.target.at,target!.at)):undefined;
+  const selectedAttack=target?legal.find(a=>a.target.layer===target!.layer&&a.target.ammo===target!.ammo&&a.target.part===target!.part&&a.target.strip===target!.strip&&same(a.target.at,target!.at)):undefined;
   const route=plannedPath?.map((p:Pose)=>p.at)??[];
   const board=renderBoard(b,layerView,camera.cell||16,u?.id,setup,{
     moves:new Set([...reachable.keys()].map(k=>k.split(':')[0]!)),targets:new Set(legal.map(a=>String(a.target.at))),
@@ -231,7 +231,7 @@ function renderBattle(b:Battle,setup:boolean){
     (selectedAttack.plan.construct?'<p>構築陣地：味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
     (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':'射程・射線・対象層を満たす対象がいません')+'</p>')+
-    '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??''))).join('')+'</div>':
+    '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.target.strip==='left'?'左幅 ':a.target.strip==='right'?'右幅 ':'')+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??'')+','+(a.target.strip??''))).join('')+'</div>':
     mode==='watch'&&weapon?btn('迎撃を確定','confirmwatch','',false,'primary'):'';
   const canOrder=!setup&&b.rules!==1&&controllable;
   const automate=canOrder&&playerUnits(b).some(v=>v.automatic&&(v.move||v.main));
@@ -620,7 +620,7 @@ root.addEventListener('click',async ev=>{
       layer=value as Layer;
       if(target)target={...target,layer};if(layerView!=='both')layerView=layer;
       break;
-    case 'target':{const [l,x,y,ammo,part]=value.split(',');chooseAim({layer:l as Layer,at:[Number(x),Number(y)],...(ammo?{ammo}:{}),...(part?{part}:{})});break;}
+    case 'target':{const [l,x,y,ammo,part,strip]=value.split(',');chooseAim({layer:l as Layer,at:[Number(x),Number(y)],...(ammo?{ammo}:{}),...(part?{part}:{}),...(strip==='left'||strip==='right'?{strip}:{})});break;}
     case 'confirmmove':if(u&&planned)void battleAction({type:'move',id:u.id,pose:planned});return;
     case 'confirmattack':if(u&&target)void battleAction({type:'attack',id:u.id,weapon,target});return;
     case 'confirmwatch':if(u&&weapon)void battleAction({type:'watch',id:u.id,weapon});return;

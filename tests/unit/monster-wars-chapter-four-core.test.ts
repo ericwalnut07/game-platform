@@ -473,36 +473,30 @@ it('uses a live barrier and expires it when its source side starts',()=>{
   const aim={at:target.at,layer:'ground'} as const;
   const damage=()=>planAttack(b,enemy,'gClaw',aim)!.hits[0]!.damage;
   const baseline=damage();
-  const pending=weapons.W49!.corePending!;
-  try{
-    delete weapons.W49!.corePending;
-    const plan=planAttack(b,source,'W49',aim)!;
-    expect(plan.tactic).toEqual({id:'target',kind:'barrier',bonus:30});
-    resolveAttack(b,source,'W49',plan);
-    expect(damage()).toBeLessThan(baseline);
-    expect(source.ammo.W49).toBe(3);
-    resolveAttack(b,enemy,'gClaw',planAttack(b,enemy,'gClaw',aim)!);
-    expect(b.stats.apc?.barrierReduction).toBe(baseline-damage());
-    expect(b.stats.apc?.effectiveBarrier).toBe(1);
-    const restored=decode(JSON.parse(JSON.stringify(encode({campaign:{...freshCampaign(),nextBattle:2},battle:b},'barrier')))).payload.battle!;
-    const attacker=restored.units.find(u=>u.id==='enemy')!;
-    resolveAttack(restored,attacker,'gClaw',planAttack(restored,attacker,'gClaw',aim)!);
-    expect(restored.stats.apc?.effectiveBarrier).toBe(1);
-    expect(restored.stats.apc?.barrierReduction).toBeGreaterThan(b.stats.apc!.barrierReduction!);
-    target.hp=1;
-    const overkill=planAttack(b,enemy,'gClaw',aim)!;
-    expect(overkill.hits[0]?.credit?.[0]?.barrier?.reduction).toBe(0);
-    target.hp=target.maxHp;
-    source.hp=0;
-    expect(damage()).toBe(baseline);
-    source.hp=1;
-    b=act(b,command(b,{type:'end'}))!;
-    expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBe(30);
-    b=act(b,command(b,{type:'end'}))!;
-    expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBeUndefined();
-  }finally{
-    weapons.W49!.corePending=pending;
-  }
+  const plan=planAttack(b,source,'W49',aim)!;
+  expect(plan.tactic).toEqual({id:'target',kind:'barrier',bonus:30});
+  resolveAttack(b,source,'W49',plan);
+  expect(damage()).toBeLessThan(baseline);
+  expect(source.ammo.W49).toBe(3);
+  resolveAttack(b,enemy,'gClaw',planAttack(b,enemy,'gClaw',aim)!);
+  expect(b.stats.apc?.barrierReduction).toBe(baseline-damage());
+  expect(b.stats.apc?.effectiveBarrier).toBe(1);
+  const restored=decode(JSON.parse(JSON.stringify(encode({campaign:{...freshCampaign(),nextBattle:2},battle:b},'barrier')))).payload.battle!;
+  const attacker=restored.units.find(u=>u.id==='enemy')!;
+  resolveAttack(restored,attacker,'gClaw',planAttack(restored,attacker,'gClaw',aim)!);
+  expect(restored.stats.apc?.effectiveBarrier).toBe(1);
+  expect(restored.stats.apc?.barrierReduction).toBeGreaterThan(b.stats.apc!.barrierReduction!);
+  target.hp=1;
+  const overkill=planAttack(b,enemy,'gClaw',aim)!;
+  expect(overkill.hits[0]?.credit?.[0]?.barrier?.reduction).toBe(0);
+  target.hp=target.maxHp;
+  source.hp=0;
+  expect(damage()).toBe(baseline);
+  source.hp=1;
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBe(30);
+  b=act(b,command(b,{type:'end'}))!;
+  expect(b.units.find(u=>u.id==='target')?.barriers?.source).toBeUndefined();
 });
 
 it('limits part analysis amplification to the designated live part',()=>{
@@ -515,30 +509,25 @@ it('limits part analysis amplification to the designated live part',()=>{
   b.units=[source,target];
   const aim={at:target.at,layer:'ground'} as const;
   const baseline=planAttack(b,source,'sniper',aim)!.hits[0]!;
-  const pending=weapons.W48!.corePending!;
-  try{
-    delete weapons.W48!.corePending;
-    expect(legalTargets(b,source,'W48').filter(a=>String(a.target.at)===String(aim.at)).map(a=>a.target.part))
-      .toEqual([undefined,'wingL']);
-    const plan=planAttack(b,source,'W48',{...aim,part:'wingL'})!;
-    expect(plan.tactic?.bonus).toBe(30);
-    resolveAttack(b,source,'W48',plan);
-    const analysed=planAttack(b,source,'sniper',aim)!.hits[0]!;
-    expect(analysed.damage).toBe(baseline.damage);
-    expect(analysed.parts.wingL).toBeGreaterThan(baseline.parts.wingL!);
-    expect(planAttack(b,source,'W48',{...aim,part:'wingR'})).toBeNull();
-    const scored=structuredClone(b);
-    resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
-    expect(scored.stats.sniper?.analysisBonus).toBe(analysed.parts.wingL!-baseline.parts.wingL!);
-    expect(scored.stats.sniper?.analysedDamage).toBe(analysed.parts.wingL);
-    expect(scored.stats.sniper?.analysisCount).toBe(1);
-    resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
-    expect(scored.stats.sniper?.analysisCount).toBe(1);
-    target.parts.wingL=0;
-    expect(legalTargets(b,source,'W48').some(a=>a.target.part==='wingL')).toBe(false);
-  }finally{
-    weapons.W48!.corePending=pending;
-  }
+  expect(legalTargets(b,source,'W48').filter(a=>String(a.target.at)===String(aim.at)).map(a=>a.target.part))
+    .toEqual(['wingL']);
+  expect(planAttack(b,source,'W48',aim)).toBeNull();
+  const plan=planAttack(b,source,'W48',{...aim,part:'wingL'})!;
+  expect(plan.tactic?.bonus).toBe(30);
+  resolveAttack(b,source,'W48',plan);
+  const analysed=planAttack(b,source,'sniper',aim)!.hits[0]!;
+  expect(analysed.damage).toBe(baseline.damage);
+  expect(analysed.parts.wingL).toBeGreaterThan(baseline.parts.wingL!);
+  expect(planAttack(b,source,'W48',{...aim,part:'wingR'})).toBeNull();
+  const scored=structuredClone(b);
+  resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
+  expect(scored.stats.sniper?.analysisBonus).toBe(analysed.parts.wingL!-baseline.parts.wingL!);
+  expect(scored.stats.sniper?.analysedDamage).toBe(analysed.parts.wingL);
+  expect(scored.stats.sniper?.analysisCount).toBe(1);
+  resolveAttack(scored,scored.units[0]!,'sniper',planAttack(scored,scored.units[0]!,'sniper',aim)!);
+  expect(scored.stats.sniper?.analysisCount).toBe(1);
+  target.parts.wingL=0;
+  expect(legalTargets(b,source,'W48').some(a=>a.target.part==='wingL')).toBe(false);
 });
 
 it('cancels only the stopped source’s support and restores actions after the missed turn',()=>{
