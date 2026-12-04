@@ -1,8 +1,8 @@
 import { decode, encode } from '../../src/games/monster-wars/save';
 import { expect, it } from 'vitest';
-import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
+import { effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { applyElectronicStop, clearIssuedSupport, createBattle, unit } from '../../src/games/monster-wars/battle-state';
-import { enemyAction } from '../../src/games/monster-wars/battle';
+import { act, command, enemyAction, movement } from '../../src/games/monster-wars/battle';
 import { directCampaign, rosterEntryReady, sortieError } from '../../src/games/monster-wars/campaign';
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
 
@@ -88,4 +88,53 @@ it('commands up to three eligible robots and drops the non-stacking bonus on sup
   clearIssuedSupport(b,second);
   applyElectronicStop(b,source);
   expect(shot()).toBe(base);
+});
+
+it('opens M24 and applies Titan mode, range and shoulder rules',()=>{
+  for(const d of threeDifficulties){
+    const campaign=directCampaign('M24',d);
+    expect(sortieError(campaign,'M24',d,true),d).toBe('');
+    expect(createBattle(campaign,'M24',d,true).units.some(unit=>unit.model==='R18')).toBe(true);
+  }
+  const b=createBattle(directCampaign('M24','normal'),'M24','normal',true);
+  b.terrain.fill('plain');
+  const titan=unit({id:'titan',model:'R18',at:[6,6],facing:0},'enemy',1,100);
+  const tank=unit({id:'tank',model:'tank',at:[7,2],facing:2},'player',1,100);
+  b.units=[titan,tank];
+  const aim={at:tank.at,layer:'ground'} as const;
+  expect(effectiveDefense(titan)).toBe(55);
+  expect(movement(titan)).toBe(2);
+  const intact=planAttack(b,titan,'titanShoulder',aim)!;
+  expect(intact.weapon.hits).toBe(4);
+  expect(intact.weapon.range).toEqual([2,7]);
+  titan.parts.shoulderL=0;
+  expect(planAttack(b,titan,'titanShoulder',aim)?.weapon.hits).toBe(2);
+  titan.parts.shoulderR=0;
+  expect(planAttack(b,titan,'titanShoulder',aim)).toBeNull();
+  b.round=3;
+  tank.at=[7,5];
+  const next=act(b,command(b,{type:'end'}))!;
+  expect(next.units[0]?.titanMode).toEqual({melee:true,since:3});
+  expect(effectiveDefense(next.units[0]!)).toBe(35);
+  expect(movement(next.units[0]!)).toBe(4);
+});
+
+it('uses three Titan chest lanes with reduced outer power',()=>{
+  const b=createBattle(directCampaign('M24','normal'),'M24','normal',true);
+  b.round=3;
+  b.side='enemy';
+  b.terrain.fill('plain');
+  const titan=unit({id:'titan',model:'R18',at:[6,6],facing:0},'enemy',1,100);
+  const center=unit({id:'center',model:'tank',at:[7,2],facing:2},'player',1,100);
+  const outer=unit({id:'outer',model:'tank',at:[6,2],facing:2},'player',1,100);
+  const air=unit({id:'air',model:'helicopter',at:[8,2],facing:2},'player',1,100);
+  b.units=[titan,center,outer,air];
+  const aim={at:outer.at,layer:'ground'} as const;
+  const plan=planAttack(b,titan,'titanChest',aim,{prepare:true})!;
+  expect(plan.hits.map(hit=>hit.id)).toEqual(['center','outer','air']);
+  expect(plan.hits[0]!.damage).toBeGreaterThan(plan.hits[1]!.damage);
+  titan.main=true;
+  const warning=act(b,command(b,{type:'attack',id:titan.id,weapon:'titanChest',target:aim}))!;
+  expect(warning.warning?.due).toBe(4);
+  expect(warning.warning?.cells).toEqual(plan.area);
 });

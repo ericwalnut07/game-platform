@@ -96,6 +96,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
         u.resistAdaptations.every(e=>e&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(e.attribute)&&
           integer(e.until,b.round,b.round+3)))&&
       (u.robotAdaptation===undefined||u.model==='R16'&&['gun','shell','blast','heat','cold','electric','beam','impact'].includes(u.robotAdaptation.attribute)&&integer(u.robotAdaptation.until,1,b.round+3))&&
+      (u.titanMode===undefined||u.model==='R18'&&typeof u.titanMode.melee==='boolean'&&integer(u.titanMode.since,1,b.round))&&
       (u.chimeraMode===undefined||u.model==='B02'&&typeof u.chimeraMode.biological==='boolean'&&integer(u.chimeraMode.since,1,b.round))&&
       (u.genesionAdaptation===undefined||u.model==='B04'&&Array.isArray(u.genesionAdaptation)&&
         u.genesionAdaptation.length<=(genesionForms[u.genesionForm??'bio-dominant']?.adaptationSlots??0)&&

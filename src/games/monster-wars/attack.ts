@@ -65,6 +65,15 @@ function directionFor(u:Unit,w:Weapon,origin:Cell,target:Cell):Unit {
   const [dx,dy]=sub(target,origin);
   return {...u,facing:Math.abs(dx)>=Math.abs(dy)?(dx>0?1:3):(dy>0?2:0)};
 }
+function titanChestArea(b:Battle,u:Unit,origin:Cell){
+  const [dx,dy]=vector[u.facing],cells:Cell[]=[];
+  for(const offset of [-1,0,1])for(let depth=1;depth<=8;depth++){
+    const cell:Cell=[origin[0]+dx*depth-dy*offset,origin[1]+dy*depth+dx*offset];
+    if(!inside(cell,b.size)||blocked(b,cell))break;
+    if(depth>=2)cells.push(cell);
+  }
+  return cells;
+}
 function areaOf(b:Battle,u:Unit,w:Weapon,origin:Cell,target:Cell,layer:Layer){
   const aim=directionFor(u,w,origin,target);
   if(w.shape==='line'){
@@ -122,7 +131,7 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
 }
 export function effectiveDefense(u:Unit){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  return Math.max(0,(u.facilityDef??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -212,12 +221,19 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   if(u.model==='B04'&&id==='genesionNova'&&(u.attacksLeft??1)!==1)return null;
   const base=weaponFor(u.model,id);
   const rangeEquipment=base.kind?'P37':'P28';
-  const w:Weapon=u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id?
-    {...base,range:[base.range[0],base.range[1]+1]}:base;
+  const shooting=u.model==='R18'&&['titanRail','titanShoulder','titanAntiAir'].includes(id)&&!u.titanMode?.melee;
+  const melee=u.model==='R18'&&['titanStomp','titanSword','titanSweep'].includes(id)&&u.titanMode?.melee;
+  const extend=Number(shooting)+Number(u.equipment.includes(rangeEquipment)&&u.equipmentTargets?.[rangeEquipment]===id);
+  const w:Weapon=shooting||melee||extend||id==='titanShoulder'?{...base,
+    power:base.power*(shooting?1.2:melee?1.25:1),range:[base.range[0],base.range[1]+extend],
+    ...(id==='titanShoulder'?{hits:2*(Number(!!u.parts.shoulderL)+Number(!!u.parts.shoulderR))}:{}),
+  }:base;
   if(!w.layers.includes(target.layer)||w.sameLayer&&target.layer!==(u.flightLayer??modelFor(u.model).layer))return null;
   if(w.telegraph&&!options.fixed&&(!options.prepare||b.round<3||b.warning))return null;
   const origin=origins(u,w).filter(o=>{
     const d=distance(o.at,target.at);
+    if(id==='titanChest')return (!target.origin||same(o.at,target.origin))&&
+      (!!options.fixed||includes(titanChestArea(b,u,o.at),target.at));
     return (!target.origin||same(o.at,target.origin))&&
       (options.fixed||d>=w.range[0]&&d<=w.range[1]&&directionValid(directionFor(u,w,o.at,target.at),w,o.at,target.at)&&
       (w.indirect||(w.attribute!=='beam'&&(target.layer==='air'||!w.groundSight&&o.layer==='air'))||lineOfSight(b,o.at,target.at)));
@@ -278,7 +294,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const amount=ammo?resupplyAmount(u,w,v,ammo):0;
     return ammo&&amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount,ammo}}:null;
   }
-  const area=options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
+  const chestArea=id==='titanChest'?titanChestArea(b,u,origin.at):undefined;
+  const area=chestArea?(options.fixed?options.fixed.filter(cell=>includes(chestArea,cell)):chestArea):options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
     if(v.model==='facility'){
@@ -299,7 +316,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
     for(const m of cellsOf(v)){
       if((!w.both&&m.layer!==target.layer)||!includes(area,m.at))continue;
-      const damage=hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction);
+      const weapon=chestArea&&dot(sub(m.at,origin.at),vector[((u.facing+1)%4) as Unit['facing']])!==0?{...w,power:180}:w;
+      const damage=hitAmount(b,u,v,weapon,origin.at,m.at,m.layer,!!options.reaction);
       const amount=damage(bodyAnalysis?.[1]??0,barrierPercent);
       if(amount>highest){highest=amount;at=m.at;layer=m.layer;front=frontal(v,m.at,origin.at);}
       const key=m.at.join(',');
@@ -307,7 +325,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       for(const part of modelFor(v.model).parts??[]){
         if(partLayer(v,part)!==m.layer||!v.parts[part.id]||!includes(partCells(v,part.id),m.at))continue;
         const values=groups.get(part.id)??new Map<string,ReturnType<typeof hitAmount>>();
-        values.set(key,hitAmount(b,u,v,w,origin.at,m.at,m.layer,!!options.reaction,part.id));
+        values.set(key,hitAmount(b,u,v,weapon,origin.at,m.at,m.layer,!!options.reaction,part.id));
         groups.set(part.id,values);
       }
     }

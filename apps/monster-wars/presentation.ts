@@ -131,6 +131,7 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
         .filter(([,until])=>until!==undefined&&until>=b.round).map(([label,until])=>row(label+' R'+until+'まで')).join('')+
       ([['外殻破損',u.shellBreak],['装甲破壊',u.armorBreak],['再生抑制',u.regenerationSuppressed]] as const)
         .filter(([,count])=>!!count).map(([label,count])=>row(label+' 残り'+count+'手番')).join('')+
+      (u.model==='R18'?row(u.titanMode?.melee?'近接モード':'砲撃モード'):'')+
       (u.model==='B02'?row(u.chimeraMode?.biological?'生体モード':'機械モード'):'')+
       (u.model==='B04'?row('現在の形態 '+formLabels[u.genesionForm??'bio-dominant']+' ／ 形態再生 '+(u.parts.regenOrgan?genesionFormOf(u)!.regeneration:0)+'%'):'')+
       (u.genesionEvolution?row('生体進化 '+u.genesionEvolution):'')+

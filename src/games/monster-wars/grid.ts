@@ -53,7 +53,7 @@ export function tryForcedLanding(b:Board,u:Occupant & {parts:Record<string,numbe
   u.flightLayer='ground';
   return true;
 }
-export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,initialDestroyed:Cell[]=[],switchFlight=false,blockTakeoff=false,roughTerrainDiscount=false):Map<string,Step[]>{
+export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,initialDestroyed:Cell[]=[],switchFlight=false,blockTakeoff=false,roughTerrainDiscount=false,turnPenalty=0):Map<string,Step[]>{
   const found=new Map<string,Step[]>(),done=new Set<string>(),used=occupied(b,u.id),m=modelFor(u.model);
   const queue:{pose:Pose; cost:number; free:boolean; turns:number; path:Step[]; destroyed:Cell[]}[]=[
     {pose:{at:u.at,facing:u.facing,flightLayer:u.flightLayer},cost:0,free:discount,turns:0,path:[],destroyed:initialDestroyed},
@@ -77,7 +77,7 @@ export function movePaths(b:Board,u:Occupant,budget:number,discount:boolean,init
       const rotation=turn?((next.facing+2)%4===p.facing?2:1):0;
       const infantry=['一般歩兵','狙撃兵'].includes(m.group);
       const rough=!roughTerrainDiscount&&cells.some(({at})=>['building','rubble','forest','mountain'].includes(terrainAt(b,at)));
-      const step=(next.flightLayer??m.layer)!==(p.flightLayer??m.layer)?2:turn?rotation-Number(current.free):(!infantry&&rough?2:1);
+      const step=(next.flightLayer??m.layer)!==(p.flightLayer??m.layer)?2:turn?rotation+turnPenalty-Number(current.free):(!infantry&&rough?2:1);
       const cost=current.cost+step;
       if(cost>budget)continue;
       const free=current.free&&!turn;

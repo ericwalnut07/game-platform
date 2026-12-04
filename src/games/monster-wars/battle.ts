@@ -17,9 +17,9 @@ export type Action =
 export type Command = { battleId:number; revision:number; action:Action };
 const largeBound=(u:Unit)=>typeof modelFor(u.model).size==='number'&&Number(modelFor(u.model).size)>=2;
 const boundAt=(u:Unit,round:number|undefined)=>!!u.bound&&(round===undefined||u.bound.through>=round);
-export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(u.model==='K21'||u.model==='K22'?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:u.model==='R18'?(u.titanMode?.melee?4:2):modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(['K21','K22','R18'].includes(u.model)?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'));
+  return !u.move||!u.hp||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'),u.model==='R18'&&u.parts.waist===0?1:0);
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -166,6 +166,14 @@ function startSide(b:Battle,side:Side){
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
     if(ready&&side==='enemy'){
       if(u.model==='B04')beginGenesionEvolution(u);
+      if(u.model==='R18'&&b.warning?.source!==u.id&&!reducedElectronicStop(u,b.round)&&b.round>=(u.titanMode?.since??1)+2){
+        const melee=opposed(b,u).some(v=>cellsOf(v).some(target=>target.layer==='ground'&&
+          cellsOf(u).some(cell=>cell.layer==='ground'&&distance(target.at,cell.at)<=2)));
+        if(melee!==(u.titanMode?.melee??false)){
+          u.titanMode={melee,since:b.round};
+          addLog(b,name(u)+(melee?' 近接モード':' 砲撃モード'));
+        }
+      }
       if(u.model==='B02'&&!reducedElectronicStop(u,b.round)&&b.round>=(u.chimeraMode?.since??1)+2){
         const biological=!!u.parts.regenOrgan&&(u.hp<u.maxHp*0.7||!u.parts.reactor||
           legalTargets(b,u,'B02Rush').length>0);

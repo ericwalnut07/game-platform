@@ -17,6 +17,7 @@ export type Unit = Pose & {
   disruptionThrough?:number;
   resistAdaptations?:{attribute:Attribute;until:number}[];
   robotAdaptation?:{attribute:Attribute;until:number};
+  titanMode?:{melee:boolean;since:number};
   chimeraMode?:{biological:boolean;since:number};
   electronicStop?:{through:number; immuneThrough:number; reduced?:true};
   creditedSupport?:Partial<Record<'analysis'|'barrier',true>>;
@@ -129,7 +130,7 @@ export function effectiveAttack(b:Battle,u:Unit){
   const stop=reducedElectronicStop(u,b.round)?(stopResistance(u)==='high'?90:80):100;
   const disruption=disrupted(u,b.round)?(u.equipment.includes('P12')?90:80):100;
   if(u.model==='R17')return u.atk*(stop+disruption-100)/100;
-  return u.atk*stop*disruption/10000;
+  return u.atk*stop*disruption/10000*(u.model==='R18'&&u.parts.head===0?0.85:1);
 }
 export function applyElectronicStop(b:Battle,target:Unit){
   const through=b.round+Number(target.side==='player'&&b.side==='enemy');
