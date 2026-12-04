@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, devices } from '@playwright/test';
+import { chromium, devices, expect } from '@playwright/test';
 
 const browser=await chromium.launch(process.env.MONSTER_WARS_CHROMIUM?{executablePath:process.env.MONSTER_WARS_CHROMIUM}:undefined);
 const url=pathToFileURL(resolve('dist/monster-wars-official-internal/index.html')).href;
@@ -234,6 +234,7 @@ try {
       await page.getByText('セーブの内容・バージョンを確認できません',{exact:true}).waitFor();
       assert.deepEqual(await inspect(page,'monster-wars-official-v2'),normalBefore);
       await page.locator('#import').setInputFiles(fixture('fresh.json',fresh));
+      await expect.poll(async()=> (await inspect(page,'monster-wars-official-v2'))?.payload.campaign.wins).toEqual({});
       await click(page,'作戦司令部');
       await click(page,'編成へ進む');
       const formation=page.getByRole('group',{name:'操作モード'});
