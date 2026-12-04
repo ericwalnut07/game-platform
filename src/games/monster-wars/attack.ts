@@ -170,7 +170,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,w:Weapon,origin:Cell,at:Cell,layer:Lay
   const metric=modelFor(u.model).merits?.[2];
   if(metric&&((metric.metric==='gun'&&attr==='gun')||(metric.metric==='shell'&&attr==='shell')||
     (metric.metric==='ground'&&layer==='ground')||(metric.metric==='antiAirGun'&&layer==='air'&&attr==='gun')||
-    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
+    (metric.metric==='moved'&&u.moved>0)||(metric.metric==='movedFour'&&u.moved>=4)||(metric.metric==='multiHit'&&(w.hits??1)>=2)||(metric.metric==='area'&&area)||(metric.metric==='large'&&major(v))))bonus+=metric.amount*rank;
   const guard=v.guarding?(v.equipment.includes('P16')?45:(m.defense??30)):0;
   const forest=layer==='ground'&&['forest','rubble'].includes(terrainAt(b,at))&&['一般歩兵','狙撃兵'].includes(m.group);
   const isFront=frontal(v,at,origin);
@@ -250,7 +250,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     if(!v)return null;
     if(w.kind==='repair'||w.kind==='medic'){
       if(w.kind==='medic'?!isInfantry(v.model):isInfantry(v.model)||v.model==='facility'&&!w.facility)return null;
-      const bonus=u.model==='repair'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
+      const bonus=u.model==='repair'||u.model==='engineer'?3*(u.ranks[0]??0)+6*(u.ranks[2]??0):0;
       const facilityFactor=w.kind==='repair'&&v.model==='facility'&&['M02','M06','M08','M12','M31'].includes(b.mission)?0.5:1;
       const amount=Math.min(v.maxHp-v.hp,Math.floor(effectiveAttack(b,u)*w.power*(100+bonus+(u.equipment.includes('P35')?25:0))*facilityFactor/10000));
       return amount>0?{...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],support:{id:v.id,amount}}:null;
@@ -375,6 +375,8 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(major(v))record(b,u,'large',actual);
     if(w.shape&&w.shape!=='single')record(b,u,'area',actual);
     if(u.moved)record(b,u,'moved',actual);
+    if(u.moved>=4)record(b,u,'movedFour',actual);
+    if((w.hits??1)>1&&h.damage>0)record(b,u,'multiHit',Math.ceil(actual/(h.damage/(w.hits??1))));
     if(h.front)record(b,v,'frontal',actual);
     for(const [part,damage] of Object.entries(h.parts)){
       const reduction=Math.min(v.parts[part]??0,damage);

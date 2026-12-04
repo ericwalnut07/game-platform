@@ -84,7 +84,7 @@ try {
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const airSortie=(await inspect(page,'monster-wars-v2-direct-hard-M05')).payload.battle;
-      assert.ok(airSortie.units.some(unit=>unit.side==='player'&&unit.model==='helicopter'));
+      assert.ok(airSortie.units.some(unit=>unit.side==='player'&&['helicopter','lightHeli'].includes(unit.model)));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M07:normal"]').click();
@@ -95,6 +95,15 @@ try {
       assert.equal(chapterOne.mission,'M07');
       assert.ok(chapterOne.units.some(unit=>unit.model==='K28'));
       assert.ok(chapterOne.units.some(unit=>unit.model==='K29'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M10:normal"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const wingSortie=(await inspect(page,'monster-wars-v2-direct-normal-M10')).payload.battle;
+      assert.ok(wingSortie.units.some(unit=>unit.model==='K14'));
+      assert.ok(wingSortie.units.some(unit=>unit.model==='K15'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();

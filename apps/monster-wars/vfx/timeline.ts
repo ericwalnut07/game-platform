@@ -132,7 +132,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
             if(event.weapon==='gClaw')ground(projectedCell(event.aim,size,event.layer),event.layer,impact,1.15);
             break;
           case 'P09': {
-            const dive=event.weapon==='dive';
+            const dive=event.weapon==='dive'||event.weapon==='skyraDive';
             body('M04','lunge',u,start,300,zero,[axis[0]*.70,axis[1]*.55+(dive?.65:0)]);
             if(dive)fx('EF11','fan',from,event.layer,start+40,150,.65,{to,color:'#fcf0da'});
             break;

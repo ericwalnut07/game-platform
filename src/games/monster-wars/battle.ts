@@ -65,19 +65,19 @@ function reactions(b:Battle,u:Unit){
   }
 }
 function move(b:Battle,u:Unit,path:Step[]){
-  const start=u.at,budget=movement(u,b.round);
-  u.move=false;u.usedMovement=true;
+  const budget=movement(u,b.round);
+  u.move=false;u.usedMovement=true;u.moved=0;
   for(const s of path){
     if(s.cost>(modelFor(u.model).airMove?budget:movement(u,b.round))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
     const from=u.at;
     applyStep(b,u,s);
+    u.moved+=distance(from,s.at);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
     for(const at of s.destroyed)emit(b,{kind:'terrain-break',at});
     if(checkDefenseLine(b,u))break;
     reactions(b,u);
     if(u.hp<=0)break;
   }
-  u.moved=distance(start,u.at);
   if(tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
 }
 export function predictMove(b:Battle,u:Unit,path:Step[]){
@@ -417,6 +417,9 @@ export function enemyAction(b:Battle):Action{
         if(id==='balflareFlame'&&plan.hits.length>1)score+=35;
         if(gap(v)<2)score-=20;
       }
+      if(u.model==='K14'||u.model==='K15'){
+        if(id==='skyraDive'||id==='wingBlade')score+=8;
+      }
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;
@@ -471,7 +474,7 @@ export function enemyAction(b:Battle):Action{
 
 function projectedPosition(b:Battle,u:Unit,path:Step[]):{board:Battle; moved:Unit}{
   const last=path.at(-1)!;
-  const moved:Unit={...u,at:last.at,facing:last.facing,flightLayer:last.flightLayer,usedMovement:true,moved:distance(u.at,last.at)};
+  const moved:Unit={...u,at:last.at,facing:last.facing,flightLayer:last.flightLayer,usedMovement:true,moved:path.reduce((total,step,index)=>total+distance(path[index-1]?.at??u.at,step.at),0)};
   const terrain=[...b.terrain];
   for(const step of path)for(const [x,y] of step.destroyed)terrain[y*b.size+x]='rubble';
   return {board:{...b,terrain,units:b.units.map(v=>v===u?moved:v)},moved};
