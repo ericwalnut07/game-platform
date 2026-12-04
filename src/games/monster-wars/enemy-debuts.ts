@@ -1,4 +1,4 @@
-import type { CampaignDifficulty } from './official-unlocks';
+type CampaignDifficulty='easy'|'normal'|'hard'|'hardest'|'inferno';
 
 const difficultyRank: Record<CampaignDifficulty, number> = {
   easy: 0, normal: 1, hard: 2, hardest: 3, inferno: 4,

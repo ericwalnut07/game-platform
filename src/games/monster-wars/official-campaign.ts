@@ -1,9 +1,9 @@
+import { threeDifficulties } from './three-difficulty';
 import { officialUnlocks, unlockedOfficialContent, type CampaignDifficulty } from './official-unlocks';
 
 type Wins = Readonly<Record<string, number>>;
-export const campaignDifficulties = ['easy','normal','hard','hardest','inferno'] as const satisfies readonly CampaignDifficulty[];
+export const campaignDifficulties = threeDifficulties;
 export const campaignMissionIds = Array.from({length:40}, (_,index) => 'M'+String(index+1).padStart(2,'0'));
-const prerequisites = {hard:'easy',hardest:'normal',inferno:'hard'} as const;
 export const officialStageKey = (difficulty:CampaignDifficulty,id:string) => difficulty+':'+id;
 
 const won = (wins:Wins,difficulty:CampaignDifficulty,id:string) =>
@@ -13,18 +13,17 @@ export function campaignProgress(wins:Wins) {
   const byDifficulty = Object.fromEntries(campaignDifficulties.map(difficulty => [
     difficulty, campaignMissionIds.filter(id => won(wins,difficulty,id)).length,
   ])) as Record<CampaignDifficulty,number>;
-  const story = campaignMissionIds.filter(id => won(wins,'easy',id) || won(wins,'normal',id)).length;
+  const story = campaignMissionIds.filter(id => won(wins,'normal',id)).length;
   return {byDifficulty, story, total:Object.values(byDifficulty).reduce((sum,count)=>sum+count,0)};
 }
 
 export function officialStageUnlocked(wins:Wins,difficulty:CampaignDifficulty,id:string):boolean {
   const index=campaignMissionIds.indexOf(id);
   if(index<0)return false;
-  if(difficulty==='easy'||difficulty==='normal'){
-    const previous=campaignMissionIds[index-1];
-    return index===0 || (previous!==undefined && (won(wins,'easy',previous)||won(wins,'normal',previous)));
-  }
-  return campaignMissionIds.every(stage=>won(wins,prerequisites[difficulty],stage));
+  if(difficulty==='normal')return index===0||won(wins,'normal',campaignMissionIds[index-1]!);
+  if(difficulty==='hard')return won(wins,'normal',id);
+  if(difficulty==='inferno')return campaignMissionIds.every(stage=>won(wins,'hard',stage));
+  return false;
 }
 
 export function canSortieOfficial(

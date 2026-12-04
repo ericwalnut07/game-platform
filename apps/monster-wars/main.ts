@@ -1,3 +1,4 @@
+import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty';
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
@@ -41,7 +42,7 @@ const decode=(value:unknown)=>decodeEnvelope(value,edition,direct);
 const makeSaveId=()=>globalThis.crypto?.randomUUID?.()??'mw-'+Date.now()+'-'+Math.random();
 const newCampaign=()=>freshCampaign(official?'official':undefined);
 let store:Awaited<ReturnType<typeof openStorage>>|undefined;
-let saved:Envelope|undefined, backup:Envelope|undefined, draft:Battle|undefined, difficulty:Difficulty='easy', mission=campaignMissionIds(newCampaign())[0];
+let saved:Envelope|undefined, backup:Envelope|undefined, draft:Battle|undefined, difficulty:Difficulty=official?'normal':'easy', mission=campaignMissionIds(newCampaign())[0];
 let normalSession:{store:typeof store;saved:typeof saved;backup:typeof backup;temporary:boolean;corrupt:boolean;mission:string;difficulty:Difficulty}|undefined;
 let pickerFrom='title';
 let artPreview:ArtPreview|undefined;
@@ -132,7 +133,7 @@ function schedule(b:Battle){
 function exportSave(e=saved){
   if(!e)return;
   const a=document.createElement('a'), url=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:'application/json'}));
-  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+(direct.stage===undefined?'':'-'+direct.stage)+'.json':official?'monster-wars-official-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  a.href=url;a.download=direct?'monster-wars-direct-'+direct.mission+'-'+direct.difficulty+(direct.stage===undefined?'':'-'+direct.stage)+'.json':official?'monster-wars-official-v2-save.json':'monster-wars-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const status=(text:string)=>'<p class="notice" role="status">'+esc(text)+'</p>';
 function titlePage(){
@@ -400,7 +401,7 @@ root.addEventListener('click',async ev=>{
     case 'direct-back':if(screen==='direct-picker')screen=pickerFrom;break;
     case 'direct-select':{
       const [id,d,stage]=value.split(':');
-      if(id&&(d==='easy'||d==='normal'||d==='hard'))await enterDirect(id,d,stage==='1'?1:stage==='2'?2:undefined);
+      if(id&&d&&isThreeDifficulty(d))await enterDirect(id,d,stage==='1'?1:stage==='2'?2:undefined);
       render();return;
     }
     case 'retry':retrySave?.();return;
@@ -420,9 +421,9 @@ root.addEventListener('click',async ev=>{
       try{if(backup&&confirm('直前の保存時点へ戻しますか？')&&await save(upgradeSave(backup),corrupt))screen='title';}
       catch(e){return error((e as Error).message);}
       break;
-    case 'mission':if(campaign().edition==='official'&&value==='M40'||available(campaign(),value,difficulty))mission=value;break;
+    case 'mission':if(available(campaign(),value,difficulty))mission=value;break;
     case 'difficulty':
-      if(value==='easy'||value==='normal'||value==='hard'&&available(campaign(),'M01','hard')){difficulty=value;if(mission!=='M40'&&!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign())[0];}
+      if(official?isThreeDifficulty(value):value==='easy'||value==='normal'){difficulty=value as Difficulty;if(!available(campaign(),mission,difficulty))mission=campaignMissionIds(newCampaign()).find(id=>available(campaign(),id,difficulty))??'M01';}
       break;
     case 'formation':
       if(direct||available(campaign(),mission,difficulty)){screen='formation';if(gear<0&&campaign().roster.length)gear=0;}

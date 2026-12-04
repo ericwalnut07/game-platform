@@ -1,0 +1,10320 @@
+{
+  "status": "adopted-static-coordinate-checked-not-core-verified",
+  "base": "64d2516c8a64825f82e03a8b680d392b60f29a1d",
+  "notes": [
+    "R7-F totals and initial counts maintained; model split proposed, caps soft. Normal/Hard use old E/N R, Inferno old H R.",
+    "M31 priority allocation A/B four each, initial3/R4 1/R8 2/R12 2. Weapon facility legality not confirmed. All primary/alt cells >=6 from either facility.",
+    "M28 Normal no carrier, mandatory R6 wave; H/I carrier generation separate, existing skip/EMP/part rules; dynamic legal spawn not tested.",
+    "B03 both layers conservative bounding 3x3; runtime exact mask required.",
+    "User adopted 2026-12-04. N M29 split R07 2+2 R5/R8–10, R16 R5; second wave conditional to reduce repair overlap. I M31 W wave distribution 2/1/1, exchanged one R11 slot with W, all positions and priority counts unchanged; four W over three waves necessarily includes one double wave. Runtime and weapon legality remain unverified."
+  ],
+  "staticErrors": [],
+  "maps": [
+    {
+      "m": "M25",
+      "difficulty": "Normal",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          9,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            11,
+            23,
+            13
+          ]
+        ],
+        "building": [
+          [
+            2,
+            2,
+            5,
+            6
+          ],
+          [
+            16,
+            2,
+            19,
+            5
+          ],
+          [
+            17,
+            15,
+            21,
+            18
+          ]
+        ],
+        "rubble": [
+          [
+            6,
+            7,
+            8,
+            9
+          ],
+          [
+            15,
+            10,
+            17,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M25-N-E01",
+          "k": "K06",
+          "l": "g",
+          "x": 16,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E02",
+          "k": "K06",
+          "l": "g",
+          "x": 14,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E03",
+          "k": "K06",
+          "l": "g",
+          "x": 22,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E04",
+          "k": "V",
+          "l": "b",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E05",
+          "k": "V",
+          "l": "b",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E06",
+          "k": "V",
+          "l": "b",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E07",
+          "k": "V",
+          "l": "b",
+          "x": 10,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E08",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E09",
+          "k": "S",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E10",
+          "k": "S",
+          "l": "g",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E11",
+          "k": "S",
+          "l": "g",
+          "x": 18,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E12",
+          "k": "S",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E13",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E14",
+          "k": "R01",
+          "l": "g",
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E15",
+          "k": "R01",
+          "l": "g",
+          "x": 11,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E16",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E18",
+          "k": "R02",
+          "l": "g",
+          "x": 13,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E19",
+          "k": "R02",
+          "l": "g",
+          "x": 11,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E20",
+          "k": "R03",
+          "l": "g",
+          "x": 17,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-N-E21",
+          "k": "R03",
+          "l": "g",
+          "x": 15,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [],
+      "waves": []
+    },
+    {
+      "m": "M26",
+      "difficulty": "Normal",
+      "n": 26,
+      "limit": 22,
+      "win": "targets",
+      "targets": [
+        "M26-N-E01"
+      ],
+      "z": [
+        [
+          3,
+          20,
+          22,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            16,
+            25
+          ],
+          [
+            0,
+            15,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            7
+          ],
+          [
+            18,
+            4,
+            20,
+            7
+          ],
+          [
+            5,
+            10,
+            7,
+            13
+          ],
+          [
+            18,
+            10,
+            20,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            5,
+            8,
+            7,
+            9
+          ],
+          [
+            18,
+            8,
+            20,
+            9
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M26-N-E01",
+          "k": "R17",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E02",
+          "k": "R05",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E03",
+          "k": "R05",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E04",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E05",
+          "k": "R04",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E06",
+          "k": "R04",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E07",
+          "k": "R01",
+          "l": "g",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E08",
+          "k": "R01",
+          "l": "g",
+          "x": 1,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E09",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-N-E10",
+          "k": "R01",
+          "l": "g",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 18,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              17
+            ],
+            [
+              1,
+              18
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-N-W01",
+          "required": false
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 24,
+          "y": 15,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              15
+            ],
+            [
+              25,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-N-W02",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 16,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              15
+            ],
+            [
+              1,
+              16
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-N-W03",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 21,
+          "y": 17,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              16
+            ],
+            [
+              20,
+              17
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-N-W04",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M26-N-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M26-N-W01",
+            "M26-N-W02",
+            "M26-N-W03",
+            "M26-N-W04"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M27",
+      "difficulty": "Normal",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          8,
+          8,
+          15,
+          15,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            5,
+            7
+          ],
+          [
+            18,
+            5,
+            21,
+            7
+          ],
+          [
+            2,
+            16,
+            5,
+            18
+          ],
+          [
+            18,
+            16,
+            21,
+            18
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M27-N-E01",
+          "k": "K16",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E02",
+          "k": "K16",
+          "l": "a",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E03",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E04",
+          "k": "V",
+          "l": "b",
+          "x": 6,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E05",
+          "k": "V",
+          "l": "b",
+          "x": 19,
+          "y": 21,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E06",
+          "k": "R11",
+          "l": "a",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E08",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E09",
+          "k": "S",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E10",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E11",
+          "k": "S",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 17,
+          "y": 19,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 1,
+          "y": 3,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E14",
+          "k": "R10",
+          "l": "a",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E15",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 20,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E16",
+          "k": "R02",
+          "l": "g",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E17",
+          "k": "R03",
+          "l": "g",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-N-E18",
+          "k": "R03",
+          "l": "g",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R11",
+          "r": 5,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-N-W01",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 5,
+          "wi": 0,
+          "x": 22,
+          "y": 13,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              12
+            ],
+            [
+              21,
+              13
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-N-W02",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 5,
+          "wi": 0,
+          "x": 1,
+          "y": 12,
+          "d": 1,
+          "alt": [
+            [
+              1,
+              11
+            ],
+            [
+              0,
+              12
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-N-W03",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 5,
+          "wi": 0,
+          "x": 20,
+          "y": 11,
+          "d": 3,
+          "alt": [
+            [
+              20,
+              10
+            ],
+            [
+              21,
+              11
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-N-W04",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 5,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M27-N-W05",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 5,
+          "wi": 0,
+          "x": 22,
+          "y": 13,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              12
+            ],
+            [
+              21,
+              13
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M27-N-W06",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M27-N-wave01",
+          "type": "fixed",
+          "earliest": 5,
+          "latest": 5,
+          "slots": [
+            "M27-N-W01",
+            "M27-N-W02",
+            "M27-N-W03",
+            "M27-N-W04",
+            "M27-N-W05",
+            "M27-N-W06"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M28",
+      "difficulty": "Normal",
+      "n": 26,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          2,
+          20,
+          10,
+          25,
+          "both"
+        ],
+        [
+          15,
+          20,
+          23,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            15,
+            25
+          ],
+          [
+            0,
+            17,
+            25,
+            19
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            8,
+            5,
+            11
+          ],
+          [
+            20,
+            8,
+            23,
+            11
+          ]
+        ],
+        "building": [
+          [
+            3,
+            13,
+            6,
+            15
+          ],
+          [
+            19,
+            13,
+            22,
+            15
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M28-N-E01",
+          "k": "R05",
+          "l": "g",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E02",
+          "k": "R05",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E03",
+          "k": "R11",
+          "l": "a",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E04",
+          "k": "R11",
+          "l": "a",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E05",
+          "k": "R11",
+          "l": "a",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E06",
+          "k": "R11",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E08",
+          "k": "R11",
+          "l": "a",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E09",
+          "k": "R11",
+          "l": "a",
+          "x": 13,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E10",
+          "k": "R10",
+          "l": "a",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E11",
+          "k": "R10",
+          "l": "a",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E14",
+          "k": "R10",
+          "l": "a",
+          "x": 11,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E15",
+          "k": "R10",
+          "l": "a",
+          "x": 12,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E16",
+          "k": "R10",
+          "l": "a",
+          "x": 13,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E18",
+          "k": "R02",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-N-E19",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R11",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 1,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M28-N-W01",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 6,
+          "wi": 0,
+          "x": 25,
+          "y": 1,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              0
+            ],
+            [
+              24,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M28-N-W02",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 5,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M28-N-W03",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 6,
+          "wi": 0,
+          "x": 25,
+          "y": 5,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              4
+            ],
+            [
+              24,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M28-N-W04",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M28-N-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M28-N-W01",
+            "M28-N-W02",
+            "M28-N-W03",
+            "M28-N-W04"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M29",
+      "difficulty": "Normal",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          3,
+          19,
+          20,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            4,
+            0,
+            6,
+            23
+          ],
+          [
+            11,
+            0,
+            13,
+            23
+          ],
+          [
+            18,
+            0,
+            20,
+            23
+          ]
+        ],
+        "building": [
+          [
+            7,
+            6,
+            9,
+            10
+          ],
+          [
+            14,
+            6,
+            16,
+            10
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            11,
+            6,
+            12
+          ],
+          [
+            10,
+            11,
+            13,
+            12
+          ],
+          [
+            17,
+            11,
+            20,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M29-N-E01",
+          "k": "R01",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E02",
+          "k": "R01",
+          "l": "g",
+          "x": 13,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E03",
+          "k": "R01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E04",
+          "k": "R01",
+          "l": "g",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E05",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E06",
+          "k": "R02",
+          "l": "g",
+          "x": 6,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E07",
+          "k": "R02",
+          "l": "g",
+          "x": 11,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E08",
+          "k": "R02",
+          "l": "g",
+          "x": 19,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E09",
+          "k": "R02",
+          "l": "g",
+          "x": 19,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E10",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E11",
+          "k": "R04",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E12",
+          "k": "R04",
+          "l": "g",
+          "x": 11,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E13",
+          "k": "R04",
+          "l": "g",
+          "x": 19,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E14",
+          "k": "R07",
+          "l": "g",
+          "x": 5,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E15",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E16",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E17",
+          "k": "SH",
+          "l": "g",
+          "x": 12,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-N-E18",
+          "k": "SH",
+          "l": "g",
+          "x": 19,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 5,
+          "wi": 0,
+          "x": 1,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-N-W01",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 8,
+          "wi": 1,
+          "x": 0,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              7
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-N-W02",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 5,
+          "wi": 0,
+          "x": 0,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              6
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-N-W03",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 8,
+          "wi": 1,
+          "x": 2,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-N-W04",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 5,
+          "wi": 0,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-N-W05",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M29-N-wave01",
+          "type": "fixed",
+          "earliest": 5,
+          "latest": 5,
+          "slots": [
+            "M29-N-W01",
+            "M29-N-W03",
+            "M29-N-W05"
+          ]
+        },
+        {
+          "id": "M29-N-wave02",
+          "type": "composite",
+          "earliest": 8,
+          "latest": 10,
+          "residual": 16,
+          "after": 18,
+          "modelAfter": {
+            "R07": 2
+          },
+          "slots": [
+            "M29-N-W02",
+            "M29-N-W04"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M30",
+      "difficulty": "Normal",
+      "n": 24,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          8,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            3,
+            5,
+            7
+          ],
+          [
+            17,
+            16,
+            20,
+            19
+          ]
+        ],
+        "building": [
+          [
+            15,
+            3,
+            18,
+            6
+          ],
+          [
+            3,
+            10,
+            5,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            14,
+            8,
+            16,
+            10
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M30-N-E01",
+          "k": "K06",
+          "l": "g",
+          "x": 10,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E02",
+          "k": "K06",
+          "l": "g",
+          "x": 22,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E03",
+          "k": "V",
+          "l": "b",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E04",
+          "k": "V",
+          "l": "b",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E10",
+          "k": "B01",
+          "l": "g",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E11",
+          "k": "B01",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E12",
+          "k": "R02",
+          "l": "g",
+          "x": 14,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E13",
+          "k": "R02",
+          "l": "g",
+          "x": 19,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-N-E14",
+          "k": "R07",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W01",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 4,
+          "wi": 0,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W02",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 4,
+          "wi": 0,
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W03",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 4,
+          "wi": 0,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M30-N-W04",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 19,
+          "y": 21,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              20
+            ],
+            [
+              20,
+              21
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W05",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 22,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              21
+            ],
+            [
+              22,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W06",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 21,
+          "y": 20,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              19
+            ],
+            [
+              21,
+              18
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W07",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 8,
+          "wi": 1,
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              2
+            ],
+            [
+              20,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-N-W08",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M30-N-wave01",
+          "type": "fixed",
+          "earliest": 4,
+          "latest": 4,
+          "slots": [
+            "M30-N-W01",
+            "M30-N-W02",
+            "M30-N-W03",
+            "M30-N-W04"
+          ]
+        },
+        {
+          "id": "M30-N-wave02",
+          "type": "fixed",
+          "earliest": 8,
+          "latest": 8,
+          "slots": [
+            "M30-N-W05",
+            "M30-N-W06",
+            "M30-N-W07",
+            "M30-N-W08"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M31",
+      "difficulty": "Normal",
+      "n": 26,
+      "limit": 18,
+      "win": "defense",
+      "targets": [],
+      "z": [
+        [
+          9,
+          10,
+          16,
+          15,
+          "both"
+        ],
+        [
+          3,
+          8,
+          7,
+          14,
+          "both"
+        ],
+        [
+          18,
+          12,
+          22,
+          18,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            0,
+            11,
+            25,
+            12
+          ],
+          [
+            12,
+            0,
+            13,
+            25
+          ],
+          [
+            0,
+            16,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            5
+          ],
+          [
+            18,
+            5,
+            20,
+            7
+          ],
+          [
+            6,
+            20,
+            8,
+            22
+          ],
+          [
+            18,
+            21,
+            20,
+            23
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            8,
+            7,
+            8
+          ],
+          [
+            18,
+            18,
+            22,
+            18
+          ]
+        ]
+      },
+      "facilities": [
+        {
+          "id": "A",
+          "x": 5,
+          "y": 10,
+          "hp": 1600,
+          "def": 45
+        },
+        {
+          "id": "B",
+          "x": 19,
+          "y": 15,
+          "hp": 1400,
+          "def": 35
+        }
+      ],
+      "spawnMinDistance": 6,
+      "initial": [
+        {
+          "id": "M31-N-E01",
+          "k": "K16",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E02",
+          "k": "K16",
+          "l": "a",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E03",
+          "k": "K10",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E04",
+          "k": "V",
+          "l": "b",
+          "x": 3,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E05",
+          "k": "V",
+          "l": "b",
+          "x": 2,
+          "y": 24,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 23,
+          "d": 0,
+          "reused": true,
+          "pri": "B"
+        },
+        {
+          "id": "M31-N-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E08",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E09",
+          "k": "S",
+          "l": "g",
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E10",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 0,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E11",
+          "k": "R11",
+          "l": "a",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E12",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-N-E13",
+          "k": "R02",
+          "l": "g",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true,
+          "pri": "A"
+        },
+        {
+          "id": "M31-N-E14",
+          "k": "R02",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true,
+          "pri": "A"
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "K16",
+          "r": 4,
+          "wi": 0,
+          "x": 19,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              3
+            ],
+            [
+              19,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-N-W01",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "K10",
+          "r": 4,
+          "wi": 0,
+          "x": 24,
+          "y": 3,
+          "d": 3,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              24,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W02",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W03",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "V",
+          "r": 4,
+          "wi": 0,
+          "x": 25,
+          "y": 2,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              1
+            ],
+            [
+              24,
+              2
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-N-W04",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R11",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-N-W05",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "K16",
+          "r": 8,
+          "wi": 1,
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "alt": [
+            [
+              4,
+              22
+            ],
+            [
+              3,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-N-W06",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W07",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 5,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              5,
+              0
+            ],
+            [
+              6,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W08",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "V",
+          "r": 8,
+          "wi": 1,
+          "x": 0,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-N-W09",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R02",
+          "r": 8,
+          "wi": 1,
+          "x": 24,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              25,
+              25
+            ],
+            [
+              24,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W10",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 12,
+          "wi": 2,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W11",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "V",
+          "r": 12,
+          "wi": 2,
+          "x": 23,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              23,
+              24
+            ],
+            [
+              22,
+              25
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-N-W12",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "S",
+          "r": 12,
+          "wi": 2,
+          "x": 25,
+          "y": 24,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              23
+            ],
+            [
+              24,
+              24
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W13",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R02",
+          "r": 12,
+          "wi": 2,
+          "x": 0,
+          "y": 22,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              21
+            ],
+            [
+              1,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-N-W14",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        }
+      ],
+      "waves": [
+        {
+          "id": "M31-N-wave01",
+          "type": "fixed",
+          "earliest": 4,
+          "latest": 4,
+          "slots": [
+            "M31-N-W01",
+            "M31-N-W02",
+            "M31-N-W03",
+            "M31-N-W04",
+            "M31-N-W05"
+          ]
+        },
+        {
+          "id": "M31-N-wave02",
+          "type": "fixed",
+          "earliest": 8,
+          "latest": 8,
+          "slots": [
+            "M31-N-W06",
+            "M31-N-W07",
+            "M31-N-W08",
+            "M31-N-W09",
+            "M31-N-W10"
+          ]
+        },
+        {
+          "id": "M31-N-wave03",
+          "type": "fixed",
+          "earliest": 12,
+          "latest": 12,
+          "slots": [
+            "M31-N-W11",
+            "M31-N-W12",
+            "M31-N-W13",
+            "M31-N-W14"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M32",
+      "difficulty": "Normal",
+      "n": 28,
+      "limit": 24,
+      "win": "targets",
+      "targets": [
+        "M32-N-E01"
+      ],
+      "z": [
+        [
+          2,
+          22,
+          12,
+          27,
+          "both"
+        ],
+        [
+          15,
+          22,
+          25,
+          27,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            11,
+            0,
+            16,
+            27
+          ],
+          [
+            0,
+            15,
+            27,
+            18
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            6,
+            9
+          ],
+          [
+            21,
+            5,
+            25,
+            9
+          ]
+        ],
+        "rubble": [
+          [
+            7,
+            11,
+            9,
+            13
+          ],
+          [
+            18,
+            11,
+            20,
+            13
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M32-N-E01",
+          "k": "B03",
+          "l": "b",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E02",
+          "k": "K16",
+          "l": "a",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E03",
+          "k": "K16",
+          "l": "a",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E04",
+          "k": "V",
+          "l": "b",
+          "x": 7,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 12,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-N-E10",
+          "k": "R02",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 6,
+          "wi": 0,
+          "x": 26,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              25,
+              14
+            ],
+            [
+              27,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-N-W01",
+          "required": false
+        },
+        {
+          "k": "V",
+          "r": 6,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              14
+            ],
+            [
+              3,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M32-N-W02",
+          "required": false
+        },
+        {
+          "k": "V",
+          "r": 6,
+          "wi": 0,
+          "x": 24,
+          "y": 15,
+          "d": 2,
+          "alt": [
+            [
+              24,
+              14
+            ],
+            [
+              25,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M32-N-W03",
+          "required": false
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 19,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              18
+            ],
+            [
+              1,
+              19
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-N-W04",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M32-N-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M32-N-W01",
+            "M32-N-W02",
+            "M32-N-W03",
+            "M32-N-W04"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M25",
+      "difficulty": "Hard",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          9,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            11,
+            23,
+            13
+          ]
+        ],
+        "building": [
+          [
+            2,
+            2,
+            5,
+            6
+          ],
+          [
+            16,
+            2,
+            19,
+            5
+          ],
+          [
+            17,
+            15,
+            21,
+            18
+          ]
+        ],
+        "rubble": [
+          [
+            6,
+            7,
+            8,
+            9
+          ],
+          [
+            15,
+            10,
+            17,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M25-H-E01",
+          "k": "V",
+          "l": "b",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E02",
+          "k": "V",
+          "l": "b",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E03",
+          "k": "V",
+          "l": "b",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E04",
+          "k": "V",
+          "l": "b",
+          "x": 10,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E05",
+          "k": "S",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E06",
+          "k": "S",
+          "l": "g",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E07",
+          "k": "S",
+          "l": "g",
+          "x": 18,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E08",
+          "k": "S",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E09",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E10",
+          "k": "R01",
+          "l": "g",
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E11",
+          "k": "R01",
+          "l": "g",
+          "x": 11,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E12",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E13",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E14",
+          "k": "R02",
+          "l": "g",
+          "x": 13,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E15",
+          "k": "R02",
+          "l": "g",
+          "x": 11,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E16",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E17",
+          "k": "R03",
+          "l": "g",
+          "x": 17,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E18",
+          "k": "R03",
+          "l": "g",
+          "x": 15,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-H-E19",
+          "k": "R03",
+          "l": "g",
+          "x": 17,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 3,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W01",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              20,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W02",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 4,
+          "wi": 0,
+          "x": 2,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M25-H-W03",
+          "required": true
+        },
+        {
+          "k": "S",
+          "r": 4,
+          "wi": 0,
+          "x": 22,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              1
+            ],
+            [
+              23,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W04",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 8,
+          "wi": 1,
+          "x": 1,
+          "y": 4,
+          "d": 0,
+          "alt": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W05",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 8,
+          "wi": 1,
+          "x": 21,
+          "y": 3,
+          "d": 0,
+          "alt": [
+            [
+              20,
+              3
+            ],
+            [
+              22,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W06",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 8,
+          "wi": 1,
+          "x": 1,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M25-H-W07",
+          "required": true
+        },
+        {
+          "k": "R01",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              4
+            ],
+            [
+              23,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-H-W08",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M25-H-wave01",
+          "type": "composite",
+          "earliest": 4,
+          "latest": 6,
+          "residual": 15,
+          "after": 19,
+          "modelAfter": {
+            "C": 3
+          },
+          "slots": [
+            "M25-H-W01",
+            "M25-H-W02",
+            "M25-H-W03",
+            "M25-H-W04"
+          ]
+        },
+        {
+          "id": "M25-H-wave02",
+          "type": "composite",
+          "earliest": 8,
+          "latest": 10,
+          "residual": 15,
+          "after": 19,
+          "modelAfter": {
+            "C": 3
+          },
+          "slots": [
+            "M25-H-W05",
+            "M25-H-W06",
+            "M25-H-W07",
+            "M25-H-W08"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M26",
+      "difficulty": "Hard",
+      "n": 26,
+      "limit": 22,
+      "win": "targets",
+      "targets": [
+        "M26-H-E01"
+      ],
+      "z": [
+        [
+          3,
+          20,
+          22,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            16,
+            25
+          ],
+          [
+            0,
+            15,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            7
+          ],
+          [
+            18,
+            4,
+            20,
+            7
+          ],
+          [
+            5,
+            10,
+            7,
+            13
+          ],
+          [
+            18,
+            10,
+            20,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            5,
+            8,
+            7,
+            9
+          ],
+          [
+            18,
+            8,
+            20,
+            9
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M26-H-E01",
+          "k": "R17",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E02",
+          "k": "R12",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E03",
+          "k": "R12",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E04",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E05",
+          "k": "R04",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E06",
+          "k": "R04",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E07",
+          "k": "R01",
+          "l": "g",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E08",
+          "k": "R01",
+          "l": "g",
+          "x": 1,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E09",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E10",
+          "k": "R01",
+          "l": "g",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-H-E11",
+          "k": "R02",
+          "l": "g",
+          "x": 21,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M26-H-E12",
+          "k": "R03",
+          "l": "g",
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M26-H-E13",
+          "k": "R07",
+          "l": "g",
+          "x": 17,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R05",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M26-H-W01",
+          "required": false
+        },
+        {
+          "k": "R05",
+          "r": 6,
+          "wi": 0,
+          "x": 23,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              1
+            ],
+            [
+              22,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M26-H-W02",
+          "required": false
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 18,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              17
+            ],
+            [
+              1,
+              18
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-H-W03",
+          "required": false
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 24,
+          "y": 15,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              15
+            ],
+            [
+              25,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-H-W04",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 16,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              15
+            ],
+            [
+              1,
+              16
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-H-W05",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 21,
+          "y": 17,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              16
+            ],
+            [
+              20,
+              17
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-H-W06",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M26-H-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M26-H-W01",
+            "M26-H-W02",
+            "M26-H-W03",
+            "M26-H-W04",
+            "M26-H-W05",
+            "M26-H-W06"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M27",
+      "difficulty": "Hard",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          8,
+          8,
+          15,
+          15,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            5,
+            7
+          ],
+          [
+            18,
+            5,
+            21,
+            7
+          ],
+          [
+            2,
+            16,
+            5,
+            18
+          ],
+          [
+            18,
+            16,
+            21,
+            18
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M27-H-E01",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E02",
+          "k": "V",
+          "l": "b",
+          "x": 6,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E03",
+          "k": "V",
+          "l": "b",
+          "x": 19,
+          "y": 21,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E04",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E05",
+          "k": "R11",
+          "l": "a",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E06",
+          "k": "R11",
+          "l": "a",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E08",
+          "k": "S",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E09",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E10",
+          "k": "S",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E11",
+          "k": "S",
+          "l": "g",
+          "x": 6,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 17,
+          "y": 19,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 1,
+          "y": 3,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E14",
+          "k": "R10",
+          "l": "a",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E15",
+          "k": "R10",
+          "l": "a",
+          "x": 17,
+          "y": 18,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E16",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 20,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E18",
+          "k": "R03",
+          "l": "g",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-H-E19",
+          "k": "R03",
+          "l": "g",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "A",
+          "r": 3,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-H-W01",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 3,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-H-W02",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 3,
+          "wi": 0,
+          "x": 1,
+          "y": 12,
+          "d": 1,
+          "alt": [
+            [
+              1,
+              11
+            ],
+            [
+              0,
+              12
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-H-W03",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 3,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M27-H-W04",
+          "required": true
+        },
+        {
+          "k": "A",
+          "r": 6,
+          "wi": 1,
+          "x": 2,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-H-W05",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 6,
+          "wi": 1,
+          "x": 22,
+          "y": 13,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              12
+            ],
+            [
+              21,
+              13
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-H-W06",
+          "required": true
+        },
+        {
+          "k": "R10",
+          "r": 6,
+          "wi": 1,
+          "x": 20,
+          "y": 11,
+          "d": 3,
+          "alt": [
+            [
+              20,
+              10
+            ],
+            [
+              21,
+              11
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-H-W07",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 1,
+          "x": 22,
+          "y": 13,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              12
+            ],
+            [
+              21,
+              13
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M27-H-W08",
+          "required": true
+        },
+        {
+          "k": "A",
+          "r": 9,
+          "wi": 2,
+          "x": 2,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              6
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-H-W09",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 9,
+          "wi": 2,
+          "x": 0,
+          "y": 3,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-H-W10",
+          "required": true
+        },
+        {
+          "k": "R03",
+          "r": 9,
+          "wi": 2,
+          "x": 2,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              3
+            ],
+            [
+              1,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M27-H-W11",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M27-H-wave01",
+          "type": "composite",
+          "earliest": 3,
+          "latest": 5,
+          "residual": 15,
+          "after": 19,
+          "modelAfter": {
+            "A": 2
+          },
+          "slots": [
+            "M27-H-W01",
+            "M27-H-W02",
+            "M27-H-W03",
+            "M27-H-W04"
+          ]
+        },
+        {
+          "id": "M27-H-wave02",
+          "type": "composite",
+          "earliest": 6,
+          "latest": 8,
+          "residual": 15,
+          "after": 19,
+          "modelAfter": {
+            "A": 2
+          },
+          "slots": [
+            "M27-H-W05",
+            "M27-H-W06",
+            "M27-H-W07",
+            "M27-H-W08"
+          ]
+        },
+        {
+          "id": "M27-H-wave03",
+          "type": "composite",
+          "earliest": 9,
+          "latest": 11,
+          "residual": 16,
+          "after": 19,
+          "modelAfter": {
+            "A": 2
+          },
+          "slots": [
+            "M27-H-W09",
+            "M27-H-W10",
+            "M27-H-W11"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M28",
+      "difficulty": "Hard",
+      "n": 26,
+      "limit": 20,
+      "win": "targets",
+      "targets": [
+        "M28-H-E01"
+      ],
+      "z": [
+        [
+          2,
+          20,
+          10,
+          25,
+          "both"
+        ],
+        [
+          15,
+          20,
+          23,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            15,
+            25
+          ],
+          [
+            0,
+            17,
+            25,
+            19
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            8,
+            5,
+            11
+          ],
+          [
+            20,
+            8,
+            23,
+            11
+          ]
+        ],
+        "building": [
+          [
+            3,
+            13,
+            6,
+            15
+          ],
+          [
+            19,
+            13,
+            22,
+            15
+          ]
+        ]
+      },
+      "carrierGeneration": {
+        "interval": 3,
+        "perHangar": 1,
+        "aliveCap": 6,
+        "offsets": "existing rotated side candidates",
+        "onBlocked": "skip until next scheduled generation",
+        "modelByHangar": [
+          "R10",
+          "R11"
+        ]
+      },
+      "initial": [
+        {
+          "id": "M28-H-E01",
+          "k": "R19",
+          "l": "a",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E02",
+          "k": "R05",
+          "l": "g",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E03",
+          "k": "R05",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E04",
+          "k": "R11",
+          "l": "a",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E05",
+          "k": "R11",
+          "l": "a",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E06",
+          "k": "R11",
+          "l": "a",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E08",
+          "k": "R11",
+          "l": "a",
+          "x": 8,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E09",
+          "k": "R10",
+          "l": "a",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E10",
+          "k": "R10",
+          "l": "a",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E11",
+          "k": "R10",
+          "l": "a",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 18,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E14",
+          "k": "R02",
+          "l": "g",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E15",
+          "k": "R02",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-H-E16",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [],
+      "waves": []
+    },
+    {
+      "m": "M29",
+      "difficulty": "Hard",
+      "n": 24,
+      "limit": 18,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          3,
+          19,
+          20,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            4,
+            0,
+            6,
+            23
+          ],
+          [
+            11,
+            0,
+            13,
+            23
+          ],
+          [
+            18,
+            0,
+            20,
+            23
+          ]
+        ],
+        "building": [
+          [
+            7,
+            6,
+            9,
+            10
+          ],
+          [
+            14,
+            6,
+            16,
+            10
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            11,
+            6,
+            12
+          ],
+          [
+            10,
+            11,
+            13,
+            12
+          ],
+          [
+            17,
+            11,
+            20,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M29-H-E01",
+          "k": "R12",
+          "l": "g",
+          "x": 3,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E02",
+          "k": "R12",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E03",
+          "k": "R01",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E04",
+          "k": "R01",
+          "l": "g",
+          "x": 13,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E05",
+          "k": "R01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E06",
+          "k": "R01",
+          "l": "g",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E07",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E08",
+          "k": "R02",
+          "l": "g",
+          "x": 6,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E09",
+          "k": "R02",
+          "l": "g",
+          "x": 11,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E10",
+          "k": "R02",
+          "l": "g",
+          "x": 19,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E11",
+          "k": "R04",
+          "l": "g",
+          "x": 11,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E12",
+          "k": "R04",
+          "l": "g",
+          "x": 19,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E13",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E14",
+          "k": "R07",
+          "l": "g",
+          "x": 5,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E15",
+          "k": "R06",
+          "l": "g",
+          "x": 19,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E16",
+          "k": "R06",
+          "l": "g",
+          "x": 19,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E17",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E18",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E19",
+          "k": "SH",
+          "l": "g",
+          "x": 12,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-H-E20",
+          "k": "SH",
+          "l": "g",
+          "x": 19,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 4,
+          "wi": 0,
+          "x": 1,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W01",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 4,
+          "wi": 0,
+          "x": 0,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              7
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W02",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 4,
+          "wi": 0,
+          "x": 1,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              5
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W03",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 4,
+          "wi": 0,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W04",
+          "required": true
+        },
+        {
+          "k": "SH",
+          "r": 4,
+          "wi": 0,
+          "x": 2,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-H-W05",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 8,
+          "wi": 1,
+          "x": 0,
+          "y": 5,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-H-W06",
+          "required": true
+        },
+        {
+          "k": "R06",
+          "r": 8,
+          "wi": 1,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W07",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              23,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-H-W08",
+          "required": true
+        },
+        {
+          "k": "SH",
+          "r": 8,
+          "wi": 1,
+          "x": 1,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-H-W09",
+          "required": true
+        },
+        {
+          "k": "R04",
+          "r": 8,
+          "wi": 1,
+          "x": 0,
+          "y": 0,
+          "d": 1,
+          "alt": [
+            [
+              2,
+              0
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-H-W10",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M29-H-wave01",
+          "type": "composite",
+          "earliest": 4,
+          "latest": 6,
+          "residual": 15,
+          "after": 20,
+          "modelAfter": {
+            "R07": 2,
+            "R16": 4,
+            "SH": 2
+          },
+          "slots": [
+            "M29-H-W01",
+            "M29-H-W02",
+            "M29-H-W03",
+            "M29-H-W04",
+            "M29-H-W05"
+          ]
+        },
+        {
+          "id": "M29-H-wave02",
+          "type": "composite",
+          "earliest": 8,
+          "latest": 10,
+          "residual": 15,
+          "after": 20,
+          "modelAfter": {
+            "R07": 2,
+            "R06": 2,
+            "R16": 4,
+            "SH": 2
+          },
+          "slots": [
+            "M29-H-W06",
+            "M29-H-W07",
+            "M29-H-W08",
+            "M29-H-W09",
+            "M29-H-W10"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M30",
+      "difficulty": "Hard",
+      "n": 24,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          8,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            3,
+            5,
+            7
+          ],
+          [
+            17,
+            16,
+            20,
+            19
+          ]
+        ],
+        "building": [
+          [
+            15,
+            3,
+            18,
+            6
+          ],
+          [
+            3,
+            10,
+            5,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            14,
+            8,
+            16,
+            10
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M30-H-E01",
+          "k": "C",
+          "l": "g",
+          "x": 10,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E02",
+          "k": "C",
+          "l": "g",
+          "x": 22,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E03",
+          "k": "V",
+          "l": "b",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E04",
+          "k": "V",
+          "l": "b",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E10",
+          "k": "B01",
+          "l": "g",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E11",
+          "k": "B01",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E12",
+          "k": "R02",
+          "l": "g",
+          "x": 14,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E13",
+          "k": "R02",
+          "l": "g",
+          "x": 19,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E14",
+          "k": "R07",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E15",
+          "k": "R16",
+          "l": "g",
+          "x": 8,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E16",
+          "k": "R16",
+          "l": "g",
+          "x": 7,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-H-E17",
+          "k": "R16",
+          "l": "g",
+          "x": 19,
+          "y": 14,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M30-H-E18",
+          "k": "SH",
+          "l": "g",
+          "x": 10,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "C",
+          "r": 3,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-H-W01",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 3,
+          "wi": 0,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W02",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 3,
+          "wi": 0,
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              4
+            ],
+            [
+              21,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W03",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 3,
+          "wi": 0,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M30-H-W04",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 6,
+          "wi": 1,
+          "x": 23,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              6
+            ],
+            [
+              23,
+              8
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W05",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 6,
+          "wi": 1,
+          "x": 19,
+          "y": 21,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              20
+            ],
+            [
+              20,
+              21
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W06",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 6,
+          "wi": 1,
+          "x": 23,
+          "y": 22,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              21
+            ],
+            [
+              22,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W07",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 6,
+          "wi": 1,
+          "x": 23,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              23,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M30-H-W08",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 9,
+          "wi": 2,
+          "x": 21,
+          "y": 20,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              19
+            ],
+            [
+              21,
+              18
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W09",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 9,
+          "wi": 2,
+          "x": 0,
+          "y": 3,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W10",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 9,
+          "wi": 2,
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              2
+            ],
+            [
+              20,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-H-W11",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M30-H-wave01",
+          "type": "composite",
+          "earliest": 3,
+          "latest": 5,
+          "residual": 14,
+          "after": 18,
+          "modelAfter": {
+            "C": 3
+          },
+          "slots": [
+            "M30-H-W01",
+            "M30-H-W02",
+            "M30-H-W03",
+            "M30-H-W04"
+          ]
+        },
+        {
+          "id": "M30-H-wave02",
+          "type": "composite",
+          "earliest": 6,
+          "latest": 8,
+          "residual": 14,
+          "after": 18,
+          "modelAfter": {
+            "R07": 2
+          },
+          "slots": [
+            "M30-H-W05",
+            "M30-H-W06",
+            "M30-H-W07",
+            "M30-H-W08"
+          ]
+        },
+        {
+          "id": "M30-H-wave03",
+          "type": "composite",
+          "earliest": 9,
+          "latest": 11,
+          "residual": 15,
+          "after": 18,
+          "modelAfter": {},
+          "slots": [
+            "M30-H-W09",
+            "M30-H-W10",
+            "M30-H-W11"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M31",
+      "difficulty": "Hard",
+      "n": 26,
+      "limit": 18,
+      "win": "defense",
+      "targets": [],
+      "z": [
+        [
+          9,
+          10,
+          16,
+          15,
+          "both"
+        ],
+        [
+          3,
+          8,
+          7,
+          14,
+          "both"
+        ],
+        [
+          18,
+          12,
+          22,
+          18,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            0,
+            11,
+            25,
+            12
+          ],
+          [
+            12,
+            0,
+            13,
+            25
+          ],
+          [
+            0,
+            16,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            5
+          ],
+          [
+            18,
+            5,
+            20,
+            7
+          ],
+          [
+            6,
+            20,
+            8,
+            22
+          ],
+          [
+            18,
+            21,
+            20,
+            23
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            8,
+            7,
+            8
+          ],
+          [
+            18,
+            18,
+            22,
+            18
+          ]
+        ]
+      },
+      "facilities": [
+        {
+          "id": "A",
+          "x": 5,
+          "y": 10,
+          "hp": 2000,
+          "def": 47
+        },
+        {
+          "id": "B",
+          "x": 19,
+          "y": 15,
+          "hp": 1750,
+          "def": 37
+        }
+      ],
+      "spawnMinDistance": 6,
+      "initial": [
+        {
+          "id": "M31-H-E01",
+          "k": "K16",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E02",
+          "k": "K16",
+          "l": "a",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E03",
+          "k": "R12",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E04",
+          "k": "V",
+          "l": "b",
+          "x": 3,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E05",
+          "k": "V",
+          "l": "b",
+          "x": 2,
+          "y": 24,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E06",
+          "k": "V",
+          "l": "b",
+          "x": 3,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 23,
+          "d": 0,
+          "reused": true,
+          "pri": "B"
+        },
+        {
+          "id": "M31-H-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true,
+          "pri": "A"
+        },
+        {
+          "id": "M31-H-E10",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E11",
+          "k": "B01",
+          "l": "g",
+          "x": 21,
+          "y": 22,
+          "d": 0,
+          "reused": false
+        },
+        {
+          "id": "M31-H-E12",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E13",
+          "k": "S",
+          "l": "g",
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E14",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 0,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E15",
+          "k": "R11",
+          "l": "a",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E16",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-H-E18",
+          "k": "R02",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true,
+          "pri": "A"
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R12",
+          "r": 4,
+          "wi": 0,
+          "x": 24,
+          "y": 3,
+          "d": 3,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              24,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W01",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 0,
+          "d": 1,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              21,
+              0
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-H-W02",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 4,
+          "wi": 0,
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              4,
+              0
+            ],
+            [
+              5,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W03",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "V",
+          "r": 4,
+          "wi": 0,
+          "x": 0,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-H-W04",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "S",
+          "r": 4,
+          "wi": 0,
+          "x": 25,
+          "y": 24,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              23
+            ],
+            [
+              24,
+              24
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W05",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R11",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-H-W06",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R12",
+          "r": 8,
+          "wi": 1,
+          "x": 24,
+          "y": 1,
+          "d": 3,
+          "alt": [
+            [
+              24,
+              0
+            ],
+            [
+              23,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-H-W07",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "C",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 23,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              22
+            ],
+            [
+              22,
+              23
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-H-W08",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W09",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "V",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              23,
+              24
+            ],
+            [
+              22,
+              25
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-H-W10",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "S",
+          "r": 8,
+          "wi": 1,
+          "x": 1,
+          "y": 3,
+          "d": 1,
+          "alt": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W11",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R02",
+          "r": 8,
+          "wi": 1,
+          "x": 24,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              25,
+              25
+            ],
+            [
+              24,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W12",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "C",
+          "r": 12,
+          "wi": 2,
+          "x": 2,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              3,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-H-W13",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "K16",
+          "r": 12,
+          "wi": 2,
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "alt": [
+            [
+              4,
+              22
+            ],
+            [
+              3,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-H-W14",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 12,
+          "wi": 2,
+          "x": 4,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              3,
+              2
+            ],
+            [
+              5,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-H-W15",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "V",
+          "r": 12,
+          "wi": 2,
+          "x": 22,
+          "y": 2,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              1
+            ],
+            [
+              21,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M31-H-W16",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R11",
+          "r": 12,
+          "wi": 2,
+          "x": 23,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              24,
+              1
+            ],
+            [
+              23,
+              2
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-H-W17",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R02",
+          "r": 12,
+          "wi": 2,
+          "x": 0,
+          "y": 22,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              21
+            ],
+            [
+              1,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-H-W18",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        }
+      ],
+      "waves": [
+        {
+          "id": "M31-H-wave01",
+          "type": "fixed",
+          "earliest": 4,
+          "latest": 4,
+          "slots": [
+            "M31-H-W01",
+            "M31-H-W02",
+            "M31-H-W03",
+            "M31-H-W04",
+            "M31-H-W05",
+            "M31-H-W06"
+          ]
+        },
+        {
+          "id": "M31-H-wave02",
+          "type": "fixed",
+          "earliest": 8,
+          "latest": 8,
+          "slots": [
+            "M31-H-W07",
+            "M31-H-W08",
+            "M31-H-W09",
+            "M31-H-W10",
+            "M31-H-W11",
+            "M31-H-W12"
+          ]
+        },
+        {
+          "id": "M31-H-wave03",
+          "type": "fixed",
+          "earliest": 12,
+          "latest": 12,
+          "slots": [
+            "M31-H-W13",
+            "M31-H-W14",
+            "M31-H-W15",
+            "M31-H-W16",
+            "M31-H-W17",
+            "M31-H-W18"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M32",
+      "difficulty": "Hard",
+      "n": 28,
+      "limit": 24,
+      "win": "targets",
+      "targets": [
+        "M32-H-E01"
+      ],
+      "z": [
+        [
+          2,
+          22,
+          12,
+          27,
+          "both"
+        ],
+        [
+          15,
+          22,
+          25,
+          27,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            11,
+            0,
+            16,
+            27
+          ],
+          [
+            0,
+            15,
+            27,
+            18
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            6,
+            9
+          ],
+          [
+            21,
+            5,
+            25,
+            9
+          ]
+        ],
+        "rubble": [
+          [
+            7,
+            11,
+            9,
+            13
+          ],
+          [
+            18,
+            11,
+            20,
+            13
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M32-H-E01",
+          "k": "B03",
+          "l": "b",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E02",
+          "k": "V",
+          "l": "b",
+          "x": 7,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E03",
+          "k": "V",
+          "l": "b",
+          "x": 7,
+          "y": 11,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M32-H-E04",
+          "k": "B01",
+          "l": "g",
+          "x": 12,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E09",
+          "k": "R06",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E10",
+          "k": "R16",
+          "l": "g",
+          "x": 18,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-H-E11",
+          "k": "R16",
+          "l": "g",
+          "x": 17,
+          "y": 9,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M32-H-E12",
+          "k": "SH",
+          "l": "g",
+          "x": 17,
+          "y": 8,
+          "d": 2,
+          "reused": false
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 6,
+          "wi": 0,
+          "x": 26,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              25,
+              14
+            ],
+            [
+              27,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-H-W01",
+          "required": false
+        },
+        {
+          "k": "R06",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 19,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              18
+            ],
+            [
+              1,
+              19
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-H-W02",
+          "required": false
+        },
+        {
+          "k": "R16",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 20,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              20
+            ],
+            [
+              0,
+              21
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M32-H-W03",
+          "required": false
+        },
+        {
+          "k": "SH",
+          "r": 6,
+          "wi": 0,
+          "x": 26,
+          "y": 13,
+          "d": 2,
+          "alt": [
+            [
+              26,
+              12
+            ],
+            [
+              25,
+              13
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M32-H-W04",
+          "required": false
+        },
+        {
+          "k": "B01",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M32-H-W05",
+          "required": false
+        },
+        {
+          "k": "V",
+          "r": 6,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              14
+            ],
+            [
+              3,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M32-H-W06",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M32-H-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M32-H-W01",
+            "M32-H-W02",
+            "M32-H-W03",
+            "M32-H-W04",
+            "M32-H-W05",
+            "M32-H-W06"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M25",
+      "difficulty": "Inferno",
+      "n": 24,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          9,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            11,
+            23,
+            13
+          ]
+        ],
+        "building": [
+          [
+            2,
+            2,
+            5,
+            6
+          ],
+          [
+            16,
+            2,
+            19,
+            5
+          ],
+          [
+            17,
+            15,
+            21,
+            18
+          ]
+        ],
+        "rubble": [
+          [
+            6,
+            7,
+            8,
+            9
+          ],
+          [
+            15,
+            10,
+            17,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M25-I-E01",
+          "k": "V",
+          "l": "b",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E02",
+          "k": "V",
+          "l": "b",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E03",
+          "k": "V",
+          "l": "b",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E04",
+          "k": "S",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E05",
+          "k": "S",
+          "l": "g",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E06",
+          "k": "S",
+          "l": "g",
+          "x": 18,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E07",
+          "k": "S",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E08",
+          "k": "R01",
+          "l": "g",
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E09",
+          "k": "R01",
+          "l": "g",
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E10",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E11",
+          "k": "R02",
+          "l": "g",
+          "x": 13,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E12",
+          "k": "R02",
+          "l": "g",
+          "x": 11,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E13",
+          "k": "R02",
+          "l": "g",
+          "x": 20,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E14",
+          "k": "R03",
+          "l": "g",
+          "x": 17,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E15",
+          "k": "R03",
+          "l": "g",
+          "x": 15,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M25-I-E16",
+          "k": "R03",
+          "l": "g",
+          "x": 17,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 2,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              1
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W01",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              20,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W02",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 4,
+          "wi": 0,
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W03",
+          "required": true
+        },
+        {
+          "k": "R15",
+          "r": 4,
+          "wi": 0,
+          "x": 22,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              1
+            ],
+            [
+              23,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W04",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 4,
+          "wi": 0,
+          "x": 1,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              2
+            ],
+            [
+              0,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M25-I-W05",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 8,
+          "wi": 1,
+          "x": 21,
+          "y": 3,
+          "d": 0,
+          "alt": [
+            [
+              20,
+              3
+            ],
+            [
+              22,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W06",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 8,
+          "wi": 1,
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              7,
+              3
+            ],
+            [
+              6,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W07",
+          "required": true
+        },
+        {
+          "k": "R15",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 3,
+          "d": 0,
+          "alt": [
+            [
+              23,
+              4
+            ],
+            [
+              23,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W08",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 8,
+          "wi": 1,
+          "x": 1,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M25-I-W09",
+          "required": true
+        },
+        {
+          "k": "S",
+          "r": 8,
+          "wi": 1,
+          "x": 21,
+          "y": 5,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              5
+            ],
+            [
+              22,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M25-I-W10",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M25-I-wave01",
+          "type": "composite",
+          "earliest": 4,
+          "latest": 6,
+          "residual": 11,
+          "after": 16,
+          "modelAfter": {
+            "C": 4,
+            "R15": 2
+          },
+          "slots": [
+            "M25-I-W01",
+            "M25-I-W02",
+            "M25-I-W03",
+            "M25-I-W04",
+            "M25-I-W05"
+          ]
+        },
+        {
+          "id": "M25-I-wave02",
+          "type": "composite",
+          "earliest": 8,
+          "latest": 10,
+          "residual": 11,
+          "after": 16,
+          "modelAfter": {
+            "C": 4,
+            "R15": 2
+          },
+          "slots": [
+            "M25-I-W06",
+            "M25-I-W07",
+            "M25-I-W08",
+            "M25-I-W09",
+            "M25-I-W10"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M26",
+      "difficulty": "Inferno",
+      "n": 26,
+      "limit": 26,
+      "win": "targets",
+      "targets": [
+        "M26-I-E01"
+      ],
+      "z": [
+        [
+          3,
+          20,
+          22,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            16,
+            25
+          ],
+          [
+            0,
+            15,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            7
+          ],
+          [
+            18,
+            4,
+            20,
+            7
+          ],
+          [
+            5,
+            10,
+            7,
+            13
+          ],
+          [
+            18,
+            10,
+            20,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            5,
+            8,
+            7,
+            9
+          ],
+          [
+            18,
+            8,
+            20,
+            9
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M26-I-E01",
+          "k": "R17",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E02",
+          "k": "R12",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E03",
+          "k": "R12",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E04",
+          "k": "R12",
+          "l": "g",
+          "x": 8,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E05",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E06",
+          "k": "R04",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E07",
+          "k": "R04",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E08",
+          "k": "R01",
+          "l": "g",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E09",
+          "k": "R01",
+          "l": "g",
+          "x": 1,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M26-I-E10",
+          "k": "R02",
+          "l": "g",
+          "x": 3,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M26-I-E11",
+          "k": "R02",
+          "l": "g",
+          "x": 21,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M26-I-E12",
+          "k": "R07",
+          "l": "g",
+          "x": 17,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R07",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M26-I-W01",
+          "required": false
+        },
+        {
+          "k": "SH",
+          "r": 6,
+          "wi": 0,
+          "x": 23,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              1
+            ],
+            [
+              22,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M26-I-W02",
+          "required": false
+        },
+        {
+          "k": "SH",
+          "r": 6,
+          "wi": 0,
+          "x": 3,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M26-I-W03",
+          "required": false
+        },
+        {
+          "k": "R02",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 18,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              17
+            ],
+            [
+              1,
+              18
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-I-W04",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 16,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              15
+            ],
+            [
+              1,
+              16
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-I-W05",
+          "required": false
+        },
+        {
+          "k": "R03",
+          "r": 6,
+          "wi": 0,
+          "x": 21,
+          "y": 17,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              16
+            ],
+            [
+              20,
+              17
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M26-I-W06",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M26-I-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M26-I-W01",
+            "M26-I-W02",
+            "M26-I-W03",
+            "M26-I-W04",
+            "M26-I-W05",
+            "M26-I-W06"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M27",
+      "difficulty": "Inferno",
+      "n": 24,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          8,
+          8,
+          15,
+          15,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            5,
+            7
+          ],
+          [
+            18,
+            5,
+            21,
+            7
+          ],
+          [
+            2,
+            16,
+            5,
+            18
+          ],
+          [
+            18,
+            16,
+            21,
+            18
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M27-I-E01",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E02",
+          "k": "V",
+          "l": "b",
+          "x": 6,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E03",
+          "k": "V",
+          "l": "b",
+          "x": 19,
+          "y": 21,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E04",
+          "k": "V",
+          "l": "b",
+          "x": 18,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E05",
+          "k": "R11",
+          "l": "a",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E06",
+          "k": "R11",
+          "l": "a",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E08",
+          "k": "S",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E09",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E10",
+          "k": "S",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E11",
+          "k": "R10",
+          "l": "a",
+          "x": 17,
+          "y": 19,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 1,
+          "y": 3,
+          "d": 1,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E14",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 20,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E15",
+          "k": "R02",
+          "l": "g",
+          "x": 17,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E16",
+          "k": "R03",
+          "l": "g",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M27-I-E17",
+          "k": "R03",
+          "l": "g",
+          "x": 22,
+          "y": 4,
+          "d": 3,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "A",
+          "r": 3,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W01",
+          "required": true
+        },
+        {
+          "k": "A",
+          "r": 3,
+          "wi": 0,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              20,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W02",
+          "required": true
+        },
+        {
+          "k": "W",
+          "r": 3,
+          "wi": 0,
+          "x": 1,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W03",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 3,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-I-W04",
+          "required": true
+        },
+        {
+          "k": "A",
+          "r": 6,
+          "wi": 1,
+          "x": 2,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W05",
+          "required": true
+        },
+        {
+          "k": "W",
+          "r": 6,
+          "wi": 1,
+          "x": 21,
+          "y": 4,
+          "d": 0,
+          "alt": [
+            [
+              20,
+              4
+            ],
+            [
+              22,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W06",
+          "required": true
+        },
+        {
+          "k": "W",
+          "r": 6,
+          "wi": 1,
+          "x": 4,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              4,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W07",
+          "required": true
+        },
+        {
+          "k": "R11",
+          "r": 6,
+          "wi": 1,
+          "x": 22,
+          "y": 13,
+          "d": 3,
+          "alt": [
+            [
+              22,
+              12
+            ],
+            [
+              21,
+              13
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M27-I-W08",
+          "required": true
+        },
+        {
+          "k": "A",
+          "r": 9,
+          "wi": 2,
+          "x": 2,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              6
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W09",
+          "required": true
+        },
+        {
+          "k": "W",
+          "r": 9,
+          "wi": 2,
+          "x": 19,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              3
+            ],
+            [
+              18,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W10",
+          "required": true
+        },
+        {
+          "k": "W",
+          "r": 9,
+          "wi": 2,
+          "x": 0,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M27-I-W11",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 9,
+          "wi": 2,
+          "x": 3,
+          "y": 14,
+          "d": 1,
+          "alt": [
+            [
+              3,
+              13
+            ],
+            [
+              2,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M27-I-W12",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M27-I-wave01",
+          "type": "composite",
+          "earliest": 3,
+          "latest": 5,
+          "residual": 13,
+          "after": 17,
+          "modelAfter": {
+            "A": 3,
+            "W": 3
+          },
+          "slots": [
+            "M27-I-W01",
+            "M27-I-W02",
+            "M27-I-W03",
+            "M27-I-W04"
+          ]
+        },
+        {
+          "id": "M27-I-wave02",
+          "type": "composite",
+          "earliest": 6,
+          "latest": 8,
+          "residual": 13,
+          "after": 17,
+          "modelAfter": {
+            "A": 3,
+            "W": 3
+          },
+          "slots": [
+            "M27-I-W05",
+            "M27-I-W06",
+            "M27-I-W07",
+            "M27-I-W08"
+          ]
+        },
+        {
+          "id": "M27-I-wave03",
+          "type": "composite",
+          "earliest": 9,
+          "latest": 11,
+          "residual": 13,
+          "after": 17,
+          "modelAfter": {
+            "A": 3,
+            "W": 3
+          },
+          "slots": [
+            "M27-I-W09",
+            "M27-I-W10",
+            "M27-I-W11",
+            "M27-I-W12"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M28",
+      "difficulty": "Inferno",
+      "n": 26,
+      "limit": 24,
+      "win": "targets",
+      "targets": [
+        "M28-I-E01"
+      ],
+      "z": [
+        [
+          2,
+          20,
+          10,
+          25,
+          "both"
+        ],
+        [
+          15,
+          20,
+          23,
+          25,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            10,
+            0,
+            15,
+            25
+          ],
+          [
+            0,
+            17,
+            25,
+            19
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            8,
+            5,
+            11
+          ],
+          [
+            20,
+            8,
+            23,
+            11
+          ]
+        ],
+        "building": [
+          [
+            3,
+            13,
+            6,
+            15
+          ],
+          [
+            19,
+            13,
+            22,
+            15
+          ]
+        ]
+      },
+      "carrierGeneration": {
+        "interval": 2,
+        "perHangar": 1,
+        "aliveCap": 8,
+        "offsets": "existing rotated side candidates",
+        "onBlocked": "skip until next scheduled generation",
+        "modelByHangar": [
+          "R10",
+          "R11"
+        ]
+      },
+      "initial": [
+        {
+          "id": "M28-I-E01",
+          "k": "R19",
+          "l": "a",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E02",
+          "k": "R12",
+          "l": "g",
+          "x": 3,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M28-I-E03",
+          "k": "R12",
+          "l": "g",
+          "x": 21,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M28-I-E04",
+          "k": "W",
+          "l": "a",
+          "x": 21,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M28-I-E05",
+          "k": "W",
+          "l": "a",
+          "x": 3,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M28-I-E06",
+          "k": "W",
+          "l": "a",
+          "x": 20,
+          "y": 3,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M28-I-E07",
+          "k": "R11",
+          "l": "a",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E08",
+          "k": "R11",
+          "l": "a",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E09",
+          "k": "R11",
+          "l": "a",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E10",
+          "k": "R11",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E11",
+          "k": "R11",
+          "l": "a",
+          "x": 8,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E12",
+          "k": "R10",
+          "l": "a",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E13",
+          "k": "R10",
+          "l": "a",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E14",
+          "k": "R10",
+          "l": "a",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E15",
+          "k": "R10",
+          "l": "a",
+          "x": 24,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E16",
+          "k": "R02",
+          "l": "g",
+          "x": 16,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M28-I-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [],
+      "waves": []
+    },
+    {
+      "m": "M29",
+      "difficulty": "Inferno",
+      "n": 24,
+      "limit": 20,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          3,
+          19,
+          20,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            4,
+            0,
+            6,
+            23
+          ],
+          [
+            11,
+            0,
+            13,
+            23
+          ],
+          [
+            18,
+            0,
+            20,
+            23
+          ]
+        ],
+        "building": [
+          [
+            7,
+            6,
+            9,
+            10
+          ],
+          [
+            14,
+            6,
+            16,
+            10
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            11,
+            6,
+            12
+          ],
+          [
+            10,
+            11,
+            13,
+            12
+          ],
+          [
+            17,
+            11,
+            20,
+            12
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M29-I-E01",
+          "k": "R12",
+          "l": "g",
+          "x": 3,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E02",
+          "k": "R12",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E03",
+          "k": "R01",
+          "l": "g",
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E04",
+          "k": "R01",
+          "l": "g",
+          "x": 13,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E05",
+          "k": "R02",
+          "l": "g",
+          "x": 4,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E06",
+          "k": "R02",
+          "l": "g",
+          "x": 6,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E07",
+          "k": "R04",
+          "l": "g",
+          "x": 11,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E08",
+          "k": "R04",
+          "l": "g",
+          "x": 19,
+          "y": 15,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E09",
+          "k": "R04",
+          "l": "g",
+          "x": 3,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E10",
+          "k": "R07",
+          "l": "g",
+          "x": 5,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E11",
+          "k": "R07",
+          "l": "g",
+          "x": 12,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E12",
+          "k": "R06",
+          "l": "g",
+          "x": 19,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E13",
+          "k": "R06",
+          "l": "g",
+          "x": 19,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E14",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E15",
+          "k": "R16",
+          "l": "g",
+          "x": 16,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E16",
+          "k": "SH",
+          "l": "g",
+          "x": 17,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E17",
+          "k": "SH",
+          "l": "g",
+          "x": 17,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M29-I-E18",
+          "k": "SH",
+          "l": "g",
+          "x": 18,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R12",
+          "r": 3,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W01",
+          "required": true
+        },
+        {
+          "k": "R06",
+          "r": 3,
+          "wi": 0,
+          "x": 23,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              23,
+              5
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W02",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 3,
+          "wi": 0,
+          "x": 1,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              5
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-I-W03",
+          "required": true
+        },
+        {
+          "k": "R15",
+          "r": 3,
+          "wi": 0,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              20,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W04",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 6,
+          "wi": 1,
+          "x": 0,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              7
+            ],
+            [
+              0,
+              8
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-I-W05",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 6,
+          "wi": 1,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-I-W06",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 6,
+          "wi": 1,
+          "x": 2,
+          "y": 6,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              6
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W07",
+          "required": true
+        },
+        {
+          "k": "R15",
+          "r": 6,
+          "wi": 1,
+          "x": 21,
+          "y": 3,
+          "d": 0,
+          "alt": [
+            [
+              20,
+              3
+            ],
+            [
+              22,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W08",
+          "required": true
+        },
+        {
+          "k": "R07",
+          "r": 9,
+          "wi": 2,
+          "x": 0,
+          "y": 3,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W09",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 9,
+          "wi": 2,
+          "x": 23,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              23,
+              1
+            ],
+            [
+              22,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W10",
+          "required": true
+        },
+        {
+          "k": "SH",
+          "r": 9,
+          "wi": 2,
+          "x": 2,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              3,
+              7
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M29-I-W11",
+          "required": true
+        },
+        {
+          "k": "R02",
+          "r": 9,
+          "wi": 2,
+          "x": 22,
+          "y": 5,
+          "d": 3,
+          "alt": [
+            [
+              21,
+              5
+            ],
+            [
+              20,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M29-I-W12",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M29-I-wave01",
+          "type": "composite",
+          "earliest": 3,
+          "latest": 5,
+          "residual": 14,
+          "after": 18,
+          "modelAfter": {
+            "R12": 3,
+            "R06": 3,
+            "R16": 4,
+            "R15": 2
+          },
+          "slots": [
+            "M29-I-W01",
+            "M29-I-W02",
+            "M29-I-W03",
+            "M29-I-W04"
+          ]
+        },
+        {
+          "id": "M29-I-wave02",
+          "type": "composite",
+          "earliest": 6,
+          "latest": 8,
+          "residual": 14,
+          "after": 18,
+          "modelAfter": {
+            "R07": 3,
+            "R16": 4,
+            "R15": 2
+          },
+          "slots": [
+            "M29-I-W05",
+            "M29-I-W06",
+            "M29-I-W07",
+            "M29-I-W08"
+          ]
+        },
+        {
+          "id": "M29-I-wave03",
+          "type": "composite",
+          "earliest": 9,
+          "latest": 11,
+          "residual": 14,
+          "after": 18,
+          "modelAfter": {
+            "R07": 3,
+            "R16": 4,
+            "SH": 3
+          },
+          "slots": [
+            "M29-I-W09",
+            "M29-I-W10",
+            "M29-I-W11",
+            "M29-I-W12"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M30",
+      "difficulty": "Inferno",
+      "n": 24,
+      "limit": 22,
+      "win": "all",
+      "targets": [],
+      "z": [
+        [
+          1,
+          16,
+          8,
+          23,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            9,
+            0,
+            13,
+            23
+          ],
+          [
+            0,
+            10,
+            23,
+            13
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            3,
+            5,
+            7
+          ],
+          [
+            17,
+            16,
+            20,
+            19
+          ]
+        ],
+        "building": [
+          [
+            15,
+            3,
+            18,
+            6
+          ],
+          [
+            3,
+            10,
+            5,
+            13
+          ]
+        ],
+        "rubble": [
+          [
+            14,
+            8,
+            16,
+            10
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M30-I-E01",
+          "k": "B02",
+          "l": "g",
+          "x": 8,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E02",
+          "k": "C",
+          "l": "g",
+          "x": 10,
+          "y": 4,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E03",
+          "k": "V",
+          "l": "b",
+          "x": 8,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E04",
+          "k": "V",
+          "l": "b",
+          "x": 20,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 11,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 8,
+          "y": 5,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 14,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E10",
+          "k": "B01",
+          "l": "g",
+          "x": 12,
+          "y": 6,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E11",
+          "k": "B01",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E12",
+          "k": "R16",
+          "l": "g",
+          "x": 8,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E13",
+          "k": "R16",
+          "l": "g",
+          "x": 7,
+          "y": 8,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E14",
+          "k": "SH",
+          "l": "g",
+          "x": 10,
+          "y": 7,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M30-I-E15",
+          "k": "SH",
+          "l": "g",
+          "x": 14,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "B02",
+          "r": 3,
+          "wi": 0,
+          "x": 21,
+          "y": 20,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              19
+            ],
+            [
+              20,
+              20
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W01",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 3,
+          "wi": 0,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              20,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-I-W02",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 3,
+          "wi": 0,
+          "x": 22,
+          "y": 7,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              6
+            ],
+            [
+              21,
+              7
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W03",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 3,
+          "wi": 0,
+          "x": 20,
+          "y": 5,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              5
+            ],
+            [
+              21,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W04",
+          "required": true
+        },
+        {
+          "k": "B02",
+          "r": 6,
+          "wi": 1,
+          "x": 21,
+          "y": 22,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              22
+            ],
+            [
+              22,
+              22
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-I-W05",
+          "required": true
+        },
+        {
+          "k": "C",
+          "r": 6,
+          "wi": 1,
+          "x": 21,
+          "y": 3,
+          "d": 1,
+          "alt": [
+            [
+              20,
+              3
+            ],
+            [
+              20,
+              4
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-I-W06",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 6,
+          "wi": 1,
+          "x": 19,
+          "y": 21,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              20
+            ],
+            [
+              18,
+              21
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W07",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 6,
+          "wi": 1,
+          "x": 0,
+          "y": 3,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              3
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W08",
+          "required": true
+        },
+        {
+          "k": "B02",
+          "r": 9,
+          "wi": 2,
+          "x": 21,
+          "y": 17,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              16
+            ],
+            [
+              20,
+              17
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-I-W09",
+          "required": true
+        },
+        {
+          "k": "R16",
+          "r": 9,
+          "wi": 2,
+          "x": 19,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              19,
+              1
+            ],
+            [
+              18,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M30-I-W10",
+          "required": true
+        },
+        {
+          "k": "B01",
+          "r": 9,
+          "wi": 2,
+          "x": 23,
+          "y": 5,
+          "d": 3,
+          "alt": [
+            [
+              23,
+              4
+            ],
+            [
+              22,
+              5
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M30-I-W11",
+          "required": true
+        },
+        {
+          "k": "V",
+          "r": 9,
+          "wi": 2,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M30-I-W12",
+          "required": true
+        }
+      ],
+      "waves": [
+        {
+          "id": "M30-I-wave01",
+          "type": "composite",
+          "earliest": 3,
+          "latest": 5,
+          "residual": 11,
+          "after": 15,
+          "modelAfter": {
+            "B02": 2,
+            "C": 4
+          },
+          "slots": [
+            "M30-I-W01",
+            "M30-I-W02",
+            "M30-I-W03",
+            "M30-I-W04"
+          ]
+        },
+        {
+          "id": "M30-I-wave02",
+          "type": "composite",
+          "earliest": 6,
+          "latest": 8,
+          "residual": 11,
+          "after": 15,
+          "modelAfter": {
+            "B02": 2,
+            "C": 4
+          },
+          "slots": [
+            "M30-I-W05",
+            "M30-I-W06",
+            "M30-I-W07",
+            "M30-I-W08"
+          ]
+        },
+        {
+          "id": "M30-I-wave03",
+          "type": "composite",
+          "earliest": 9,
+          "latest": 11,
+          "residual": 11,
+          "after": 15,
+          "modelAfter": {
+            "B02": 2,
+            "R16": 4
+          },
+          "slots": [
+            "M30-I-W09",
+            "M30-I-W10",
+            "M30-I-W11",
+            "M30-I-W12"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M31",
+      "difficulty": "Inferno",
+      "n": 26,
+      "limit": 18,
+      "win": "defense",
+      "targets": [],
+      "z": [
+        [
+          9,
+          10,
+          16,
+          15,
+          "both"
+        ],
+        [
+          3,
+          8,
+          7,
+          14,
+          "both"
+        ],
+        [
+          18,
+          12,
+          22,
+          18,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            0,
+            11,
+            25,
+            12
+          ],
+          [
+            12,
+            0,
+            13,
+            25
+          ],
+          [
+            0,
+            16,
+            25,
+            17
+          ]
+        ],
+        "building": [
+          [
+            5,
+            4,
+            7,
+            5
+          ],
+          [
+            18,
+            5,
+            20,
+            7
+          ],
+          [
+            6,
+            20,
+            8,
+            22
+          ],
+          [
+            18,
+            21,
+            20,
+            23
+          ]
+        ],
+        "fort": [
+          [
+            3,
+            8,
+            7,
+            8
+          ],
+          [
+            18,
+            18,
+            22,
+            18
+          ]
+        ]
+      },
+      "facilities": [
+        {
+          "id": "A",
+          "x": 5,
+          "y": 10,
+          "hp": 2400,
+          "def": 50
+        },
+        {
+          "id": "B",
+          "x": 19,
+          "y": 15,
+          "hp": 2100,
+          "def": 39
+        }
+      ],
+      "spawnMinDistance": 6,
+      "initial": [
+        {
+          "id": "M31-I-E01",
+          "k": "R12",
+          "l": "g",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E02",
+          "k": "W",
+          "l": "a",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E03",
+          "k": "V",
+          "l": "b",
+          "x": 3,
+          "y": 2,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E04",
+          "k": "V",
+          "l": "b",
+          "x": 2,
+          "y": 24,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E05",
+          "k": "V",
+          "l": "b",
+          "x": 3,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E06",
+          "k": "P",
+          "l": "b",
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "reused": false
+        },
+        {
+          "id": "M31-I-E07",
+          "k": "P",
+          "l": "b",
+          "x": 2,
+          "y": 23,
+          "d": 0,
+          "reused": false
+        },
+        {
+          "id": "M31-I-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 23,
+          "d": 0,
+          "reused": true,
+          "pri": "B"
+        },
+        {
+          "id": "M31-I-E09",
+          "k": "B01",
+          "l": "g",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E10",
+          "k": "B01",
+          "l": "g",
+          "x": 6,
+          "y": 3,
+          "d": 2,
+          "reused": true,
+          "pri": "A"
+        },
+        {
+          "id": "M31-I-E11",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 22,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E12",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E13",
+          "k": "S",
+          "l": "g",
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E14",
+          "k": "S",
+          "l": "g",
+          "x": 21,
+          "y": 0,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E15",
+          "k": "R11",
+          "l": "a",
+          "x": 21,
+          "y": 23,
+          "d": 0,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E16",
+          "k": "R11",
+          "l": "a",
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E17",
+          "k": "R02",
+          "l": "g",
+          "x": 18,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M31-I-E18",
+          "k": "R02",
+          "l": "g",
+          "x": 2,
+          "y": 21,
+          "d": 1,
+          "reused": true,
+          "pri": "A"
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "R12",
+          "r": 4,
+          "wi": 0,
+          "x": 24,
+          "y": 3,
+          "d": 3,
+          "alt": [
+            [
+              23,
+              3
+            ],
+            [
+              24,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W01",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B02",
+          "r": 4,
+          "wi": 0,
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "alt": [
+            [
+              4,
+              22
+            ],
+            [
+              3,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W02",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "W",
+          "r": 4,
+          "wi": 0,
+          "x": 20,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              20,
+              1
+            ],
+            [
+              19,
+              2
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-I-W03",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "P",
+          "r": 4,
+          "wi": 0,
+          "x": 0,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              1,
+              0
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-I-W04",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 4,
+          "wi": 0,
+          "x": 23,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              21,
+              0
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W05",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "R11",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 0,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              0
+            ],
+            [
+              24,
+              0
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-I-W06",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R12",
+          "r": 8,
+          "wi": 1,
+          "x": 24,
+          "y": 1,
+          "d": 3,
+          "alt": [
+            [
+              24,
+              0
+            ],
+            [
+              23,
+              1
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-I-W07",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        },
+        {
+          "k": "W",
+          "r": 8,
+          "wi": 1,
+          "x": 21,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              21,
+              1
+            ],
+            [
+              22,
+              2
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-I-W08",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "W",
+          "r": 4,
+          "wi": 0,
+          "x": 4,
+          "y": 23,
+          "d": 0,
+          "alt": [
+            [
+              4,
+              22
+            ],
+            [
+              3,
+              23
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-I-W09",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "P",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              23,
+              24
+            ],
+            [
+              22,
+              25
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M31-I-W10",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 8,
+          "wi": 1,
+          "x": 4,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              4,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W11",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "R11",
+          "r": 8,
+          "wi": 1,
+          "x": 23,
+          "y": 1,
+          "d": 2,
+          "alt": [
+            [
+              24,
+              1
+            ],
+            [
+              23,
+              2
+            ]
+          ],
+          "reused": true,
+          "l": "a",
+          "id": "M31-I-W12",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B02",
+          "r": 12,
+          "wi": 2,
+          "x": 6,
+          "y": 23,
+          "d": 0,
+          "alt": [
+            [
+              7,
+              23
+            ],
+            [
+              6,
+              24
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M31-I-W13",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "W",
+          "r": 12,
+          "wi": 2,
+          "x": 20,
+          "y": 3,
+          "d": 0,
+          "alt": [
+            [
+              19,
+              3
+            ],
+            [
+              21,
+              3
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M31-I-W14",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "P",
+          "r": 12,
+          "wi": 2,
+          "x": 24,
+          "y": 25,
+          "d": 0,
+          "alt": [
+            [
+              24,
+              24
+            ],
+            [
+              25,
+              25
+            ]
+          ],
+          "reused": false,
+          "l": "b",
+          "id": "M31-I-W15",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "B01",
+          "r": 12,
+          "wi": 2,
+          "x": 22,
+          "y": 4,
+          "d": 2,
+          "alt": [
+            [
+              22,
+              3
+            ],
+            [
+              21,
+              4
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W16",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "A"
+        },
+        {
+          "k": "S",
+          "r": 12,
+          "wi": 2,
+          "x": 25,
+          "y": 24,
+          "d": 3,
+          "alt": [
+            [
+              25,
+              23
+            ],
+            [
+              25,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W17",
+          "required": false,
+          "requiredForEarlyWin": true
+        },
+        {
+          "k": "R02",
+          "r": 12,
+          "wi": 2,
+          "x": 0,
+          "y": 22,
+          "d": 1,
+          "alt": [
+            [
+              0,
+              21
+            ],
+            [
+              1,
+              22
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M31-I-W18",
+          "required": false,
+          "requiredForEarlyWin": true,
+          "pri": "B"
+        }
+      ],
+      "waves": [
+        {
+          "id": "M31-I-wave01",
+          "type": "fixed",
+          "earliest": 4,
+          "latest": 4,
+          "slots": [
+            "M31-I-W01",
+            "M31-I-W02",
+            "M31-I-W03",
+            "M31-I-W04",
+            "M31-I-W05",
+            "M31-I-W09"
+          ]
+        },
+        {
+          "id": "M31-I-wave02",
+          "type": "fixed",
+          "earliest": 8,
+          "latest": 8,
+          "slots": [
+            "M31-I-W07",
+            "M31-I-W08",
+            "M31-I-W06",
+            "M31-I-W10",
+            "M31-I-W11",
+            "M31-I-W12"
+          ]
+        },
+        {
+          "id": "M31-I-wave03",
+          "type": "fixed",
+          "earliest": 12,
+          "latest": 12,
+          "slots": [
+            "M31-I-W13",
+            "M31-I-W14",
+            "M31-I-W15",
+            "M31-I-W16",
+            "M31-I-W17",
+            "M31-I-W18"
+          ]
+        }
+      ]
+    },
+    {
+      "m": "M32",
+      "difficulty": "Inferno",
+      "n": 28,
+      "limit": 28,
+      "win": "targets",
+      "targets": [
+        "M32-I-E01"
+      ],
+      "z": [
+        [
+          2,
+          22,
+          12,
+          27,
+          "both"
+        ],
+        [
+          15,
+          22,
+          25,
+          27,
+          "both"
+        ]
+      ],
+      "terrain": {
+        "road": [
+          [
+            11,
+            0,
+            16,
+            27
+          ],
+          [
+            0,
+            15,
+            27,
+            18
+          ]
+        ],
+        "forest": [
+          [
+            2,
+            5,
+            6,
+            9
+          ],
+          [
+            21,
+            5,
+            25,
+            9
+          ]
+        ],
+        "rubble": [
+          [
+            7,
+            11,
+            9,
+            13
+          ],
+          [
+            18,
+            11,
+            20,
+            13
+          ]
+        ]
+      },
+      "initial": [
+        {
+          "id": "M32-I-E01",
+          "k": "B03",
+          "l": "b",
+          "x": 12,
+          "y": 3,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E02",
+          "k": "B02",
+          "l": "g",
+          "x": 12,
+          "y": 10,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E03",
+          "k": "W",
+          "l": "a",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E04",
+          "k": "P",
+          "l": "b",
+          "x": 7,
+          "y": 12,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E05",
+          "k": "B01",
+          "l": "g",
+          "x": 5,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E06",
+          "k": "B01",
+          "l": "g",
+          "x": 22,
+          "y": 13,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E07",
+          "k": "B01",
+          "l": "g",
+          "x": 9,
+          "y": 14,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E08",
+          "k": "B01",
+          "l": "g",
+          "x": 20,
+          "y": 11,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E09",
+          "k": "R16",
+          "l": "g",
+          "x": 18,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        },
+        {
+          "id": "M32-I-E10",
+          "k": "SH",
+          "l": "g",
+          "x": 17,
+          "y": 9,
+          "d": 2,
+          "reused": true
+        }
+      ],
+      "reinforcements": [
+        {
+          "k": "B02",
+          "r": 6,
+          "wi": 0,
+          "x": 2,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "g",
+          "id": "M32-I-W01",
+          "required": false
+        },
+        {
+          "k": "R16",
+          "r": 6,
+          "wi": 0,
+          "x": 0,
+          "y": 19,
+          "d": 2,
+          "alt": [
+            [
+              0,
+              18
+            ],
+            [
+              1,
+              19
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-I-W02",
+          "required": false
+        },
+        {
+          "k": "SH",
+          "r": 6,
+          "wi": 0,
+          "x": 26,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              26,
+              13
+            ],
+            [
+              25,
+              14
+            ]
+          ],
+          "reused": true,
+          "l": "g",
+          "id": "M32-I-W03",
+          "required": false
+        },
+        {
+          "k": "W",
+          "r": 6,
+          "wi": 0,
+          "x": 25,
+          "y": 2,
+          "d": 2,
+          "alt": [
+            [
+              25,
+              1
+            ],
+            [
+              24,
+              2
+            ]
+          ],
+          "reused": false,
+          "l": "a",
+          "id": "M32-I-W04",
+          "required": false
+        },
+        {
+          "k": "P",
+          "r": 6,
+          "wi": 0,
+          "x": 3,
+          "y": 14,
+          "d": 2,
+          "alt": [
+            [
+              2,
+              14
+            ],
+            [
+              3,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M32-I-W05",
+          "required": false
+        },
+        {
+          "k": "P",
+          "r": 6,
+          "wi": 0,
+          "x": 24,
+          "y": 15,
+          "d": 2,
+          "alt": [
+            [
+              24,
+              14
+            ],
+            [
+              25,
+              15
+            ]
+          ],
+          "reused": true,
+          "l": "b",
+          "id": "M32-I-W06",
+          "required": false
+        }
+      ],
+      "waves": [
+        {
+          "id": "M32-I-wave01",
+          "type": "fixed",
+          "earliest": 6,
+          "latest": 6,
+          "slots": [
+            "M32-I-W01",
+            "M32-I-W02",
+            "M32-I-W03",
+            "M32-I-W04",
+            "M32-I-W05",
+            "M32-I-W06"
+          ]
+        }
+      ]
+    }
+  ]
+}

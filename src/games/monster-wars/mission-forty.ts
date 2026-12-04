@@ -1,3 +1,5 @@
+import { isThreeDifficulty } from './three-difficulty';
+import { threeMission } from './three-difficulty-maps';
 import { z } from 'zod';
 import source from '../../../docs/monster-wars/chapter-five-maps-draft.json';
 import { battleLayout, composeHardMission, hardStages } from './hard-missions';
@@ -22,6 +24,7 @@ const layouts=source.maps.filter(map=>map.m==='M40-1'||map.m==='M40-2').map(map=
 
 export function missionFortyStage(difficulty:Difficulty,stage:1|2):Mission {
   const id=stage===1?'M40-1':'M40-2';
+  if(isThreeDifficulty(difficulty))return threeMission(id,difficulty);
   const map=layouts.find(layout=>layout.m===id);
   if(!map)throw Error('M40の戦場データがありません: '+id);
   const [[left,top,right,bottom]]=map.z;
@@ -31,8 +34,8 @@ export function missionFortyStage(difficulty:Difficulty,stage:1|2):Mission {
     terrain:map.t,enemies:[],waves:[],goal:stage===1?'clear':'boss',
     briefing:stage===1?'必須増援を含む敵を全滅':'ジェネシオンを撃破',
   };
-  const layout=difficulty==='hard'?hardStages.get(id):{
-    m:id,n:map.n,limit:map.limit,win:map.win,...map.versions[difficulty==='easy'?'E':'N'],
+  const layout={
+    m:id,n:map.n,limit:map.limit,win:map.win,...map.versions.E,
   };
   if(!layout)throw Error('M40のHard配置がありません: '+id);
   return composeHardMission(base,layout);

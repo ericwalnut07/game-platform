@@ -262,7 +262,11 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   const area=options.fixed?options.fixed.filter(c=>w.indirect||w.shape==='perimeter'||lineOfSight(b,origin.at,c)):areaOf(b,u,w,origin.at,target.at,target.layer);
   const hits:Hit[]=[];
   for(const v of opposed(b,u)){
-    if(v.model==='facility'&&!w.facility)continue;
+    if(v.model==='facility'){
+      const allowed=b.mission==='M31'&&u.side==='enemy'?
+        ['armSoldoGun','armSoldoRocket','B01Gun','B01Claw','demolisherCannon'].includes(id):w.facility;
+      if(!allowed)continue;
+    }
     const groups=new Map<string|undefined,Map<string,ReturnType<typeof hitAmount>>>();
     const body=new Map<string,ReturnType<typeof hitAmount>>();
     groups.set(undefined,body);

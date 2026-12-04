@@ -1,3 +1,4 @@
+import { isThreeDifficulty, threeDifficulties } from './three-difficulty';
 import { missionFortyStage } from './mission-forty';
 import { designatedEquipment, designationTargets, compatible, duplicateRates, equipment, models, unlocks, modelFor, weapons, officialEquipmentCompatible, loadoutItemCost } from './catalog';
 import { ceiling, debrief, missionIds, missionFor, recommended } from './missions';
@@ -19,7 +20,7 @@ export type Campaign = {
 };
 export const freshCampaign = (edition?:'official'):Campaign => ({
   ...(edition?{edition,favorites:[]}:{}),
-  bestiary:[],open:edition?officialRewards('easy',0):[...unlocks[0]],wins:{},xp:0,levels:{},merits:{},nextBattle:1,receipts:{},
+  bestiary:[],open:edition?officialRewards('normal',0):[...unlocks[0]],wins:{},xp:0,levels:{},merits:{},nextBattle:1,receipts:{},
   roster:['tank','tank','apc','apc','infantry','infantry'].map(model=>({
     model,weapons:model==='tank'?['W09']:model==='infantry'?['W01']:[],equipment:[],
   })),
@@ -36,8 +37,12 @@ export function allocate(c:Campaign,group:string,requested:number):Campaign {
   const current=c.levels[group]??0, amount=Math.min(requested,c.xp,totalXp(50)-current);
   return amount>0?{...c,xp:c.xp-amount,levels:{...c.levels,[group]:current+amount}}:c;
 }
-export const meritLevel = (amount:number,threshold:number) => [1,3,6,10,15].filter(n=>amount>=n*threshold).length;
-export const meritRanks = (c:Campaign,id:string) => (modelFor(id).merits??[]).map(m=>meritLevel(c.merits[id]?.[m.metric]??0,m.threshold));
+export const meritThreshold=(base:number,multiplier:number,official=false)=>
+  official?Math.ceil(base*multiplier*4/5):base*multiplier;
+export const meritLevel = (amount:number,threshold:number,official=false) =>
+  [1,3,6,10,15].filter(n=>amount>=meritThreshold(threshold,n,official)).length;
+export const meritRanks = (c:Campaign,id:string) => (modelFor(id).merits??[]).map(m=>
+  meritLevel(c.merits[id]?.[m.metric]??0,m.threshold,c.edition==='official'));
 export function rosterCosts(roster:RosterEntry[],edition?:Campaign['edition']){
   const groups:Record<string,number>={},copies:Record<string,number>={};
   const entries=roster.map((entry,index)=>({entry,index})).sort((a,b)=>
@@ -55,8 +60,8 @@ export function rosterCosts(roster:RosterEntry[],edition?:Campaign['edition']){
 export const rosterCost=(roster:RosterEntry[],edition?:Campaign['edition'])=>rosterCosts(roster,edition).reduce((sum,c)=>sum+c.total,0);
 export const key=(id:string,d:Difficulty)=>d+':'+id;
 export const campaignMissionIds = (c:Campaign):readonly [string,...string[]] => c.edition==='official'?playableOfficialIds:missionIds;
-export function available(c:Campaign,id:string,d:OfficialDifficulty){
-  if(c.edition==='official')return !!officialVariant(id,d)&&officialStageUnlocked(c.wins,d,id);
+export function available(c:Campaign,id:string,d:Difficulty){
+  if(c.edition==='official')return isThreeDifficulty(d)&&!!officialVariant(id,d)&&officialStageUnlocked(c.wins,d,id);
   if(d!=='easy'&&d!=='normal')return false;
   const ids=campaignMissionIds(c);
   const i=ids.indexOf(id);
@@ -93,18 +98,18 @@ export function missionFortyPendingEnemies(d:Difficulty):string[]{
     .filter(({model})=>!rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
 }
 export function missionFortySortieError(c:Campaign,d:Difficulty){
-  if(!officialStageUnlocked(c.wins,d,'M40'))return '未解禁';
-  if(missionFortyPendingEnemies(d).length)return '敵の戦闘処理を実装中';
-  return '二段階作戦の出撃接続を実装中';
+  if(!available(c,'M40',d))return '未解禁';
+  return missionFortyPendingEnemies(d).length?'敵の戦闘処理を実装中':'';
 }
 export type DirectSortie = {mission:string; difficulty:Difficulty; stage?:1|2};
 export function directMission(id:string,d:Difficulty,stage?:1|2){
+  if(!isThreeDifficulty(d))return undefined;
   if(id==='M40')return missionFortyStage(d,stage??1);
   if(stage!==undefined)return undefined;
   return officialVariant(id,d)?missionFor(id,undefined,d):undefined;
 }
 export function directPendingEnemies(id:string,d:Difficulty,stage?:1|2){
-  if(id==='M40'&&stage===undefined)return missionFortyPendingEnemies(d);
+  if(id==='M40'&&stage===undefined&&isThreeDifficulty(d))return missionFortyPendingEnemies(d);
   const m=directMission(id,d,stage);
   return [...new Set((m?[...m.enemies,...m.waves]:[]).filter(({model})=>
     !rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
@@ -115,8 +120,8 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
   const c=freshCampaign('official');
   const assumedWins:Record<string,number>={};
   // Prior difficulty routes include their finale. The selected route ends before this mission.
-  for(const difficulty of ['easy','normal','hard'] as const){
-    const limit=difficulty===d?m.number-1:40;
+  for(const difficulty of threeDifficulties){
+    const limit=difficulty===d?m.number-1:d==='hard'&&difficulty==='normal'?m.number:40;
     for(let n=1;n<=limit;n++)assumedWins[key('M'+String(n).padStart(2,'0'),difficulty)]=1;
     if(difficulty===d)break;
   }
@@ -125,14 +130,13 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
   return c;
 }
 export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,stage?:1|2){
-  const trial=direct&&c.edition==='official'?directMission(id,d,stage):undefined;
-  if(direct){
+  if(!direct&&!available(c,id,d))return '前のミッションをクリアしてください';
+  const trial=c.edition==='official'?directMission(id,d,stage):undefined;
+  if(c.edition==='official'){
     if(!trial)return 'この作戦は未実装です';
+    if(trial.corePending)return '未接続：'+trial.corePending;
     const pending=directPendingEnemies(id,d,stage);
     if(pending.length)return '敵の戦闘処理を実装中：'+pending.map(id=>models[id]?.name??id).join('、');
-  }else{
-    if(c.edition==='official'&&id==='M40')return missionFortySortieError(c,d);
-    if(!available(c,id,d))return '前のミッションをクリアしてください';
   }
   if(!c.roster.length)return '出撃部隊を編成してください';
   if(!c.roster.every(e=>validEntry(c,e)))return '編成または装備に使用できない項目があります';
@@ -142,18 +146,14 @@ export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,sta
   const cap=trial?ceiling(trial,d):c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }
-// Chapter five's adopted first-clear and replay EXP.
-export const finalMissionExp={easy:[672,201],normal:[1141,456],hard:[3253,1951]} as const;
 export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Record<string,Stats>,stage?:1|2):Campaign {
   if(Object.hasOwn(c.receipts,battle))return c;
   const finalMission=id==='M40';
   if(finalMission){
-    if(c.edition!=='official'||stage!==2||!officialStageUnlocked(c.wins,d,id))return c;
+    if(c.edition!=='official'||stage!==2||!available(c,id,d))return c;
   }else if((c.edition==='official'||isOfficialMissionId(id))&&!available(c,id,d))return c;
   const k=key(id,d),wins=c.wins[k]??0,i=campaignMissionIds(c).indexOf(id);
-  const reward=finalMission?{
-    first:finalMissionExp[d][0],repeat:finalMissionExp[d][1],unlocks:officialRewards(d,40),
-  }:c.edition==='official'?officialVariant(id,d)?.reward:undefined;
+  const reward=c.edition==='official'?officialVariant(id,d)?.reward:undefined;
   const xp=reward?(wins?reward.repeat:reward.first):debrief(d,!wins);
   const next:Campaign={...c,open:[...new Set([...c.open,...(reward?.unlocks??unlocks[i+1]??[])])],wins:{...c.wins,[k]:wins+1},xp:c.xp+xp,merits:{...c.merits},receipts:{...c.receipts,[battle]:xp}};
   for(const [model,stats] of Object.entries(merits)){

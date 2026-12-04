@@ -6,8 +6,8 @@ export type Direction = 0 | 1 | 2 | 3;
 export type Layer = 'ground' | 'air';
 export type Size = 1 | 2 | 3 | 4 | 'long';
 export type Attribute = 'gun' | 'shell' | 'blast' | 'heat' | 'cold' | 'electric' | 'beam' | 'impact';
-export type Terrain = 'plain' | 'road' | 'forest' | 'rubble' | 'building';
-export type Difficulty = 'easy' | 'normal' | 'hard';
+export type Terrain = 'plain' | 'road' | 'forest' | 'rubble' | 'building' | 'mountain' | 'water' | 'fort';
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'inferno';
 export type Side = 'player' | 'enemy';
 export type Metric = 'kills' | 'damage' | 'gun' | 'shell' | 'ground' | 'antiAirGun' | 'moved' | 'area' | 'large' | 'frontal' | 'healed' | 'repair' | 'supplied' | 'supply' | 'multiHit' | 'movedFour' | 'damageTaken' | 'longRangeDamage' | 'airKills' | 'airDamage' | 'blastDamage' | 'partDamage' | 'commandBonusDamage' | 'commandTargets' | 'commandedDamage' | 'flankDamage' | 'movedThree' | 'robotElectric' | 'longRangeAir' | 'selectedDamage' | 'largeBlast' | 'effectiveSupport' | 'aaReactionDamage' | 'airPartBodyDamage' | 'analysedDamage' | 'analysisBonus' | 'analysisCount' | 'barrierReduction' | 'blastCells' | 'blockedMovement' | 'effectiveBarrier' | 'effectiveBind' | 'effectiveChill' | 'effectiveChillFreeze' | 'effectiveDisruption' | 'effectiveMovement' | 'fortReduction' | 'fortUses' | 'multiEntityDamage' | 'piercingDamage' | 'weakenedDamage';
 export type Pose = { at: Cell; facing: Direction; flightLayer?:Layer|undefined };
@@ -35,7 +35,7 @@ export type Model = {
 export type Equipment = { name: string; cost: number; description: string; corePending?:boolean };
 export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; automatic?:boolean; equipmentTargets?: Partial<Record<'P24'|'P26'|'P28'|'P37'|'P30',string>> };
 export type Placement = Pose & { model: string; id: string; priority?: boolean; priorityFacility?: string };
-export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean; requiredForEarlyWin?:boolean };
+export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean; requiredForEarlyWin?:boolean; trigger?:{id:string;type:'fixed'|'composite';earliest:number;latest:number;slots:string[];residual?:number|undefined;after?:number|undefined;modelAfter?:Record<string,number>|undefined} };
 export type Mission = {
   name: string; number: number; size: number; limit: number; zone: Rectangle;
   terrain: Partial<Record<Terrain, Rectangle[]>>;
@@ -46,5 +46,6 @@ export type Mission = {
   bossModel?:string;
   defeatTargets?:[string, ...string[]];
   defenseLine?: {target:string; southFromY:number};
+  formal?:true; corePending?:string; bossActions?:[number,number,number,number];
   requiredDefenders?:string[]; enemies: Placement[]; waves: Spawn[]; goal: 'clear' | 'defend' | 'boss'; briefing: string;
 };

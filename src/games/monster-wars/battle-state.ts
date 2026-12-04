@@ -1,3 +1,4 @@
+import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import { missionFortyStage } from './mission-forty';
 import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
@@ -6,7 +7,7 @@ import { level, meritRanks, type Campaign, type Stats } from './campaign';
 import { cellsOf, dirs, footprint, inRect, occupied, placement } from './grid';
 import { available, directMission, rosterEntryReady, sortieError } from './campaign';
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
-import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
+import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission, Placement, Pose, Rectangle, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
@@ -93,6 +94,8 @@ export function genesionEvolutionBonus(u:Unit,group:GenesionEvolution,normal:num
 }
 export function genesionActions(b:Battle,u:Unit){
   const phase=u.genesionForm??'bio-dominant';
+  const actions=b.mission==='M40'&&b.stage===2?battleMission(b).bossActions:undefined;
+  if(actions)return actions[phase==='bio-dominant'?0:phase==='mechanical-dominant'?1:phase==='fusion-collapse'?3:2];
   if(phase==='bio-dominant')return 1;
   if(phase==='mechanical-dominant')return b.difficulty==='hard'?2:1;
   return b.difficulty==='easy'||phase==='fusion-collapse'?1:2;
@@ -178,15 +181,18 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   return {...p,...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
+export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
+  [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
-  if(direct){
-    const gate=sortieError(c,mission,difficulty,true,trialStage);
+  if(direct||c.edition==='official'){
+    const gate=sortieError(c,mission,difficulty,direct,trialStage);
     if(gate)throw Error(gate);
   }
   if(!direct&&(c.edition==='official'||/^M[0-9]{2}$/.test(mission))&&!available(c,mission,difficulty))throw Error('この作戦には出撃できません');
   if(c.roster.some(entry=>!rosterEntryReady(entry)))throw Error('未接続のモデル・武装・追加装備が編成されています');
-  const m=(direct?directMission(mission,difficulty,trialStage):undefined)??missionFor(mission,undefined,difficulty),l=recommended(m,difficulty),scale=enemyScale(difficulty);
+  const m=(c.edition==='official'?directMission(mission,difficulty,trialStage):undefined)??missionFor(mission,undefined,difficulty);
+  const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
   const b:Battle={id:c.nextBattle,rules:3,mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
@@ -229,7 +235,8 @@ export function advanceMissionForty(b:Battle){
   if(b.mission!=='M40'||b.stage===2||b.trialStage===1||b.result!=='win')return;
   const mission=missionFortyStage(b.difficulty,2);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
-  const units=mission.enemies.map(p=>unit(p,'enemy',recommended(mission,b.difficulty),enemyScale(b.difficulty)));
+  const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
+  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;

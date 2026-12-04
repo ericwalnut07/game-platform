@@ -45,7 +45,7 @@ export function settleBattle(before:Campaign,battle:Battle):{campaign:Campaign;b
   return {campaign:after,battle:{...resolved,report}};
 }
 
-export function meritRanksGained(change:MeritChange){
+export function meritRanksGained(change:MeritChange,official=false){
   const m=modelFor(change.model).merits![change.index]!;
-  return {from:meritLevel(change.before,m.threshold),to:meritLevel(change.after,m.threshold)};
+  return {from:meritLevel(change.before,m.threshold,official),to:meritLevel(change.after,m.threshold,official)};
 }

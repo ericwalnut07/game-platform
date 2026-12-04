@@ -1,5 +1,6 @@
+import { officialExp } from './three-difficulty';
 import { equipment, models, unlocks, weapons } from './catalog';
-import { ceiling, debrief, missionFor, officialHardMission, officialMissionSources, recommendedLevel } from './missions';
+import { ceiling, missionFor, recommended } from './missions';
 import { missionIdsOfficial, officialDifficulties, officialEquipmentIds, officialFixedWeapons, officialNewModels, officialWeaponIds, officialMissionIndex, type OfficialDifficulty } from './official-ids';
 import { officialRewards } from './official-unlocks';
 import { cellsOf, inside } from './grid';
@@ -27,28 +28,20 @@ export type OfficialMission = {
 };
 export const officialMissions:readonly OfficialMission[] = missionIdsOfficial.map((id,i)=>{
   const number=i+1,chapter=Math.ceil(number/8);
-  const source=Object.hasOwn(officialMissionSources,id)?officialMissionSources[id as keyof typeof officialMissionSources]:undefined;
-  if(!source)return {id,number,chapter,...(id==='M16'?{source:'MVP03'}:{}),difficulties:{}};
-  const mission=missionFor(source);
-  const hard=officialHardMission(id)!;
-  const variant=(difficulty:'easy'|'normal'):DifficultyOverride=>({
-    recommended:recommendedLevel(number,difficulty),cost:ceiling(mission,difficulty),
-    reward:{first:debrief(difficulty,true),repeat:debrief(difficulty,false),unlocks:officialRewards(difficulty,number)},
-  });
-  return {id,number,chapter,source,name:mission.name,briefing:mission.briefing,size:mission.size,
-    limit:mission.limit,goal:mission.goal,terrain:mission.terrain,zones:[{area:mission.zone}],
-    facilities:mission.goal==='defend'?[[8,11]]:[],minimum:{total:1},
-    defeat:mission.goal==='defend'?['allPlayersDefeated','facilityDestroyed']:['roundLimit','allPlayersDefeated'],
-    enemies:mission.enemies,reinforcements:mission.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
-    difficulties:{easy:variant('easy'),normal:variant('normal'),hard:{
-      recommended:recommendedLevel(number,'hard'),cost:ceiling(hard,'hard'),
-      reward:{first:debrief('hard',true),repeat:debrief('hard',false),unlocks:officialRewards('hard',number)},
-      enemies:hard.enemies,reinforcements:hard.waves.map(({round,...wave})=>({...wave,trigger:{round}})),
-    }}};
+  const mission=missionFor(id,undefined,'normal');
+  const difficulties=Object.fromEntries(officialDifficulties.map(d=>{
+    const m=missionFor(id,undefined,d);
+    return [d,{recommended:recommended(m,d),cost:ceiling(m,d),reward:{
+      first:officialExp(number,d,true),repeat:officialExp(number,d,false),unlocks:officialRewards(d,number),
+    },enemies:m.enemies,reinforcements:m.waves.map(({round,...wave})=>({...wave,trigger:{round}}))}];
+  }));
+  return {id,number,chapter,name:mission.name,briefing:mission.briefing,size:mission.size,
+    limit:mission.limit,goal:mission.goal,terrain:mission.terrain,zones:mission.deployment!.zones,
+    enemies:mission.enemies,difficulties};
 });
 
 export const modelDirectionKey = (model:string,direction:'SE'|'SW'|'NE'|'NW')=>model+'-'+direction;
-export const officialVariant = (id:string,difficulty:OfficialDifficulty)=>officialMissions[officialMissionIndex(id)]?.difficulties[difficulty];
+export const officialVariant = (id:string,difficulty:import('./types').Difficulty)=>difficulty==='easy'?undefined:officialMissions[officialMissionIndex(id)]?.difficulties[difficulty];
 
 export function validateOfficialContent(missions:readonly OfficialMission[]=officialMissions, release=false):string[]{
   const errors:string[]=[];
@@ -85,16 +78,18 @@ export function validateOfficialContent(missions:readonly OfficialMission[]=offi
       if(!variant.reward||variant.cost===undefined||!nonnegative(variant.cost)||!variant.recommended||!nonnegative(variant.recommended))fail('playable variant');
       if(variant.reward&&(!nonnegative(variant.reward.first)||!nonnegative(variant.reward.repeat)||
         variant.reward.unlocks.some(id=>!knownItem(id))))fail('reward or unlock');
+      const layout=missionFor(m.id,undefined,difficulty as OfficialDifficulty);
+      const validCell=(cell:Cell)=>cell.every(nonnegative)&&inside(cell,layout.size);
       const enemies=variant.enemies??m.enemies??[],waves=variant.reinforcements??m.reinforcements??[];
       if(new Set([...enemies,...waves].map(p=>p.id)).size!==enemies.length+waves.length)fail('unit IDs');
       const occupied=new Set<string>();
       for(const p of [...enemies,...waves] as (EnemyPlacement|OfficialReinforcement)[]){
         if(!Object.hasOwn(models,p.model)||('weapons' in p&&p.weapons?.some(id=>!Object.hasOwn(weapons,id)))){fail('enemy reference');continue;}
-        const valid=(at:Cell)=>cellsOf({...p,at,hp:1}).every(cell=>onMap(cell.at));
+        const valid=(at:Cell)=>cellsOf({...p,at,hp:1}).every(cell=>validCell(cell.at));
         if(!valid(p.at))fail('placement');
         if('trigger' in p){
           if(p.alternatives.some(at=>!valid(at)))fail('reinforcement alternatives');
-          if('round' in p.trigger&&(!nonnegative(p.trigger.round)||p.trigger.round<1||p.trigger.round>(difficulty==='hard'?(officialHardMission(m.id)?.limit??0):(m.limit??0))))fail('reinforcement round');
+          if('round' in p.trigger&&(!nonnegative(p.trigger.round)||p.trigger.round<1||p.trigger.round>layout.limit))fail('reinforcement round');
         }else for(const cell of cellsOf({...p,hp:1})){
           const key=cell.layer+':'+cell.at.join(',');
           if(occupied.has(key))fail('overlap');

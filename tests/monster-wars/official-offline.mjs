@@ -35,42 +35,53 @@ try {
       await page.getByText('正式版・内部開発ビルド',{exact:true}).waitFor();
       await click(page,'新規開始');
       await page.locator('[data-value="M01"]').waitFor();
-      assert.equal(await page.locator('.mission').count(),3);
+      assert.equal(await page.locator('.mission').count(),40);
       assert.equal(await page.locator('[data-value="M02"]').isDisabled(),true);
-      const fresh=await inspect(page,'monster-wars-official');
+      const fresh=await inspect(page,'monster-wars-official-v2');
       assert.equal(fresh.edition,'official');
       assert.equal(fresh.payload.campaign.xp,0);
       assert.deepEqual(fresh.payload.campaign.wins,{});
       const {checksum:_,...body}=structuredClone(fresh);
-      body.payload.campaign.wins={'easy:M01':1,'easy:M02':1};
+      body.payload.campaign.wins={'normal:M01':1,'normal:M02':1};
       let hash=2166136261;
       for(const code of JSON.stringify(body).split(''))hash=Math.imul(hash^code.charCodeAt(0),16777619);
       const completed={...body,checksum:(hash>>>0).toString(16)};
       await page.locator('#import').setInputFiles(fixture('completed.json',completed));
       await click(page,'作戦司令部');
-      await page.locator('.mission[data-value="M40"]').click();
-      assert.equal(await page.getByRole('button',{name:'編成へ進む',exact:true}).isDisabled(),true);
-      const normalBefore=await inspect(page,'monster-wars-official');
+      assert.equal(await page.locator('.mission[data-value="M40"]').isDisabled(),true);
+      const normalBefore=await inspect(page,'monster-wars-official-v2');
       await click(page,'内部試遊・直接出撃');
-      assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),0);
-      for(const d of ['easy','normal','hard']){
+      assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),3);
+      for(const d of ['normal','hard','inferno']){
         await page.locator('[data-value="M40:'+d+'"]').click();
+        if(d==='inferno'){
+          await page.getByText(/敵の戦闘処理を実装中：.*レジストライカー/).first().waitFor();
+          await page.reload();
+          await click(page,'内部試遊・直接出撃');
+          continue;
+        }
         await click(page,'配置へ');
         await click(page,'出撃');
         await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-        const m40=await inspect(page,'monster-wars-direct-'+d+'-M40');
+        const m40=await inspect(page,'monster-wars-v2-direct-'+d+'-M40');
         assert.equal(m40.payload.battle.stage,1);
         assert.equal(m40.payload.battle.difficulty,d);
         await page.reload();
         await click(page,'内部試遊・直接出撃');
       }
-      for(const d of ['easy','normal','hard'])for(const stage of [1,2]){
+      for(const d of ['normal','hard','inferno'])for(const stage of [1,2]){
         const option=page.locator('[data-value="M40:'+d+':'+stage+'"]');
         await option.click();
+        if(d==='inferno'&&stage===1){
+          await page.getByText(/敵の戦闘処理を実装中：.*レジストライカー/).first().waitFor();
+          await page.reload();
+          await click(page,'内部試遊・直接出撃');
+          continue;
+        }
         await click(page,'配置へ');
         await click(page,'出撃');
         await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-        const battle=(await inspect(page,'monster-wars-direct-'+d+'-M40-'+stage)).payload.battle;
+        const battle=(await inspect(page,'monster-wars-v2-direct-'+d+'-M40-'+stage)).payload.battle;
         assert.equal(battle.stage,stage);
         assert.equal(battle.trialStage,stage);
         await page.reload();
@@ -86,24 +97,24 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const trial=await inspect(page,'monster-wars-direct-hard-M02');
+      const trial=await inspect(page,'monster-wars-v2-direct-hard-M02');
       assert.equal(trial.payload.battle.difficulty,'hard');
       assert.deepEqual(trial.payload.campaign.roster[0].weapons,[]);
-      assert.deepEqual(await inspect(page,'monster-wars-official'),normalBefore);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),normalBefore);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      assert.deepEqual(await inspect(page,'monster-wars-direct-hard-M02'),trial);
+      assert.deepEqual(await inspect(page,'monster-wars-v2-direct-hard-M02'),trial);
       await page.locator('[data-menu="options"] summary').click();
       await click(page,'撤退');
       await page.getByRole('heading',{name:'内部試遊結果'}).waitFor();
       await click(page,'試遊作戦の選択に戻る');
       await click(page,'通常進行に戻る');
-      assert.deepEqual(await inspect(page,'monster-wars-official'),normalBefore);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),normalBefore);
       await page.locator('#import').setInputFiles(fixture('trial.json',trial));
       await page.getByText('セーブの内容・バージョンを確認できません',{exact:true}).waitFor();
-      assert.deepEqual(await inspect(page,'monster-wars-official'),normalBefore);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),normalBefore);
       await page.locator('#import').setInputFiles(fixture('fresh.json',fresh));
       await click(page,'作戦司令部');
       await click(page,'編成へ進む');
@@ -130,7 +141,7 @@ try {
       await selectedColor('control-manual','rgb(50, 140, 239)');
       await click(page,'オートへ切替');
       await selectedColor('control-auto','rgb(109, 218, 136)');
-      const battle=await inspect(page,'monster-wars-official');
+      const battle=await inspect(page,'monster-wars-official-v2');
       assert.equal(battle.payload.campaign.roster[0].automatic,true);
       assert.equal(battle.payload.battle.units.find(unit=>unit.id==='P01').automatic,true);
       assert.equal(battle.payload.battle.mission,'M01');
@@ -141,11 +152,11 @@ try {
 
       await page.locator('#import').setInputFiles(fixture('prototype.json',before));
       await page.getByText('セーブの内容・バージョンを確認できません',{exact:true}).waitFor();
-      assert.deepEqual(await inspect(page,'monster-wars-official'),battle);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),battle);
 
       await page.locator('#import').setInputFiles(fixture('official.json',fresh));
       await page.getByRole('button',{name:'作戦司令部',exact:true}).waitFor();
-      const imported=await inspect(page,'monster-wars-official');
+      const imported=await inspect(page,'monster-wars-official-v2');
       assert.equal(imported.payload.battle,undefined);
       const other=await context.newPage();
       await other.goto(url);
@@ -155,7 +166,7 @@ try {
       other.on('dialog',dialog=>dialog.accept());
       await other.locator('#import').setInputFiles(fixture('stale.json',fresh));
       await other.getByText('別の画面がセーブを更新しました。再読み込みしてください',{exact:true}).waitFor();
-      const current=await inspect(page,'monster-wars-official');
+      const current=await inspect(page,'monster-wars-official-v2');
       assert.equal(current.payload.battle.mission,'M01');
 
       await page.evaluate(()=>{
@@ -167,15 +178,15 @@ try {
       });
       await page.locator('#import').setInputFiles(fixture('write-failure.json',fresh));
       await page.getByText('test write failure',{exact:true}).waitFor();
-      assert.deepEqual(await inspect(page,'monster-wars-official'),current);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),current);
       await page.reload();
       await page.getByRole('button',{name:'戦闘を再開',exact:true}).waitFor();
       const corrupt={...current,checksum:'bad'};
-      await inspect(page,'monster-wars-official',corrupt);
+      await inspect(page,'monster-wars-official-v2',corrupt);
       await page.reload();
       await page.getByRole('button',{name:'新規開始',exact:true}).waitFor();
       assert.equal(await page.getByRole('button',{name:'新規開始',exact:true}).isDisabled(),true);
-      assert.deepEqual(await inspect(page,'monster-wars-official'),corrupt);
+      assert.deepEqual(await inspect(page,'monster-wars-official-v2'),corrupt);
       assert.deepEqual(await inspect(page,'monster-wars'),before);
     } finally {
       await context.close();

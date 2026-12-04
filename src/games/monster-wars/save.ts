@@ -9,7 +9,7 @@ import { meritId } from './official-ids';
 import type { Cell, RulesVersion } from './types';
 
 export type Progress = { campaign:Campaign; battle?:Battle|undefined };
-export const officialSaveVersions = {schemaVersion:1,rulesVersion:1,contentVersion:1} as const;
+export const officialSaveVersions = {schemaVersion:1,rulesVersion:1,contentVersion:2} as const;
 export type SaveEdition = 'prototype'|'official';
 export type Envelope = {
   gameId:'monster-wars';
@@ -72,9 +72,9 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
   return (!b.automation||(rules>=2&&b.side==='player'&&!b.result&&['run','end'].includes(b.automation)))&&integer(b.id,1,c.nextBattle-1)&&integer(b.round,1,m.limit)&&integer(b.revision)&&
-    b.size===m.size&&(['easy','normal'].includes(b.difficulty)||c.edition==='official'&&b.difficulty==='hard')&&['player','enemy'].includes(b.side)&&
+    b.size===m.size&&(c.edition==='official'?['normal','hard','inferno'].includes(b.difficulty):['easy','normal'].includes(b.difficulty))&&['player','enemy'].includes(b.side)&&
     (!b.result||['win','loss','retreat'].includes(b.result))&&Array.isArray(b.terrain)&&b.terrain.length===b.size*b.size&&
-    b.terrain.every(t=>['plain','road','forest','rubble','building'].includes(t))&&Array.isArray(b.units)&&
+    b.terrain.every(t=>['plain','road','forest','rubble','building','mountain','water','fort'].includes(t))&&Array.isArray(b.units)&&
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&
       (u.flightLayer===undefined||!!models[u.model]?.airMove&&['ground','air'].includes(u.flightLayer))&&
@@ -113,7 +113,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (!u.burn||integer(u.burn.remaining,1,4)&&b.units.some(s=>s.id===u.burn?.source))&&
       (u.usedOrgans===undefined||u.model==='B04'&&Array.isArray(u.usedOrgans)&&
         new Set(u.usedOrgans).size===u.usedOrgans.length&&u.usedOrgans.every(id=>id==='wings'||Object.hasOwn(u.partMax,id)))&&
-      (u.attacksLeft===undefined||(u.model==='B04'||b.difficulty==='hard')&&integer(u.attacksLeft,0,u.model==='B04'?2:models[u.model]?.hardActions??0))&&
+      (u.attacksLeft===undefined||(u.model==='B04'||['hard','inferno'].includes(b.difficulty))&&integer(u.attacksLeft,0,u.model==='B04'?3:models[u.model]?.hardActions??0))&&
       (!u.flightBlock||!!models[u.model]?.airMove&&integer(u.flightBlock.through,b.round-1,b.round+2)&&u.flightBlock.immuneThrough===u.flightBlock.through+1)&&
       (!u.chill||integer(u.chill.through,b.round,b.round+3)&&b.units.some(s=>s.id===u.chill?.source)))&&
     occupied(b).size===b.units.filter(u=>u.hp>0).flatMap(cellsOf).length&&
@@ -137,7 +137,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype',direct?:Dir
       !integer(e.revision,1)||typeof e.saveId!=='string'||!e.payload)throw Error();
     const {campaign,battle:b}=e.payload;
     if(official?campaign.edition!=='official':campaign.edition!==undefined)throw Error();
-    if(official&&(!Object.keys(campaign.wins).every(key=>/^(easy|normal|hard):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
+    if(official&&(!Object.keys(campaign.wins).every(key=>/^(normal|hard|inferno):M(?:0[1-9]|[1-3][0-9]|40)$/.test(key))||
       b&&(b.rules!==3||b.trialStage!==direct?.stage||b.trialStage!==undefined&&b.stage!==b.trialStage||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;

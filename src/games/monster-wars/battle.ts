@@ -1,6 +1,7 @@
+import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionOrgan, canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { advanceMissionForty, battleMission, clearIssuedSupport, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -109,19 +110,32 @@ function missionResult(b:Battle,atEnd=false){
   }
 }
 function placeReinforcements(b:Battle){
-  const m=battleMission(b),l=recommended(m,b.difficulty,b.rules),scale=enemyScale(b.difficulty);
+  const m=battleMission(b),[l,scale]=battleEnemyGrowth(m,b.difficulty,b.rules);
   const facilityCells=b.units.filter(u=>u.model==='facility').flatMap(cellsOf);
   const minDistance=m.facilitySpawnDistance??2;
+  const live=b.units.filter(u=>u.side==='enemy'&&u.hp>0);
+  const eligible=new Set<string>();
+  for(const {trigger} of m.waves){
+    if(!trigger||eligible.has(trigger.id)||b.round<trigger.earliest)continue;
+    const remaining=trigger.slots.filter(id=>!b.spawned.includes(id)).length;
+    if(b.round>=trigger.latest||trigger.type==='fixed'||(
+      live.length<=(trigger.residual??Infinity)&&live.length+remaining<=(trigger.after??Infinity)&&
+      Object.entries(trigger.modelAfter??{}).every(([key,max])=>{
+        const model=resolveThreeEnemy(key);
+        return live.filter(u=>u.model===model).length+m.waves.filter(w=>trigger.slots.includes(w.id)&&
+          w.model===model&&!b.spawned.includes(w.id)).length<=max;
+      })))eligible.add(trigger.id);
+  }
   for(const wave of m.waves){
-    if(b.spawned.includes(wave.id)||wave.round>b.round)continue;
+    if(b.spawned.includes(wave.id)||wave.round>b.round||wave.trigger&&!eligible.has(wave.trigger.id))continue;
     const reserved=occupied(b);
     for(const other of m.waves.filter(s=>s.id!==wave.id&&!b.spawned.includes(s.id))){
       for(const at of [other.at,...other.alternatives])for(const c of cellsOf({...other,at,hp:1}))reserved.add(c.layer+':'+c.at);
     }
     const candidates=[wave.at,...wave.alternatives];
-    if(b.difficulty!=='hard')for(let d=1;d<=2;d++)for(let y=wave.at[1]-d;y<=wave.at[1]+d;y++)for(let x=wave.at[0]-d;x<=wave.at[0]+d;x++)
+    if(m.formal||b.difficulty!=='hard')for(let d=1;d<=2;d++)for(let y=wave.at[1]-d;y<=wave.at[1]+d;y++)for(let x=wave.at[0]-d;x<=wave.at[0]+d;x++)
       if(distance([x,y],wave.at)===d)candidates.push([x,y]);
-    const at=candidates.find(at=>placement(b,wave.model,{at,facing:wave.facing},reserved)&&
+    const at=candidates.find(at=>placement(b,wave.model,{...wave,at},reserved)&&
       (!m.deployment||cellsOf({...wave,at,hp:1}).every(c=>!m.deployment!.zones.some(z=>inRect(c.at,z.area))))&&
       cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)));
     if(at){
@@ -145,7 +159,7 @@ function startSide(b:Battle,side:Side){
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
     const ready=u.hp>0&&u.side===side&&u.model!=='facility';
     u.move=u.main=ready&&!electronicallyStopped(b,u);
-    const attacks=u.main?(u.model==='B04'?genesionActions(b,u):b.difficulty==='hard'?modelFor(u.model).hardActions:undefined):undefined;
+    const attacks=u.main?(u.model==='B04'?genesionActions(b,u):(b.difficulty==='inferno'||b.difficulty==='hard'&&!battleMission(b).formal)?modelFor(u.model).hardActions:undefined):undefined;
     if(attacks!==undefined)u.attacksLeft=attacks;
     else delete u.attacksLeft;
     if(ready&&tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');

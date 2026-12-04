@@ -92,7 +92,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     }
   }
   const renderCell=(at:Cell)=>{
-    const key=String(at),t=displayTerrain?.[at[1]*b.size+at[0]]??terrainAt(b,at),placed=marks.get(key)??[];
+    const key=String(at),terrain=displayTerrain?.[at[1]*b.size+at[0]]??terrainAt(b,at),placed=marks.get(key)??[];
+    const t=terrain==='fort'?'defensive_position':terrain;
     const object=objectArt[t];
     const covered=groundCells.has(key);
     if(object)figures.push('<span class="battle-art terrain-object art-object-'+t+(covered?' occupied-object':'')+

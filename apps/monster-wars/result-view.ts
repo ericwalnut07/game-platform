@@ -18,7 +18,7 @@ function rankEffect(model:string,index:number,rank:number){
   return effect+(effect==='ATK'||effect==='HP'?'':'ダメージ')+' ＋'+amount*rank+'%';
 }
 
-function meritCards(changes:MeritChange[]){
+function meritCards(changes:MeritChange[],official=false){
   const groups=new Map<string,MeritChange[]>();
   for(const change of changes){
     const lines=groups.get(change.model)??[];
@@ -26,7 +26,7 @@ function meritCards(changes:MeritChange[]){
   }
   return [...groups].map(([model,lines])=>'<article class="result-entry"><h3>'+esc(modelFor(model).name)+'</h3>'+lines.map(change=>{
     const merit=modelFor(model).merits![change.index]!;
-    const {from,to}=meritRanksGained(change);
+    const {from,to}=meritRanksGained(change,official);
     return '<div class="result-merit"><span>'+esc(meritMetricName(merit.metric))+' <small>('+esc(merit.effect)+')</small></span>'+
       '<span><strong>＋'+(change.after-change.before)+'</strong> <small>'+change.before+' → '+change.after+'</small></span>'+
       (to>from?'<p class="rank-gain"><strong>達成 Lv'+from+' → '+to+'</strong> '+esc(rankEffect(model,change.index,to))+'</p>':'')+'</div>';
@@ -77,10 +77,10 @@ export function resultView(b:Battle,c:Campaign,direct=false){
     ...r.newEnemies.map(id=>modelCard(id,true)),
   ].join(''):'';
   return '<main class="command-screen compact-command-screen result-screen"><div class="command-head result-head">'+
-    '<h1 class="'+(b.result==='win'?'':'error')+'">'+title+'</h1><div><strong>'+esc(m.name)+'</strong> ／ '+(b.difficulty==='easy'?'Easy':b.difficulty==='normal'?'Normal':'Hard')+
+    '<h1 class="'+(b.result==='win'?'':'error')+'">'+title+'</h1><div><strong>'+esc(m.name)+'</strong> ／ '+(b.difficulty==='easy'?'Easy':b.difficulty==='normal'?'Normal':b.difficulty==='hard'?'Hard':'Inferno')+
     ' ／ '+(b.result==='win'?'クリア':'終了')+' R'+b.round+(clear?' ／ '+clear:'')+'</div><small>'+esc(b.reason??'')+'</small></div>'+
     '<div class="command-grid result-grid">'+panel('獲得経験値',experience,'result-experience')+
-    panel('獲得功績',meritCards(r?.merits??[]),'result-merits')+panel('新規解禁',unlocks,'result-unlocks')+'</div>'+
+    panel('獲得功績',meritCards(r?.merits??[],c.edition==='official'),'result-merits')+panel('新規解禁',unlocks,'result-unlocks')+'</div>'+
     '<nav class="result-actions" aria-label="戦闘結果の操作">'+btn('兵種育成','training')+btn('図鑑','open-book')+
     btn('セーブを書き出す','export')+(available(c,b.mission,b.difficulty)?btn('再挑戦','replay-result'):'')+
     btn('司令部に戻る','debrief','',false,'primary')+'</nav></main>';
