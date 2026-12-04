@@ -17,7 +17,7 @@ export type Action =
 export type Command = { battleId:number; revision:number; action:Action };
 const largeBound=(u:Unit)=>typeof modelFor(u.model).size==='number'&&Number(modelFor(u.model).size)>=2;
 const boundAt=(u:Unit,round:number|undefined)=>!!u.bound&&(round===undefined||u.bound.through>=round);
-export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(u.model==='K21'?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
+export const movement=(u:Unit,round?:number)=>Math.max(1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):(genesionFormOf(u)?.move??(u.model==='B02'&&u.chimeraMode?.biological?4:modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(u.model==='K21'||u.model==='K22'?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
 export function paths(b:Battle,u:Unit){
   return !u.move||!u.hp||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'));
 }
@@ -282,7 +282,7 @@ export function act(state:Battle,command:Command):Battle|null{
           if(ammo!==undefined)u.ammo[a.weapon]=ammo-1;
           b.warning={source:u.id,weapon:a.weapon,target:{...target,origin:plan.origin},cells:plan.area,due:b.round+(a.weapon==='genesionNova'?2:1),delays:0};
           emit(b,{kind:'warning',source:u.id,weapon:a.weapon,area:plan.area,layer:target.layer});
-          addLog(b,name(u)+' が光線を予告');
+          addLog(b,name(u)+' が'+plan.weapon.name+'を予告');
         }else{
           if(active)delete b.warning;
           resolveAttack(b,u,a.weapon,plan,!active);
@@ -424,6 +424,10 @@ export function enemyAction(b:Battle):Action{
       if(plan.flightBlock)score+=24;
       if(u.model==='B01'&&plan.weapon.operation==='biological'&&reducedElectronicStop(u,b.round))score+=30;
       if(plan.weapon.telegraph)score=score*0.65+25;
+      if(u.model==='K22'){
+        if(id==='zelganosCollapse'&&plan.hits.length>=2)score+=30;
+        if(id==='zelganosRush'&&plan.hits.length)score+=12;
+      }
       offer(score+30-cost,m??{type:'attack',id:u.id,weapon:id,target});
     }
   };

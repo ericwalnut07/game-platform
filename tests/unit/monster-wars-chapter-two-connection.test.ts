@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { decode, encode } from '../../src/games/monster-wars/save';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { act, command, enemyAction, paths } from '../../src/games/monster-wars/battle';
@@ -94,4 +95,56 @@ it('records range-seven damage and the first anti-air kill',()=>{
   resolveAttack(battle,aa,'shortRangeAAMissile',missile);
   expect(battle.stats.shortRangeAA?.airKills).toBe(1);
   expect(battle.stats.shortRangeAA?.airDamage).toBe(1);
+});
+
+it('opens M15 and M16 and uses the inherited Zelganos actions and accelerated growth',()=>{
+  for(const difficulty of threeDifficulties)for(const mission of ['M15','M16']){
+    const campaign=directCampaign(mission,difficulty);
+    expect(sortieError(campaign,mission,difficulty,true),mission+':'+difficulty).toBe('');
+    const b=createBattle(campaign,mission,difficulty,true);
+    if(mission==='M16'&&difficulty==='inferno')expect(b.units.filter(u=>['K21','K22'].includes(u.model)).map(u=>u.model).sort()).toEqual(['K21','K22']);
+    const turn=act(b,command(b,{type:'end'}))!;
+    for(const boss of turn.units.filter(u=>u.model==='K22'))expect(boss.attacksLeft??1).toBe(difficulty==='inferno'?2:1);
+  }
+  const boss=unit({id:'boss',model:'K22',at:[8,8],facing:0},'enemy',10,100);
+  expect([boss.maxHp,boss.atk,boss.partMax.head]).toEqual([5796,142,901]);
+});
+
+it('resolves, resumes and cancels Zelganos warnings through its shared battle actions',()=>{
+  const campaign=directCampaign('M15','normal');
+  const sortie={mission:'M15',difficulty:'normal'} as const;
+  const b=createBattle(campaign,'M15','normal',true);
+  b.round=3;
+  b.side='enemy';
+  b.terrain.fill('plain');
+  const boss=b.units.find(u=>u.model==='K22')!;
+  const target=b.units.find(u=>u.side==='player')!;
+  boss.at=[8,8];
+  boss.facing=0;
+  boss.move=boss.main=true;
+  target.at=[9,7];
+  target.facing=2;
+  b.units=[boss,target];
+  const aim={at:target.at,layer:'ground'} as const;
+  const warning=act(b,command(b,{type:'attack',id:boss.id,weapon:'zelganosCollapse',target:aim}))!;
+  expect(warning.warning?.cells).toHaveLength(48);
+  expect(warning.warning?.due).toBe(4);
+  expect(paths(warning,warning.units[0]!).size).toBe(0);
+  const resumed=decode(encode({campaign:{...campaign,nextBattle:2},battle:warning},'zelganos',undefined,sortie),'official',sortie).payload.battle!;
+  expect(resumed.warning).toEqual(warning.warning);
+  resumed.round++;
+  resumed.units[0]!.main=true;
+  expect(enemyAction(resumed)).toMatchObject({type:'attack',weapon:'zelganosCollapse'});
+  const fired=act(resumed,command(resumed,enemyAction(resumed)))!;
+  expect(fired.warning).toBeUndefined();
+  expect(fired.units[1]!.hp).toBeLessThan(target.hp);
+  expect(fired.units[0]!.cooldown.zelganosCollapse).toBe(8);
+  resumed.side='player';
+  resumed.units[0]!.parts.belly=1;
+  const attacker=resumed.units[1]!;
+  const counter=planAttack(resumed,attacker,'tank',{at:[9,9],layer:'ground'});
+  expect(counter).not.toBeNull();
+  resolveAttack(resumed,attacker,'tank',counter!);
+  expect(resumed.units[0]!.parts.belly).toBe(0);
+  expect(resumed.warning).toBeUndefined();
 });

@@ -162,7 +162,9 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0);
   const atkBonus=m.merits?.[0]?.effect==='ATK'?3*(ranks[0]??0):0;
   const stat=(base:number,growth:number,bonus:number)=>{
-    const scaled=base*(1000+growth*(l-1))*scale/100000;
+    const n=l-1;
+    const acceleration=p.model==='K22'?n*(n-1):0;
+    const scaled=base*(4000+4*growth*n+acceleration)*scale/400000;
     return side==='player'?Math.floor(Math.floor(scaled)*(100+bonus)/100):Math.floor(scaled);
   };
   const maxHp=stat(side==='enemy'&&rules<3?(legacyEnemyHp[p.model]??m.hp):m.hp,30,hpBonus), atk=stat(m.atk,25,atkBonus);

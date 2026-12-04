@@ -249,6 +249,8 @@ function renderBattle(b:Battle,setup:boolean){
     (orderPanel?'<div class="unit-list">'+playerUnits(b).map(v=>btn(v.id+' '+name(v),'order-unit',v.id,false,orderIds.has(v.id)?'on':'')).join('')+'</div><div class="actions">'+
     btn('自由行動','set-order','free',!picked.length)+btn('集中攻撃','set-order','focus',!picked.length)+btn('護衛','set-order','guard',!picked.length)+'</div>'+
     (pickOrder?'<p>マップまたは一覧から対象を選択</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>':''):'')+'</section>':'';
+  const announcer=b.warning&&b.units.find(unit=>unit.id===b.warning?.source);
+  const warningWeapon=announcer&&b.warning?weaponFor(announcer.model,b.warning.weapon):undefined;
   const m=battleMission(b),facility=b.units.find(v=>v.model==='facility');
   const enemyLeft=enemies.length;
   const waiting=m.waves.filter(w=>!b.spawned.includes(w.id)&&(w.required||m.goal==='defend'&&(b.rules??3)>=3)).length;
@@ -277,7 +279,8 @@ function renderBattle(b:Battle,setup:boolean){
     '</section>'+
     (collapsed.right?'':'<aside class="battle-sidebar opposing-sidebar">'+roster('敵軍',enemies,selected,b.round)+
       '<div class="intel battle-intel" data-scroll="intel">'+
-      (b.warning?'<p class="error">敵軍R'+b.warning.due+'に光線発動予定。頭部・胸部破壊で中断</p>':'')+
+      (b.warning&&warningWeapon?'<p class="error">敵軍R'+b.warning.due+'に'+esc(warningWeapon.name)+'発動予定'+
+        (warningWeapon.parts?.length?'。対応部位の破壊で中断':'')+'</p>':'')+
       (inspect.length?'<div class="actions" aria-label="同座標の部隊">'+inspect.join('')+'</div>':'')+
       (u?btn('ユニット詳細','unit-popup'):'')+actionPanel+(choice?'<section class="battle-choice">'+choice+btn('選択を取り消す','cancel-choice')+'</section>':'')+
       (detail&&u?unitDetails(b,u):'')+controls+
