@@ -114,6 +114,10 @@ export function directPendingEnemies(id:string,d:Difficulty,stage?:1|2){
   return [...new Set((m?[...m.enemies,...m.waves]:[]).filter(({model})=>
     !rosterEntryReady({model,weapons:[],equipment:[]})).map(({model})=>model))];
 }
+export function rosterLayers(roster:RosterEntry[]){
+  const air=roster.filter(entry=>modelFor(entry.model).layer==='air').length;
+  return {air,ground:roster.length-air};
+}
 export function directCampaign(id:string,d:Difficulty):Campaign{
   const m=directMission(id,d);
   if(!m)throw Error('この作戦は未実装です');
@@ -127,6 +131,30 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
   }
   c.open=unlockedOfficialContent(assumedWins);
   c.levels=Object.fromEntries(campaignGroups(c).map(group=>[group,totalXp(recommended(m,d))]));
+  const deployment=m.deployment;
+  if(deployment?.minAir){
+    const {air,ground}=rosterLayers(c.roster);
+    const needed=deployment.minAir-air;
+    if(needed>0&&ground-needed>=deployment.minGround){
+      const modelsByCost=c.open.filter(model=>models[model]?.slots&&models[model].layer==='air')
+        .map(model=>({model,weapons:[],equipment:[]}))
+        .filter(entry=>validEntry(c,entry)&&rosterEntryReady(entry))
+        .sort((a,b)=>modelFor(a.model).cost-modelFor(b.model).cost);
+      for(const entry of modelsByCost){
+        let remaining=needed;
+        const roster=[...c.roster];
+        for(let i=roster.length-1;i>=0&&remaining>0;i--){
+          if(modelFor(roster[i]!.model).layer!=='ground')continue;
+          roster[i]={...entry,weapons:[],equipment:[]};
+          remaining--;
+        }
+        if(rosterCost(roster,c.edition)<=ceiling(m,d)){
+          c.roster=roster;
+          break;
+        }
+      }
+    }
+  }
   return c;
 }
 export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,stage?:1|2){
@@ -143,6 +171,11 @@ export function sortieError(c:Campaign, id:string, d:Difficulty,direct=false,sta
   const missing=c.roster.map(missingDesignation).find(Boolean);
   if(missing)return equipment[missing]!.name+'の対象武装を指定してください';
   if(c.roster.some(e=>!rosterEntryReady(e)))return '未接続のモデル・武装・追加装備が編成されています';
+  if(trial?.deployment){
+    const {air,ground}=rosterLayers(c.roster);
+    if(air<trial.deployment.minAir||ground<trial.deployment.minGround)
+      return '最低出撃数を満たしていません（地上 '+ground+'/'+trial.deployment.minGround+'、空中 '+air+'/'+trial.deployment.minAir+'）';
+  }
   const cap=trial?ceiling(trial,d):c.edition==='official'?officialVariant(id,d)!.cost!:ceiling(missionFor(id),d);
   return rosterCost(c.roster,c.edition)>cap?'編成COSTが上限を超えています':'';
 }

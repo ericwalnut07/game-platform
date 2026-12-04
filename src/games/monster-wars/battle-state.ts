@@ -208,10 +208,6 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
     }else b.units.push(unit({id:'facility',model:'facility',at:m.facilityAt??[8,11],facing:0},'player',1,100));
   }
   const zones=m.deployment?.zones??[{area:m.zone}];
-  if(m.deployment){
-    const air=c.roster.filter(e=>modelFor(e.model).layer==='air').length;
-    if(air<m.deployment.minAir||c.roster.length-air<m.deployment.minGround)throw Error('層別の最低出撃数を満たしていません');
-  }
   const order=c.roster.map((e,i)=>({e,i})).sort((a,b)=>Number(modelFor(b.e.model).size!==1)-Number(modelFor(a.e.model).size!==1)||a.i-b.i);
   for(const {e,i} of order){
     const used=occupied(b);

@@ -3,7 +3,7 @@ import { adoptedMaps, threeMission } from '../../src/games/monster-wars/three-di
 import { threeDifficulties, isThreeDifficulty, officialCost, officialEnemyLevel, officialExp, officialRecommended } from '../../src/games/monster-wars/three-difficulty';
 import { officialUnlocks, officialRewards, resolveOfficialReward, unlockedOfficialContent } from '../../src/games/monster-wars/official-unlocks';
 import { officialStageUnlocked, campaignMissionIds } from '../../src/games/monster-wars/official-campaign';
-import { cellsOf, inside } from '../../src/games/monster-wars/grid';
+import { cellsOf, inside, inRect } from '../../src/games/monster-wars/grid';
 import { available, directCampaign, freshCampaign, sortieError } from '../../src/games/monster-wars/campaign';
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { encode, decode } from '../../src/games/monster-wars/save';
@@ -138,4 +138,19 @@ it('prioritizes Balflare splash and applies the four Regel regeneration cases on
     expect(next?.units.find(u=>u.id===regel.id)?.hp).toBe(300+expected);
     expect(act(next!,{battleId:state.id,revision:state.revision,action:{type:'end'}})).toBeNull();
   }
+});
+
+it('prepares a legal air and ground formation for M05 without changing the campaign roster',()=>{
+  for(const difficulty of threeDifficulties){
+    const campaign=directCampaign('M05',difficulty);
+    const mission=threeMission('M05',difficulty);
+    expect(campaign.roster.filter(entry=>entry.model==='helicopter')).toHaveLength(1);
+    expect(sortieError(campaign,'M05',difficulty,true)).toBe('');
+    const battle=createBattle(campaign,'M05',difficulty,true);
+    const air=battle.units.find(u=>u.side==='player'&&u.model==='helicopter')!;
+    expect(mission.deployment?.zones.some(zone=>zone.layer==='air'&&inRect(air.at,zone.area))).toBe(true);
+    const groundOnly={...campaign,roster:freshCampaign('official').roster};
+    expect(sortieError(groundOnly,'M05',difficulty,true)).toContain('空中 0/1');
+  }
+  expect(freshCampaign('official').roster.some(entry=>entry.model==='helicopter')).toBe(false);
 });

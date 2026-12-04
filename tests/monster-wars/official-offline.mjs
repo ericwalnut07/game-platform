@@ -79,6 +79,14 @@ try {
         await page.reload();
         await click(page,'内部試遊・直接出撃');
       }
+      await page.locator('[data-value="M05:hard"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const airSortie=(await inspect(page,'monster-wars-v2-direct-hard-M05')).payload.battle;
+      assert.ok(airSortie.units.some(unit=>unit.side==='player'&&unit.model==='helicopter'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M07:normal"]').click();
       await click(page,'配置へ');
       await click(page,'出撃');
