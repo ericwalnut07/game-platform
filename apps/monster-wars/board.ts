@@ -17,7 +17,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   const selectionMode=selectedUnit?controlModeClass(selectedUnit.automatic):'';
   const shadows:string[]=[],figures:string[]=[],hud:string[]=[],outlines:string[]=[];
   const matches=(layer:Layer)=>view==='both'||view===layer;
-  const zone=battleMission(b).zone;
+  const mission=battleMission(b),zone=mission.zone;
+  const escortRoute=new Set(mission.escort?.route.map(p=>String(p.at)));
   const live=b.units.filter(u=>u.hp>0).map(u=>({u,footprint:cellsOf(u)}));
   const groundCells=new Set(live.flatMap(({u,footprint})=>u.model==='facility'?[]:footprint.filter(c=>c.layer==='ground').map(c=>String(c.at))));
   for(const {u,footprint} of live){
@@ -99,11 +100,11 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     if(object)figures.push('<span class="battle-art terrain-object art-object-'+t+(covered?' occupied-object':'')+
       '" data-object="'+t+'" style="'+anchor(at[0]+.5,at[1]+.5)+';--depth:'+((at[0]+at[1]+1)*2-1)+'"></span>');
     const css=['cell',t,placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',
-      ranges.targets.has(key)?'target':'',ranges.route.some(c=>same(c,at))?'path':'',
+      escortRoute.has(key)?'escort-route':'',mission.escort&&inRect(at,mission.escort.exit)?'escort-exit':'',ranges.targets.has(key)?'target':'',ranges.route.some(c=>same(c,at))?'path':'',
       b.warning?.cells.some(c=>same(c,at))?'warning':'',ranges.area.some(c=>same(c,at))?'area':'',ranges.origin&&same(ranges.origin,at)?'ray':'',
       placed.some(m=>m.layer==='ground')?'occupied-ground':'',placed.some(m=>m.unit.side==='enemy')?'enemy-cell':'',placed.some(m=>m.layer==='air')?'occupied-air':''];
     const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
-    const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell'].includes(c));
+    const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit'].includes(c));
     if(selectionMode&&highlight.includes('selected')){
       css.push(selectionMode);
       highlight.push(selectionMode);

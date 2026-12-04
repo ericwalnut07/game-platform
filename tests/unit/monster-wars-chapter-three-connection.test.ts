@@ -1,7 +1,7 @@
 import { decode, encode } from '../../src/games/monster-wars/save';
 import { expect, it } from 'vitest';
 import { effectiveDefense, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
-import { applyElectronicStop, clearIssuedSupport, createBattle, unit } from '../../src/games/monster-wars/battle-state';
+import { applyElectronicStop, battleMission, clearIssuedSupport, createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { act, command, enemyAction, movement } from '../../src/games/monster-wars/battle';
 import { directCampaign, rosterEntryReady, sortieError } from '../../src/games/monster-wars/campaign';
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
@@ -137,4 +137,29 @@ it('uses three Titan chest lanes with reduced outer power',()=>{
   const warning=act(b,command(b,{type:'attack',id:titan.id,weapon:'titanChest',target:aim}))!;
   expect(warning.warning?.due).toBe(4);
   expect(warning.warning?.cells).toEqual(plan.area);
+});
+
+it('moves the M20 transport automatically, preserves a saved position, and wins with both cells in the exit',()=>{
+  for(const difficulty of threeDifficulties){
+    const selection={mission:'M20',difficulty} as const;
+    const campaign=directCampaign(selection.mission,difficulty);
+    expect(sortieError(campaign,selection.mission,difficulty,true)).toBe('');
+    let b=createBattle(campaign,selection.mission,difficulty,true);
+    const start=b.units.find(unit=>unit.model==='transport')!;
+    expect(start.move||start.main).toBe(false);
+    expect(start.maxHp).toBe({normal:600,hard:720,inferno:840}[difficulty]);
+    expect(act(b,command(b,{type:'wait',id:start.id}))).toBeNull();
+    b=act(b,command(b,{type:'end'}))!;
+    const after=b.units.find(unit=>unit.id===start.id)!;
+    expect(after.escortIndex).toBeGreaterThan(0);
+    const saved=decode(encode({campaign:{...campaign,nextBattle:2},battle:b},'escort',undefined,selection),'official',selection);
+    expect(saved.payload.battle?.units.find(unit=>unit.id===start.id)?.escortIndex).toBe(after.escortIndex);
+    const escort=battleMission(b).escort!;
+    const index=escort.route.length-2;
+    b.side='player';
+    Object.assign(after,escort.route[index],{escortIndex:index});
+    const finish=act(b,command(b,{type:'end'}));
+    expect(finish?.result).toBe('win');
+    expect(finish?.reason).toContain('脱出');
+  }
 });

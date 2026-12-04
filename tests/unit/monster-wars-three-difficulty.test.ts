@@ -77,7 +77,7 @@ it('loads a new official save without accepting the former official content vers
   const encoded=encode({campaign:{...c,nextBattle:2},battle},'v2');
   expect(decode(encoded,'official')).toEqual(encoded);
   expect(()=>decode({...encoded,contentVersion:1},'official')).toThrow();
-  expect(sortieError(directCampaign('M20','inferno'),'M20','inferno',true)).toContain('護衛判定');
+  expect(sortieError(directCampaign('M20','inferno'),'M20','inferno',true)).toBe('');
 });
 
 it('opens Inferno M40 and preserves Resist Striker adaptations across a save',()=>{

@@ -29,6 +29,7 @@ export type Unit = Pose & {
   genesionDamage?:{group:GenesionEvolution; amount:number}[];
   genesionAdaptation?:{attribute:Attribute; until:number}[];
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
+  escortIndex?:number;
   moved:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string };
@@ -50,7 +51,8 @@ export type Battle = {
 };
 export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
   missionFor(b.mission,b.rules,b.difficulty);
-export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&u.model!=='facility');
+export const controllableUnit=(u:Unit)=>u.model!=='facility'&&u.model!=='transport';
+export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&controllableUnit(u));
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
 export const addLog=(b:Battle,message:string)=>{b.log=[...b.log.slice(-79),message];};
 export function emit(b:Battle,event:BattleEvent){(b.events??=[]).push(event);}
@@ -213,6 +215,10 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
       }
     }else b.units.push(unit({id:'facility',model:'facility',at:m.facilityAt??[8,11],facing:0},'player',1,100));
   }
+  if(m.escort){
+    const escort=unit({...m.escort.start,id:'transport',model:'transport'},'player',1,100);
+    b.units.push({...escort,hp:m.escort.hp,maxHp:m.escort.hp,facilityDef:m.escort.def,move:false,main:false,escortIndex:0});
+  }
   const placements=deploymentPositions(b,m,c.roster.map(entry=>entry.model));
   if(!placements)throw Error('出撃区画に空きがありません');
   for(const {pose,index} of placements)
@@ -250,7 +256,7 @@ export function advanceMissionForty(b:Battle){
   addLog(b,mission.briefing);
 }
 export function deploy(b:Battle,id:string,pose:Pose):Battle|null {
-  const u=b.units.find(u=>u.id===id&&u.side==='player'&&u.model!=='facility');
+  const u=b.units.find(u=>u.id===id&&u.side==='player'&&controllableUnit(u));
   if(b.revision||!u||!dirs.includes(pose.facing))return null;
   const mission=battleMission(b);
   const zones=mission.deployment?.zones??[{area:mission.zone}];

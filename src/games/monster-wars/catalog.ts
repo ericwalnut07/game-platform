@@ -610,6 +610,7 @@ export const models: Record<string, Model> = {
   R12: model('デモリッシャー','ロボット',[1200,125,30,3,0],['demolisherCannon','demolisherRocket','demolisherAutocannon','demolisherCharge'],{
     size:2,facing:true,affinity:{gun:50,shell:125,blast:50,heat:75,impact:125},
   }),
+  transport: model('輸送車','護衛対象',[600,0,20,3,0],[],{size:'long',facing:true}),
   facility: model('防衛施設','施設',[600,0,35,0,0],[],{size:2}),
 };
 export const equipment: Record<string,Equipment> = Object.fromEntries(([

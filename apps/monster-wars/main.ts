@@ -4,7 +4,7 @@ import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
 import { available, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
-import { battleMission, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
+import { battleMission, controllableUnit, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
 import { decode as decodeEnvelope, encode, upgradeSave, type Envelope, type Progress } from '../../src/games/monster-wars/save';
@@ -185,7 +185,7 @@ function leaveDirect(){
   screen='direct-picker';
 }
 function renderBattle(b:Battle,setup:boolean){
-  const u=activeUnit(b),own=!!u&&u.side==='player'&&u.model!=='facility',controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
+  const u=activeUnit(b),own=!!u&&u.side==='player'&&controllableUnit(u),controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
   const reachable=ready&&mode==='move'?paths(b,u!):new Map<string,Step[]>();
   const legal=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
   const plannedPath=planned?reachable.get(poseKey(planned)):undefined;
@@ -251,7 +251,7 @@ function renderBattle(b:Battle,setup:boolean){
     (pickOrder?'<p>マップまたは一覧から対象を選択</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>':''):'')+'</section>':'';
   const announcer=b.warning&&b.units.find(unit=>unit.id===b.warning?.source);
   const warningWeapon=announcer&&b.warning?weaponFor(announcer.model,b.warning.weapon):undefined;
-  const m=battleMission(b),facility=b.units.find(v=>v.model==='facility');
+  const m=battleMission(b),facility=b.units.find(v=>!controllableUnit(v));
   const enemyLeft=enemies.length;
   const waiting=m.waves.filter(w=>!b.spawned.includes(w.id)&&(w.required||m.goal==='defend'&&(b.rules??3)>=3)).length;
   const inspect=inspectCell?b.units.filter(v=>v.hp>0).flatMap(v=>cellsOf(v).filter(c=>same(c.at,inspectCell!)).map(c=>
@@ -262,12 +262,13 @@ function renderBattle(b:Battle,setup:boolean){
     btn(l==='both'?'両層':l==='ground'?'地上表示':'空中表示','view-layer',l,false,l===layerView?'on':'')).join('');
   const saveOptions=effectSetting()+(saved?btn('書き出す','export'):'')+
     (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation));
-  const terms=esc(m.briefing)+(m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
+  const escortNext=facility&&m.escort?.route[(facility.escortIndex??0)+1];
+  const terms=esc(m.briefing)+(escortNext?' ｜ 次の経由点 '+escortNext.at.join(','):'')+(m.goal==='escort'?' ｜ 輸送車撃破・自軍全滅・時間切れで敗北':m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
   const log=b.log.length?'<ol>'+b.log.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>':'<p class="muted">出撃後に行動を記録します</p>';
   return '<main class="battle-shell battle-workspace'+(collapsed.left?' fold-left':'')+(collapsed.right?' fold-right':'')+
     '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+(direct?'内部試遊 ／ ':'')+esc(m.name)+'　'+
     (setup?'出撃配置':'R'+b.round+' / '+m.limit)+'</strong><span>'+(b.side==='player'?'自軍':'敵軍')+'ターン'+
-    (facility?' ／ 施設HP '+facility.hp+'/'+facility.maxHp:'')+' ／ 残敵 '+enemyLeft+' ／ 予定増援 '+waiting+'</span></div>'+
+    (facility?' ／ '+(facility.model==='transport'?'輸送車':'施設')+'HP '+facility.hp+'/'+facility.maxHp:'')+' ／ 残敵 '+enemyLeft+' ／ 予定増援 '+waiting+'</span></div>'+
     '<div class="mission-tools">'+panelToggle('left','自軍')+panelToggle('right','敵軍')+
     '<details name="battle-menu" data-menu="conditions"'+(conditionsOpen?' open':'')+'><summary>勝敗条件</summary><div class="battle-popover">'+terms+'</div></details>'+
     btn('俯瞰','overview')+btn('−','zoom','-1')+btn('＋','zoom','1')+

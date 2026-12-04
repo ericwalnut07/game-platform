@@ -29,7 +29,10 @@ const map=z.object({
   waves:z.array(wave),targets:z.array(z.string()).optional(),lineTarget:z.string().optional(),lineY:number.optional(),
   airZone:number.optional(),minGround:number.optional(),minAir:number.optional(),
   facility:facility.optional(),facilities:z.array(facility.extend({id:z.string()})).optional(),spawnMinDistance:number.optional(),
-  transport:z.unknown().optional(),carrierGeneration:z.unknown().optional(),
+  transport:z.object({start:z.tuple([z.number().int(),z.number().int(),z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)])]),
+    route:z.array(z.tuple([z.number().int(),z.number().int(),z.union([z.literal(0),z.literal(1),z.literal(2),z.literal(3)])])),
+    exit:z.tuple([z.number().int(),z.number().int(),z.number().int(),z.number().int()]),hp:z.number().int(),def:z.number().int(),
+    spawnMinDistance:z.number().int(),priority:z.array(z.string()),spawnPriority:z.array(z.string())}).optional(),carrierGeneration:z.unknown().optional(),
   bossActions:z.tuple([number,number,number,number]).optional(),
 });
 const chapter=z.object({status:z.literal('adopted-static-coordinate-checked-not-core-verified'),maps:z.array(map)});
@@ -59,17 +62,21 @@ export function threeMission(id:string,d:ThreeDifficulty):Mission{
   const targets=first?[first,...others] as [string,...string[]]:undefined;
   const facilities=(row.facilities??(row.facility?[{...row.facility,id:'facility'}]:[]))
     .map(f=>({id:f.id,name:'防衛施設 '+(f.id==='facility'?'':f.id),at:[f.x,f.y] as [number,number],hp:f.hp,def:f.def}));
-  const supported=row.win!=='escort'&&!row.carrierGeneration;
-  const goal=row.win==='defense'?'defend':targets?'boss':'clear';
+  const goal=row.win==='escort'?'escort':row.win==='defense'?'defend':targets?'boss':'clear';
+  const t=row.transport,pose=([x,y,facing]:NonNullable<typeof t>['start'])=>({at:[x,y] as [number,number],facing});
+  const escort=t?{start:pose(t.start),route:t.route.map(pose),exit:t.exit,hp:t.hp,def:t.def,spawnMinDistance:t.spawnMinDistance}:undefined;
+  const enemyPlacement=(enemy:Parameters<typeof place>[0])=>({
+    ...place(enemy),...(t?[...t.priority,...t.spawnPriority].includes(enemy.id)?{priorityFacility:'transport'}:{}:{}),
+  });
   const waveBySlot=new Map(row.waves.flatMap(w=>w.slots.map(id=>[id,w] as const)));
   return {formal:true,name:id==='M40-2'?'M40 第2段階 ジェネシオン戦':id==='M40-1'?'M40 第1段階 前衛部隊':id,
     number:Number(id.slice(1,3)),size:row.n,limit:row.limit,zone:zones[0]!.area,terrain:row.terrain,goal,
     briefing:row.win==='escort'?'輸送車を護衛':goal==='defend'?'防衛施設を守り切る':goal==='boss'?'指定対象をすべて撃破':'必須増援を含む敵を全滅',
     deployment:{zones,minGround:row.minGround??0,minAir:row.minAir??0},
-    enemies:row.initial.map(place),waves:row.reinforcements.map(w=>{
+    enemies:row.initial.map(enemyPlacement),waves:row.reinforcements.map(w=>{
       const trigger=waveBySlot.get(w.id);
       if(!trigger)throw Error('増援波がありません '+w.id);
-      return {...place(w),round:w.r,alternatives:w.alt,required:w.required,trigger,
+      return {...enemyPlacement(w),round:w.r,alternatives:w.alt,required:w.required,trigger,
         ...(w.requiredForEarlyWin===undefined?{}:{requiredForEarlyWin:w.requiredForEarlyWin})};
     }),
     ...(targets?{defeatTargets:targets}:{}),
@@ -77,6 +84,7 @@ export function threeMission(id:string,d:ThreeDifficulty):Mission{
     ...(facilities.length?{facilities}:{}),
     ...(row.spawnMinDistance===undefined?{}:{facilitySpawnDistance:row.spawnMinDistance}),
     ...(row.bossActions?{bossActions:row.bossActions}:{}),
-    ...(supported?{}:{corePending:row.win==='escort'?'輸送車の進行と護衛判定':'格納庫からの固有増援'}),
+    ...(escort?{escort}:{}),
+    ...(row.carrierGeneration?{corePending:'格納庫からの固有増援'}:{}),
   };
 }

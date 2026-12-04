@@ -40,6 +40,7 @@ export type Mission = {
   name: string; number: number; size: number; limit: number; zone: Rectangle;
   terrain: Partial<Record<Terrain, Rectangle[]>>;
   deployment?: { zones:{area:Rectangle; layer?:Layer}[]; minGround:number; minAir:number };
+  escort?:{start:Pose;route:Pose[];exit:Rectangle;hp:number;def:number;spawnMinDistance:number};
   facilityAt?:Cell;
   facilities?: {id:string; name:string; at:Cell; hp:number; def:number}[];
   facilitySpawnDistance?:number;
@@ -47,5 +48,5 @@ export type Mission = {
   defeatTargets?:[string, ...string[]];
   defenseLine?: {target:string; southFromY:number};
   formal?:true; corePending?:string; bossActions?:[number,number,number,number];
-  requiredDefenders?:string[]; enemies: Placement[]; waves: Spawn[]; goal: 'clear' | 'defend' | 'boss'; briefing: string;
+  requiredDefenders?:string[]; enemies: Placement[]; waves: Spawn[]; goal: 'clear' | 'defend' | 'boss' | 'escort'; briefing: string;
 };

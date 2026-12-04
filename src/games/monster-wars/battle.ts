@@ -1,7 +1,7 @@
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionOrgan, canArm, planAttack, resolveAttack, resupplyAmount, type Plan } from './attack';
-import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -92,6 +92,11 @@ function missionResult(b:Battle,atEnd=false){
   const win=(reason:string)=>{b.result='win';b.reason=reason;};
   const loss=(reason:string)=>{b.result='loss';b.reason=reason;};
   if(!playerUnits(b).length){loss('自軍全滅');return;}
+  if(m.escort){
+    const transport=b.units.find(u=>u.id==='transport');
+    if(!transport?.hp){loss('輸送車撃破');return;}
+    if(cellsOf(transport).every(cell=>inRect(cell.at,m.escort!.exit))){win('輸送車の脱出成功');return;}
+  }
   if(m.goal==='defend'&&!(m.facilities?.map(f=>f.id)??m.requiredDefenders??['facility']).every(alive)){loss('防衛施設破壊');return;}
   if(m.goal==='defend'&&(b.rules??3)>=3&&!b.units.some(u=>u.side==='enemy'&&u.hp>0)&&
       m.waves.every(w=>w.requiredForEarlyWin===false||b.spawned.includes(w.id))){
@@ -113,6 +118,9 @@ function placeReinforcements(b:Battle){
   const m=battleMission(b),[l,scale]=battleEnemyGrowth(m,b.difficulty,b.rules);
   const facilityCells=b.units.filter(u=>u.model==='facility').flatMap(cellsOf);
   const minDistance=m.facilitySpawnDistance??2;
+  const escort=b.units.find(u=>u.model==='transport');
+  const escortCells=escort?cellsOf(escort):[];
+  const routeCells=new Set(m.escort?.route.flatMap(pose=>cellsOf({...pose,id:'transport',model:'transport',hp:1}).map(cell=>String(cell.at))));
   const live=b.units.filter(u=>u.side==='enemy'&&u.hp>0);
   const eligible=new Set<string>();
   for(const {trigger} of m.waves){
@@ -137,7 +145,8 @@ function placeReinforcements(b:Battle){
       if(distance([x,y],wave.at)===d)candidates.push([x,y]);
     const at=candidates.find(at=>placement(b,wave.model,{...wave,at},reserved)&&
       (!m.deployment||cellsOf({...wave,at,hp:1}).every(c=>!m.deployment!.zones.some(z=>inRect(c.at,z.area))))&&
-      cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)));
+      cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)&&
+        !routeCells.has(String(c.at))&&escortCells.every(f=>distance(c.at,f.at)>=(m.escort?.spawnMinDistance??0))));
     if(at){
       b.units.push(unit({...wave,at},'enemy',l,scale,undefined,undefined,b.rules));
       b.spawned.push(wave.id);
@@ -158,7 +167,7 @@ function startSide(b:Battle,side:Side){
     }
     if(u.disruptionThrough!==undefined&&u.disruptionThrough<b.round)delete u.disruptionThrough;
     if(u.electronicStop&&u.electronicStop.immuneThrough<b.round)delete u.electronicStop;
-    const ready=u.hp>0&&u.side===side&&u.model!=='facility';
+    const ready=u.hp>0&&u.side===side&&controllableUnit(u);
     u.move=u.main=ready&&!electronicallyStopped(b,u);
     const attacks=u.main?(u.model==='B04'?genesionActions(b,u):(b.difficulty==='inferno'||b.difficulty==='hard'&&!battleMission(b).formal)?modelFor(u.model).hardActions:undefined):undefined;
     if(attacks!==undefined)u.attacksLeft=attacks;
@@ -199,7 +208,38 @@ function startSide(b:Battle,side:Side){
 function statusCleared(b:Battle,u:Unit,status:'burn'|'chill'|'shellBreak'|'armorBreak'|'bound'|'regenerationSuppressed'){
   if(u.hp>0)emit(b,{kind:'status',target:u.id,status,at:u.at,layer:modelFor(u.model).layer,cleared:true});
 }
+function advanceTransport(b:Battle){
+  const escort=battleMission(b).escort,transport=b.units.find(u=>u.model==='transport');
+  if(!escort||!transport?.hp||electronicallyStopped(b,transport)||boundAt(transport,b.round))return;
+  let index=transport.escortIndex??0;
+  const budget=movement(transport,b.round);
+  const routes=movePaths(b,transport,budget,false);
+  let path:Step[]|undefined;
+  const onRoute=poseKey(transport)===poseKey(escort.route[index]!);
+  if(onRoute){
+    for(let i=index+1;i<escort.route.length;i++){
+      const candidate=routes.get(poseKey(escort.route[i]!));
+      if(!candidate||candidate.length!==i-index||candidate.some((step,k)=>poseKey(step)!==poseKey(escort.route[index+k+1]!)))break;
+      path=candidate;
+    }
+  }
+  if(!path){
+    const detours=movePaths(b,transport,b.size*4,false);
+    for(let i=index+1;i<escort.route.length;i++){
+      const full=detours.get(poseKey(escort.route[i]!));
+      const next=full?.filter(step=>step.cost<=budget);
+      if(next?.length){path=next;break;}
+    }
+  }
+  if(!path)return;
+  move(b,transport,path);
+  for(let i=index+1;i<escort.route.length;i++)
+    if(poseKey(transport)===poseKey(escort.route[i]!))index=i;
+  transport.escortIndex=index;
+}
+
 function endSide(b:Battle){
+  if(b.side==='player'&&battleMission(b).escort){advanceTransport(b);missionResult(b);if(b.result)return;}
   for(const u of b.units)if(u.side===b.side){
     if(u.shellBreak&&--u.shellBreak===0)statusCleared(b,u,'shellBreak');
     for(const status of ['armorBreak','regenerationSuppressed'] as const){
@@ -267,7 +307,7 @@ export function act(state:Battle,command:Command):Battle|null{
     }else endSide(b);
   }
   else{
-    const u=b.units.find(u=>u.id===a.id&&u.side===b.side&&u.hp>0&&u.model!=='facility');
+    const u=b.units.find(u=>u.id===a.id&&u.side===b.side&&u.hp>0&&controllableUnit(u));
     if(!u||b.automation&&!u.automatic)return null;
     switch(a.type){
       case 'move': {
@@ -371,8 +411,8 @@ export function enemyAction(b:Battle):Action{
   let best:{score:number;action:Action}|undefined;
   const offer=(score:number,action:Action)=>{if(!best||score>best.score)best={score,action};};
   const preferredFacility=(v:Unit)=>u.priorityFacility!==undefined?v.id===u.priorityFacility:!!u.priority;
-  const weight=(v:Unit)=>v.model==='facility'?(preferredFacility(v)?2:0.35):1;
-  const targets=opposed(b,u).filter(v=>v.model!=='facility'||preferredFacility(v)).flatMap(v=>cellsOf(v));
+  const weight=(v:Unit)=>v.model==='transport'?(preferredFacility(v)?2:0.35):v.model==='facility'?(preferredFacility(v)?2:0.35):1;
+  const targets=opposed(b,u).filter(v=>controllableUnit(v)||preferredFacility(v)).flatMap(v=>cellsOf(v));
   const repairTargets=u.model==='R07'?b.units.filter(ally=>ally!==u&&ally.side===u.side&&ally.hp>0&&
     ally.hp<ally.maxHp&&modelFor(ally.model).group==='ロボット'&&cellsOf(ally).some(cell=>cell.layer==='ground')):[];
   const repairGap=(v:Unit)=>Math.min(...cellsOf(v).flatMap(c=>repairTargets.flatMap(target=>cellsOf(target).map(t=>distance(c.at,t.at)))));
