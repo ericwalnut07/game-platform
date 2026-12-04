@@ -1,3 +1,4 @@
+import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
@@ -105,17 +106,18 @@ export function directPickerView(){
     '<p>難易度を選ぶと専用の編成を開きます。戦闘中の作戦は同じボタンから再開できます。</p>'+
     '<p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p><p>M40の難易度名のみのボタンは通し試遊です。第2段階のみは全員がHP・弾薬満タンで開始します。</p>')+list+'</main>';
 }
-export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,group:string,direct=false,stage?:1|2){
+export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,direct=false,stage?:1|2){
   const m=(direct?directMission(id,d,stage):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct,stage),costs=rosterCosts(c.roster,c.edition);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
-  const filter='<label class="model-filter">兵種 <select data-change="model-group"><option value="">すべて</option>'+
-    groups(c).map(g=>'<option'+(group===g?' selected':'')+'>'+esc(g)+'</option>').join('')+'</select></label>';
-  const candidates=c.open.filter(model=>models[model]?.slots&&(!group||modelFor(model).group===group)).map(model=>{
+  const candidates=modelGroups(c.open.filter(model=>models[model]?.slots),model=>{
+    const entry=emptyEntry(model);
+    return preview(c,entry,0,level(c.levels[modelFor(model).group]??0),[entry]);
+  },model=>{
     const def=modelFor(model),delta=rosterCost([...c.roster,emptyEntry(model)],c.edition)-cost;
     return '<article class="formation-row">'+image(model)+'<div><strong>'+esc(def.name)+'</strong><small>'+esc(def.group)+' Lv'+level(c.levels[def.group]??0)+
       ' ／ 基本 '+def.cost+' ／ '+c.roster.filter(e=>e.model===model).length+'隊</small></div>'+
       btn('追加 ＋'+delta,'add',model)+'</article>';
-  }).join('');
+  });
   const lines=c.roster.map((e,i)=>'<article class="formation-row '+(index===i?'chosen':'')+'">'+image(e.model)+'<div><button type="button" class="select-entry" data-a="edit" data-value="'+i+'" aria-pressed="'+(index===i)+'">'+
     esc(modelFor(e.model).name)+' <small>Lv'+level(c.levels[modelFor(e.model).group]??0)+' ／ COST '+costs[i]?.total+'</small></button><small>'+gearNames(e)+'</small></div>'+
     btn('外す','remove',String(i))+'</article>').join('');
@@ -154,7 +156,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
     '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+(stage?' ・ 第'+stage+'段階のみ':'')+'</small></div>'+
     meter+'<nav>'+actions+'</nav></div>'+
-    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+'<div class="command-grid formation-grid">'+panel('編成に追加',filter+candidates)+
+    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+'<div class="command-grid formation-grid">'+panel('編成に追加',candidates)+
     panel('現在の編成',lines||'<p>編成が空です。</p>')+panel('装備・功績',inspection,'',gearActions)+'</div></main>';
 }
 export function trainingView(c:Campaign,selected:string){

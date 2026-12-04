@@ -98,6 +98,23 @@ try {
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
+      await page.getByRole('button',{name:'全展開',exact:true}).click();
+      assert.ok(await page.locator('details.model-group[open]').count()>1);
+      await page.locator('[data-change="model-category"]').selectOption('attribute');
+      await page.getByRole('button',{name:'全展開',exact:true}).click();
+      const available=(await inspect(page,'monster-wars-v2-direct-hard-M02')).payload.campaign.open;
+      for(const category of ['group','cost','attribute','role','hp','atk','def','move']){
+        await page.locator('[data-change="model-category"]').selectOption(category);
+        await page.getByRole('button',{name:'全展開',exact:true}).click();
+        const groups=await page.locator('details.model-group').evaluateAll(nodes=>nodes.map(node=>
+          [...node.querySelectorAll('[data-a="add"]')].map(row=>row.dataset.value)));
+        assert.deepEqual([...new Set(groups.flat())].sort(),available.filter(id=>!/^[WP]\d+$/.test(id)).sort());
+        assert.ok(groups.every(group=>new Set(group).size===group.length));
+        if(category==='role')assert.ok(groups.filter(group=>group.includes('helicopter')).length>1);
+      }
+      await page.locator('[data-change="model-direction"]').selectOption('desc');
+      await page.getByRole('button',{name:'全折りたたみ',exact:true}).click();
+      assert.equal(await page.locator('details.model-group[open]').count(),0);
       await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('');
       await click(page,'装備変更を適用');
       await click(page,'配置へ');
@@ -105,6 +122,18 @@ try {
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const trial=await inspect(page,'monster-wars-v2-direct-hard-M02');
       assert.equal(trial.payload.battle.difficulty,'hard');
+      await click(page,'ユニット詳細');
+      const popup=page.getByRole('dialog');
+      await popup.getByText(/HP .* ATK .* DEF .* MOV/).waitFor();
+      await popup.getByRole('button',{name:'武装',exact:true}).click();
+      await popup.getByText(/残弾.*CD残り/).first().waitFor();
+      await popup.getByRole('button',{name:'閉じる',exact:true}).click();
+      await page.locator('.enemy-roster .roster-unit').first().click();
+      await click(page,'ユニット詳細');
+      await popup.getByRole('button',{name:'特殊・状態',exact:true}).click();
+      await popup.getByText(/主行動/).waitFor();
+      await popup.getByRole('button',{name:'閉じる',exact:true}).click();
+      assert.deepEqual(await inspect(page,'monster-wars-v2-direct-hard-M02'),trial);
       assert.deepEqual(trial.payload.campaign.roster[0].weapons,[]);
       assert.deepEqual(await inspect(page,'monster-wars-official-v2'),normalBefore);
       await page.reload();

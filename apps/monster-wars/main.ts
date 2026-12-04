@@ -1,3 +1,4 @@
+import { changeModelGrouping, rememberModelGroups } from './model-groups';
 import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty';
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
@@ -13,7 +14,7 @@ import { EffectsPlayer, getMode, saveMode } from './vfx/player';
 import { modeLabels, modes, type Mode } from './vfx/timeline';
 import { resultView } from './result-view';
 import { effectiveDefense } from '../../src/games/monster-wars/attack';
-import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails } from './presentation';
+import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails, showUnitPopup } from './presentation';
 import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
@@ -51,7 +52,7 @@ let screen='title', message='', busy=false, corrupt=false, temporary=false, bloc
 let selected='', weapon='', mode='', planned:Pose|undefined, target:Target|undefined, layer:Layer='ground', gear=-1;
 let orderPanel=false, orderIds=new Set<string>(), pickOrder:'focus'|'guard'|undefined;
 let scheduled=false;
-let trainingFrom='base', trainingGroup='', modelFilter='';
+let trainingFrom='base', trainingGroup='';
 const commandScroll=new Map<string,number>();
 let layerView:LayerView='both', detail=false, inspectCell:Cell|undefined;
 let bookFrom='base', bookTab:'ally'|'enemy'='ally', bookModel='', draftGear:RosterEntry|undefined;
@@ -170,7 +171,7 @@ async function enterDirect(id:string,d:Difficulty,stage?:1|2){
   normalSession={store,saved,backup,temporary,corrupt,mission,difficulty};
   direct=selection;
   store=next;saved=envelope;backup=prior;temporary=false;corrupt=false;
-  mission=id;difficulty=d;draft=undefined;draftGear=undefined;gear=0;modelFilter='';
+  mission=id;difficulty=d;draft=undefined;draftGear=undefined;gear=0;
   const b=active();
   screen=b?(b.result?'result':'battle'):'formation';
   if(b){resetBattleView();const v=playerUnits(b)[0];if(v)selectUnit(v);}
@@ -179,7 +180,7 @@ function leaveDirect(){
   if(normalSession){
     store?.close();
     ({store,saved,backup,temporary,corrupt,mission,difficulty}=normalSession);
-    normalSession=undefined;direct=undefined;draft=undefined;draftGear=undefined;gear=-1;modelFilter='';
+    normalSession=undefined;direct=undefined;draft=undefined;draftGear=undefined;gear=-1;
   }
   screen='direct-picker';
 }
@@ -278,7 +279,7 @@ function renderBattle(b:Battle,setup:boolean){
       '<div class="intel battle-intel" data-scroll="intel">'+
       (b.warning?'<p class="error">敵軍R'+b.warning.due+'に光線発動予定。頭部・胸部破壊で中断</p>':'')+
       (inspect.length?'<div class="actions" aria-label="同座標の部隊">'+inspect.join('')+'</div>':'')+
-      actionPanel+(choice?'<section class="battle-choice">'+choice+btn('選択を取り消す','cancel-choice')+'</section>':'')+
+      (u?btn('ユニット詳細','unit-popup'):'')+actionPanel+(choice?'<section class="battle-choice">'+choice+btn('選択を取り消す','cancel-choice')+'</section>':'')+
       (detail&&u?unitDetails(b,u):'')+controls+
       (b.rules===1?'<p class="muted">初回試遊版の戦闘を再開しています</p>':b.rules===2?'<p class="muted">第1回調整版の戦闘を再開しています</p>':'')+
       '</div>'+
@@ -291,6 +292,8 @@ function renderBattle(b:Battle,setup:boolean){
 function render(){
   const b=screen==='setup'?draft:active();
   const field=!!b&&!artPreview&&!vfxTrial&&(screen==='setup'||screen==='battle');
+  const popup=document.querySelector<HTMLDialogElement>('dialog.unit-popup[open]');
+  if(popup&&(!field||popup.dataset.battleState!==b.id+':'+b.revision))popup.close();
   const oldPoint=camera.read(root);
   const previewScroll=artPreview||vfxTrial?root.querySelector('.board-scroller'):null;
   const previewPosition=previewScroll?[previewScroll.scrollLeft,previewScroll.scrollTop] as const:undefined;
@@ -314,7 +317,7 @@ function render(){
     (saved?btn('書き出す','export'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
-    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,modelFilter,!!direct,direct?.stage):
+    (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,!!direct,direct?.stage):
       screen==='training'?trainingView(campaign(),trainingGroup):screen==='favorites'?favoritesView(campaign(),mission,difficulty,!!direct,direct?.stage):missionsView(campaign(),mission,difficulty,internal));
   const command=root.querySelector<HTMLElement>('.command-screen');
   if(command){
@@ -342,6 +345,15 @@ function render(){
   }
   if(screen==='battle'&&b)schedule(b);
 }
+root.addEventListener('toggle',ev=>{
+  if(ev.target instanceof HTMLDetailsElement&&ev.target.matches('[data-model-label]')&&root.contains(ev.target))rememberModelGroups(root);
+},true);
+root.addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest<HTMLElement>('[data-model-expand]');
+  if(!button)return;
+  for(const group of root.querySelectorAll<HTMLDetailsElement>('details[data-model-label]'))group.open=button.dataset.modelExpand==='all';
+  rememberModelGroups(root);
+});
 root.addEventListener('click',async ev=>{
   const el=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]');
   if(!el||busy)return;
@@ -352,6 +364,7 @@ root.addEventListener('click',async ev=>{
     effects.skip();
   }
   const b=screen==='setup'?draft:active(),u=b&&activeUnit(b);
+  if(a==='unit-popup'&&b&&u){showUnitPopup(b,u,campaign(),el);return;}
   if(a==='vfx-open'){vfxTrial=new VfxTrial();render();return;}
   if(vfxTrial){
     if(a==='vfx-close')vfxTrial=undefined;
@@ -633,7 +646,7 @@ root.addEventListener('error',ev=>{
 root.addEventListener('change',ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;
-  if(e.dataset.change==='model-group'){modelFilter=e.value;render();}
+  if(changeModelGrouping(e.dataset.change,e.value)){render();return;}
   if(e.dataset.change==='gear-target'&&gear>=0){
     const old=draftGear??campaign().roster[gear];
     const key=designatedEquipment.find(id=>id===e.dataset.kind);

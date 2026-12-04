@@ -359,6 +359,7 @@ export function enemyAction(b:Battle):Action{
       planAttack(b,u,warning.weapon,warning.target,{fixed:warning.cells})){
     return {type:'attack',id:u.id,weapon:warning.weapon,target:warning.target};
   }
+  const armored=(modelFor(u.model).defense??0)>30;
   let best:{score:number;action:Action}|undefined;
   const offer=(score:number,action:Action)=>{if(!best||score>best.score)best={score,action};};
   const preferredFacility=(v:Unit)=>u.priorityFacility!==undefined?v.id===u.priorityFacility:!!u.priority;
@@ -435,7 +436,7 @@ export function enemyAction(b:Battle):Action{
     const forward=u.facing!==pose.facing&&modelFor(u.model).facing&&targets.some(t=>{
       const [dx,dy]=vector[pose.facing];return (t.at[0]-pose.at[0])*dx+(t.at[1]-pose.at[1])*dy>0;
     })?0.4:0;
-    const safe=b.difficulty==='normal'?predictMove(b,u,path):{hp:u.hp,at:pose.at};
+    const safe=b.difficulty==='normal'||armored?predictMove(b,u,path):{hp:u.hp,at:pose.at};
     if(!safe.hp)continue;
     const danger=u.hp-safe.hp;
     const cost=last.cost/10+danger/4;
@@ -445,6 +446,20 @@ export function enemyAction(b:Battle):Action{
     if(u.main&&same(safe.at,pose.at)){
       attacks(board,fake,action,cost);
     }
+  }
+  if(armored&&u.main){
+    const defended={...b,units:b.units.map(v=>v===u?{...v,guarding:true}:v)};
+    const exposure=(board:Battle,attacker:Unit)=>Math.max(0,...attacker.weapons.flatMap(id=>
+      legalTargets(board,attacker,id).filter(({plan})=>!plan.weapon.telegraph)
+        .map(({plan})=>plan.hits.find(hit=>hit.id===u.id)?.damage??0)));
+    let damage=0,guarded=0;
+    for(const enemy of opposed(b,u)){
+      const attacker={...enemy,main:true,moved:0,usedMovement:false};
+      damage+=exposure(b,attacker);
+      guarded+=exposure(defended,attacker);
+    }
+    const prevented=Math.min(u.hp,damage)-Math.min(u.hp,guarded);
+    if(prevented>0)offer(prevented+(damage>=u.hp?30:0),{type:'guard',id:u.id});
   }
   if(best&&best.score>0)return best.action;
   if(u.main&&(u.model==='R01'||u.model==='R02'||u.model==='R04'||(u.model==='resistStriker'&&targets.some(cell=>cell.layer==='air')))){

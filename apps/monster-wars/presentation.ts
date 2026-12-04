@@ -1,11 +1,13 @@
-import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
+import { battleEnemyGrowth, battleMission, effectiveAttack, genesionFormOf, name as unitName } from '../../src/games/monster-wars/battle-state';
 import { effectiveAffinity, effectiveDefense } from '../../src/games/monster-wars/attack';
 import { layerName, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
-import type { Campaign } from '../../src/games/monster-wars/campaign';
+import { level, type Campaign } from '../../src/games/monster-wars/campaign';
 import { compatible, equipment, modelFor, weapons, weaponFor } from '../../src/games/monster-wars/catalog';
 import { campaignEnemyModels, unlockedModels } from '../../src/games/monster-wars/encyclopedia';
 import { portrait } from './art';
+import { arrows as directionMarks } from './projection';
+import { cellsOf } from '../../src/games/monster-wars/grid';
 import type { Attribute } from '../../src/games/monster-wars/types';
 
 export const esc=(s:unknown)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -14,7 +16,7 @@ export const controlModeLabel=(automatic:boolean|undefined)=>automatic?'オー�
 export const btn=(label:string,action:string,data='',disabled=false,css='')=>'<button type="button" class="'+css+'" data-a="'+action+'" data-value="'+esc(data)+'"'+(disabled?' disabled':'')+'>'+esc(label)+'</button>';
 export { arrows } from './projection';
 export const icons:Record<string,string>={infantry:'歩',apc:'装',tank:'戦',heavy:'重',helicopter:'ヘ',aa:'空',lightArt:'砲',heavyArt:'重砲',repair:'修',supply:'補',sniper:'狙',facility:'基',K01:'グ',K03:'シ',K04:'フ',K06:'ガ',K11:'レ',K21:'バ'};
-const attributes:Record<Attribute,string>={gun:'銃撃',shell:'砲撃',blast:'爆撃',heat:'熱撃',cold:'冷撃',electric:'電撃',beam:'光線',impact:'衝撃'};
+export const attributes:Record<Attribute,string>={gun:'銃撃',shell:'砲撃',blast:'爆撃',heat:'熱撃',cold:'冷撃',electric:'電撃',beam:'光線',impact:'衝撃'};
 const shapes={single:'単体',line:'直線',cross:'十字',square:'方形',cone:'扇',perimeter:'周囲'};
 export const statusNames={shellBreak:'外殻破損',armorBreak:'装甲破壊',bound:'拘束',burn:'燃焼',chill:'冷却'};
 export const roles:Record<string,string>={
@@ -86,4 +88,80 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:stri
     btn('敵軍図鑑','book-tab','enemy',false,faction==='enemy'?'on':'')+'<strong>登録 '+(faction==='ally'?ids.length:seen.size)+(faction==='enemy'?' / '+ids.length:'')+'</strong></div>'+
     '<div class="columns"><section class="panel">'+[...grouped].map(([g,entries])=>'<h2>'+esc(g)+'</h2><div class="stack">'+entries.map(id=>
       visible(id)?btn(modelFor(id).name,'book-model',id,false,selected===id?'on':''):'<button disabled aria-label="未登録">？？？</button>').join('')+'</div>').join('')+'</section>'+detail()+'</div></main>';
+}
+
+const formLabels={'bio-dominant':'生体優勢','mechanical-dominant':'機械優勢','complete-fusion':'完全融合',
+  'bio-rampage':'生体暴走','mechanical-rampage':'機械暴走','fusion-collapse':'融合崩壊'};
+const genesionPartEffects:Record<string,string>={evolutionCore:'生体進化停止・形態分岐に影響',adaptationCore:'属性適応停止・形態分岐に影響',
+  regenOrgan:'自己再生停止',reactor:'障壁停止',fusionCore:'融合武装弱体化・形態変化',wingL:'翼武装の威力低下',wingR:'翼武装の威力低下'};
+
+export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElement){
+  const m=modelFor(u.model), parts=m.parts??[];
+  const dialog=document.createElement('dialog');
+  dialog.className='unit-popup';
+  dialog.dataset.battleState=b.id+':'+b.revision;
+  dialog.setAttribute('aria-labelledby','unit-popup-title');
+  const row=(text:string)=>'<p>'+esc(text)+'</p>';
+  const levelNow=u.side==='enemy'?battleEnemyGrowth(battleMission(b),b.difficulty,b.rules)[0]:level(campaign.levels[m.group]??0);
+  const unitLayers=[...new Set(cellsOf(u).map(cell=>layerName(cell.layer)))].join('・');
+  const partWeapons=(state:Unit,id:string)=>{
+    const w=weaponFor(state.model,id);
+    return !!w.parts?.some(part=>!state.parts[part])||!!w.anyPart?.every(part=>!state.parts[part]);
+  };
+  const tabs=[
+    ['能力・相性','<img class="unit-popup-portrait" src="'+esc(portrait(u.model)??'')+'" alt="">'+
+      row('Lv '+levelNow+' ／ '+unitLayers+(m.facing?' ／ 向き '+directionMarks[u.facing]:''))+
+      row('HP '+u.hp+' / '+u.maxHp+' ／ ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u,b.round):0))+
+      affinities(u.model,b,u)],
+    ['武装',u.weapons.map(id=>{
+      const w=weaponFor(u.model,id),cd=Math.max(0,(u.cooldown[id]??0)-b.round);
+      return '<div>'+weaponInfo(u.model,id)+row((m.weapons.includes(id)?'固定武装':'選択武装')+' ／ '+
+        (w.kind?'支援資源 ':'残弾 ')+(u.capacity[id]===undefined?'無制限':u.ammo[id]+' / '+u.capacity[id])+
+        ' ／ CD残り '+cd+'R'+(partWeapons(u,id)?' ／ 部位破壊により使用不能':''))+'</div>';
+    }).join('')||row('武装なし')],
+    ['特殊・状態',
+      row('移動 '+(u.move?'可能':'不可')+' ／ 主行動 '+(u.main?u.attacksLeft??1:0)+'回')+
+      row(roles[u.model]??m.group)+
+      (m.defense?row('防御時の被害軽減 '+m.defense+'%'):'')+
+      (m.regeneration?row('所属ターン開始時に自己再生 '+m.regeneration+'%'):'')+
+      (u.guarding?row('防御中'):'')+(u.overwatch?row('迎撃待機・'+weaponFor(u.model,u.overwatch).name):'')+
+      (u.burn?row('燃焼 残り'+u.burn.remaining+'R'):'')+
+      ([['冷却',u.chill?.through],['拘束',u.bound?.through],['飛行阻害',u.flightBlock?.through],
+        [u.electronicStop?.reduced?'電子停止軽減':'電子停止',u.electronicStop?.through],['電磁障害',u.disruptionThrough]] as const)
+        .filter(([,until])=>until!==undefined&&until>=b.round).map(([label,until])=>row(label+' R'+until+'まで')).join('')+
+      ([['外殻破損',u.shellBreak],['装甲破壊',u.armorBreak],['再生抑制',u.regenerationSuppressed]] as const)
+        .filter(([,count])=>!!count).map(([label,count])=>row(label+' 残り'+count+'手番')).join('')+
+      (u.model==='B02'?row(u.chimeraMode?.biological?'生体モード':'機械モード'):'')+
+      (u.model==='B04'?row('現在の形態 '+formLabels[u.genesionForm??'bio-dominant']+' ／ 形態再生 '+(u.parts.regenOrgan?genesionFormOf(u)!.regeneration:0)+'%'):'')+
+      (u.genesionEvolution?row('生体進化 '+u.genesionEvolution):'')+
+      [...(u.genesionAdaptation??[]),...(u.resistAdaptations??[]),...(u.robotAdaptation?[u.robotAdaptation]:[])]
+        .map(entry=>row(attributes[entry.attribute]+'適応 R'+entry.until+'の自軍手番開始まで')).join('')+
+      (u.usedOrgans?.length?row('使用済み器官 '+u.usedOrgans.map(id=>parts.find(part=>part.id===id)?.label??id).join('・')):'')+
+      u.equipment.map(id=>row('装備 '+equipment[id]?.name+' ／ '+equipment[id]?.description)).join('')+
+      (u.side==='player'?(m.merits??[]).map((merit,index)=>row('功績 Lv'+(u.ranks[index]??0)+' ／ '+meritCondition(merit))).join(''):'')],
+    ...(parts.length?[['部位',parts.map(part=>{
+      const linked=u.weapons.filter(id=>{
+        const w=weaponFor(u.model,id);
+        return w.parts?.includes(part.id)||w.anyPart?.includes(part.id);
+      });
+      const stopped=linked.filter(id=>!u.parts[part.id]&&partWeapons(u,id));
+      return row(part.label+'（'+layerName(part.layer)+'） '+u.parts[part.id]+'/'+u.partMax[part.id]+
+        (u.parts[part.id]===0?' ／ 破壊済み':'')+' ／ '+(u.model==='B04'&&genesionPartEffects[part.id]||partEffect(part))+
+        (linked.length?' ／ 関連武装 '+linked.map(id=>weaponFor(u.model,id).name).join('・'):'')+
+        (stopped.length?' ／ 停止 '+stopped.map(id=>weaponFor(u.model,id).name).join('・'):''));
+    }).join('')]]:[]),
+  ];
+  dialog.innerHTML='<header><h2 id="unit-popup-title">'+esc(unitName(u))+'</h2><form method="dialog"><button>閉じる</button></form></header>'+
+    '<nav aria-label="詳細の分類">'+tabs.map(([label],i)=>'<button type="button" data-unit-tab="'+i+'" aria-pressed="'+(i===0)+'">'+esc(label)+'</button>').join('')+'</nav>'+
+    '<div class="unit-popup-body">'+tabs.map(([,body],i)=>'<section data-unit-panel="'+i+'"'+(i?' hidden':'')+'>'+body+'</section>').join('')+'</div>';
+  dialog.addEventListener('click',event=>{
+    const tab=(event.target as HTMLElement).closest<HTMLElement>('[data-unit-tab]');
+    if(!tab)return;
+    for(const button of dialog.querySelectorAll<HTMLElement>('[data-unit-tab]'))button.setAttribute('aria-pressed',String(button===tab));
+    for(const panel of dialog.querySelectorAll<HTMLElement>('[data-unit-panel]'))panel.hidden=panel.dataset.unitPanel!==tab.dataset.unitTab;
+    dialog.querySelector('.unit-popup-body')?.scrollTo(0,0);
+  });
+  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
 }
