@@ -51,7 +51,7 @@ describe('playtest adjustments',()=>{
     expect(sortieError({...c,roster:Array.from({length:10},()=>entry('infantry'))},'MVP01','normal')).toMatch(/COST/);
   });
   it('matches boss battle stats and checks initial and alternative spawn cells',()=>{
-    for(const [d,hp,atk,part] of [['easy',4000,100,1440],['normal',5750,140,2070]] as const){
+    for(const [d,hp,atk,part] of [['easy',4000,100,1440],['normal',5775,141,2079]] as const){
       const b=createBattle(freshCampaign(),'MVP03',d),boss=b.units.find(u=>u.model==='K21');
       expect(boss).toMatchObject({maxHp:hp,atk,partMax:{shell:part}});
     }

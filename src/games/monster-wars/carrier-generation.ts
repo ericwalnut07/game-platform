@@ -29,7 +29,7 @@ export function launchCarrierUnits(b:Battle,m:Mission) {
         const pose={at:rotate(carrier.at,offset,carrier.facing,4),facing:carrier.facing};
         if(!placement(b,model,pose,used)||cellsOf({...pose,model,id,hp:1}).some(cell=>
           m.deployment?.zones.some(z=>z.layer!=='ground'&&inRect(cell.at,z.area))))continue;
-        const spawned=unit({...pose,model,id},'enemy',level,scale,undefined,undefined,b.rules);
+        const spawned=unit({...pose,model,id},'enemy',level,scale,undefined,undefined,b.rules,b.growthCurve??'legacy');
         spawned.carrierSource=carrier.id;
         spawned.move=spawned.main=false;
         b.units.push(spawned);
