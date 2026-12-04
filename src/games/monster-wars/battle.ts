@@ -463,6 +463,7 @@ export function enemyAction(b:Battle):Action{
           if(modelFor(defender.model).facing&&!hit.front)score+=12;
         }
       }
+      if(plan.barrierGroup)score+=plan.barrierGroup.reduction*1.25-(plan.barrierGroup.reduction===0?35:0);
       if(plan.command)score+=plan.command.ready>=2?110+plan.command.ready*15:plan.command.ready?20:-35;
       if(plan.support){
         const ally=b.units.find(target=>target.id===plan.support?.id)!;
@@ -533,6 +534,8 @@ export function enemyAction(b:Battle):Action{
     const prevented=Math.min(u.hp,damage)-Math.min(u.hp,guarded);
     if(prevented>0)offer(prevented+(damage>=u.hp?30:0),{type:'guard',id:u.id});
   }
+  if(u.model==='spinos'&&u.main&&gap(u)<=5&&canArm(b,u,'spinosSpines'))
+    offer(12,{type:'watch',id:u.id,weapon:'spinosSpines'});
   if(best&&best.score>0)return best.action;
   if(u.main&&(u.model==='R01'||u.model==='R02'||u.model==='R04'||(u.model==='resistStriker'&&targets.some(cell=>cell.layer==='air')))){
     const weapon=u.weapons.find(id=>weaponFor(u.model,id).overwatch&&canArm(b,u,id));

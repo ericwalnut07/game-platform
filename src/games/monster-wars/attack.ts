@@ -5,7 +5,7 @@ import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number} };
 export type Hit = { credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; command?:{ids:string[];ready:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
+export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; command?:{ids:string[];ready:number}; barrierGroup?:{ids:string[];reduction:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -248,7 +248,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
       flightBlock:{id:victim.id,through:first+(w.effectRounds??1)-1}};
   }
-  if(id==='commanderSupport'){
+  if(id==='commanderSupport'||id==='shieldronBarrier'){
+    if(id==='shieldronBarrier'&&reducedElectronicStop(u,b.round))return null;
     const receivers=b.units.filter(v=>v.hp>0&&v.id!==u.id&&v.side===u.side&&modelFor(v.model).group==='ロボット'&&
       cellsOf(v).some(cell=>w.layers.includes(cell.layer)&&origins(u,w).some(o=>{
         const range=distance(o.at,cell.at);
@@ -256,6 +257,36 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       })));
     const selected=receivers.find(v=>cellsOf(v).some(cell=>cell.layer===target.layer&&same(cell.at,target.at)));
     if(!selected)return null;
+    if(id==='shieldronBarrier'){
+      const reduction=(ally:Unit)=>{
+        const existing=strongestSupport(b,u.side,Object.entries(ally.barriers??{}))?.[1]??0;
+        if(existing>=w.power)return 0;
+        const protectedBoard={...b,units:b.units.map(unit=>unit===ally?{...ally,barriers:{...ally.barriers,[u.id]:w.power}}:unit)};
+        const hit=(board:Battle,foe:Unit,id:string,cell:Target)=>
+          planAttack(board,foe,id,cell)?.hits.find(hit=>hit.id===ally.id)?.damage??0;
+        let prevented=0;
+        for(const foe of opposed(b,u)){
+          const source={...foe,moved:0,usedMovement:false};
+          let highest=0,gain=0;
+          for(const key of source.weapons){
+            const attack=weaponFor(source.model,key);
+            if(attack.kind||attack.indirect||attack.telegraph)continue;
+            for(const cell of cellsOf(ally)){
+              const damage=hit(b,source,key,cell);
+              if(damage<=highest)continue;
+              highest=damage;
+              gain=Math.min(ally.hp,damage)-Math.min(ally.hp,hit(protectedBoard,source,key,cell));
+            }
+          }
+          prevented+=gain;
+        }
+        return prevented;
+      };
+      const chosen=receivers.map(unit=>({unit,reduction:reduction(unit)})).sort((a,b)=>
+        Number(b.unit===selected)-Number(a.unit===selected)||b.reduction-a.reduction||a.unit.id.localeCompare(b.unit.id)).slice(0,w.maxTargets??1);
+      return {...visual,weapon:w,origin:origin.at,area:chosen.map(({unit})=>unit.at),hits:[],
+        barrierGroup:{ids:chosen.map(({unit})=>unit.id),reduction:chosen.reduce((sum,ally)=>sum+ally.reduction,0)}};
+    }
     const ready=(ally:Unit)=>ally.main&&ally.weapons.some(id=>!weaponFor(ally.model,id).kind&&
       opposed(b,ally).some(foe=>cellsOf(foe).some(cell=>planAttack(b,ally,id,cell)!==null)));
     const ranked=receivers.map(unit=>({unit,ready:ready(unit)})).sort((a,b)=>
@@ -310,7 +341,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const intrinsicBarrier=v.model==='B03'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?
       (nexaComplement(b,v)?30:15):
       v.model==='B04'&&v.parts.reactor&&!reducedElectronicStop(v,b.round)?(genesionFormOf(v)?.barrier??0):0;
-    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}));
+    const issuedBarrier=strongestSupport(b,v.side,Object.entries(v.barriers??{}).filter(([source])=>
+      !w.indirect||!b.units.some(unit=>unit.id===source&&unit.model==='shieldron')));
     const barrier=issuedBarrier&&issuedBarrier[1]>intrinsicBarrier?issuedBarrier:undefined;
     const barrierPercent=barrier?.[1]??intrinsicBarrier;
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
@@ -362,6 +394,13 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     target.flightBlock={through,immuneThrough:through+1};
     emit(b,{kind:'status',target:id,status:'flightBlock',at:plan.aim.at,layer:plan.aim.layer});
     addLog(b,name(u)+' → '+name(target)+' 離陸阻害');
+  }
+  if(plan.barrierGroup){
+    delete u.creditedSupport?.barrier;
+    for(const target of b.units.filter(v=>plan.barrierGroup!.ids.includes(v.id))){
+      (target.barriers??={})[u.id]=w.power;
+      addLog(b,name(u)+' → '+name(target)+' '+w.name);
+    }
   }
   if(plan.command)for(const target of b.units.filter(v=>plan.command!.ids.includes(v.id))){
     (target.commands??={})[u.id]=w.power;
@@ -432,7 +471,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=Number(u.equipment.includes('P30')&&u.equipmentTargets?.P30===id);
-      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'){
+      if(w.status==='shellBreak'&&v.model!=='B01'&&v.model!=='bioJaguar'&&v.model!=='shieldron'){
         v.shellBreak=Math.max(v.shellBreak??0,3+extension);
         if(v.armorBreak){delete v.armorBreak;emit(b,{kind:'status',target:v.id,status:'armorBreak',at:h.at,layer:h.layer,cleared:true});}
       }

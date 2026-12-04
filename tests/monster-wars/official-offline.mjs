@@ -156,6 +156,14 @@ try {
       assert.ok(convoySortie.units.some(unit=>unit.model==='transport'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M29:normal"]').click();
+      await click(page,'配置へ');
+      await click(page,'出撃');
+      await page.getByRole('button',{name:'移動',exact:true}).waitFor();
+      const defenseSortie=(await inspect(page,'monster-wars-v2-direct-normal-M29')).payload.battle;
+      assert.equal(defenseSortie.mission,'M29');
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M02:hard"]').click();
       await page.getByRole('button',{name:'全展開',exact:true}).click();
       assert.ok(await page.locator('details.model-group[open]').count()>1);

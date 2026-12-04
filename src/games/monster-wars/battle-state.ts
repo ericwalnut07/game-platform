@@ -142,6 +142,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   if(target.model==='B04')delete target.genesionAdaptation;
   delete target.robotAdaptation;
   delete target.resistAdaptations;
+  if(target.model==='shieldron')clearIssuedSupport(b,target);
   if(reduced)return true;
   target.move=false;
   target.main=false;
@@ -151,7 +152,7 @@ export function applyElectronicStop(b:Battle,target:Unit){
   return true;
 }
 export function recordDefeat(b:Battle,source:Unit|undefined,target:Unit){
-  if(target.model==='R15')clearIssuedSupport(b,target);
+  if(target.model==='R15'||target.model==='shieldron')clearIssuedSupport(b,target);
   if(source)record(b,source,'kills',1);
   emit(b,{kind:'defeat',source:source?.id??'',target:target.id,model:target.model,
     playerCredit:source?.side==='player'&&target.side==='enemy'});
