@@ -51,7 +51,7 @@ export type BattleEvent =
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
-  rules?:RulesVersion; growthCurve?:'B'; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
@@ -230,7 +230,7 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
     units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
