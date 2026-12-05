@@ -3,6 +3,7 @@ import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
+import { bossWeaponPower } from './boss-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
@@ -249,7 +250,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
     (100+20*Number(w.operation===(u.chimeraMode?.biological?'biological':'mechanical'))
       -30*Number(w.operation==='mechanical'&&u.parts.reactor===0))/100:1;
   const power=effectiveAttack(b,u)*chimeraPower*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
-  const base=Math.max(1,Math.floor(power-def+1e-9));
+  const base=Math.max(1,Math.floor(power*bossWeaponPower(b,u,id,w.telegraph)-def+1e-9));
   const area=!!w.shape&&w.shape!=='single';
   const activeCommand=strongestSupport(b,u.side,Object.entries(u.commands??{}))?.[1]??0;
   const intrinsicCommand=omnicronCommand(b,u);

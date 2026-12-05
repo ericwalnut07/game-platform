@@ -62,14 +62,13 @@ it('uses awarded Normal gear in battle while retaining the ownership gate',()=>{
 
 it('uses the adopted costs for official loadouts while preserving trial costs',()=>{
   const design=readFileSync('docs/monster-wars/chapter-five-compatibility.md','utf8');
-  for(const [key,ids] of [['W',officialWeaponIds],['P',officialEquipmentIds]] as const){
-    const line=design.split(/\r?\n/).find(line=>line.startsWith('COST '+key))!;
-    const amounts=line.split(': ')[1]!.replace('。','').split(',').map(Number);
-    expect(ids.map(id=>loadoutItemCost(id,'official'))).toEqual(amounts);
-  }
+  const line=design.split(/\r?\n/).find(line=>line.startsWith('COST W'))!;
+  const amounts=line.split(': ')[1]!.replace('。','').split(',').map(Number);
+  expect(officialWeaponIds.map(id=>loadoutItemCost(id,'official'))).toEqual(amounts);
+  expect(officialEquipmentIds.map(id=>loadoutItemCost(id,'official'))).toEqual(officialEquipmentIds.map(()=>0));
   const roster=[{model:'tank',weapons:['W09'],equipment:['P09']}];
   expect(rosterCosts(roster)).toEqual([{index:0,base:20,duplicate:0,weapon:3,gear:4,total:27}]);
-  expect(rosterCosts(roster,'official')).toEqual([{index:0,base:20,duplicate:0,weapon:2,gear:3,total:25}]);
+  expect(rosterCosts(roster,'official')).toEqual([{index:0,base:20,duplicate:0,weapon:2,gear:0,total:22}]);
 });
 
 it('registers Genesion forms and the adopted Trigenos air occupancy',()=>{

@@ -31,6 +31,7 @@ try{
           await page.locator('[data-a="edit"]').filter({hasText:'冷却兵器車'}).click();
           await expect(page.locator('.formation-unit-summary')).toContainText('HP 672 ／ ATK 225');
           await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('W28');
+          await expect(page.locator('[data-change="gear"][data-kind="equipment"]').first().locator('option[value="P30"]')).toHaveText(/＋0$/);
           await page.locator('[data-change="gear"][data-kind="equipment"]').first().selectOption('P30');
           const designation=page.locator('[data-change="gear-target"][data-kind="P30"]');
           await expect(designation.locator('option[value="W28:burn"]')).toHaveText(/燃焼/);

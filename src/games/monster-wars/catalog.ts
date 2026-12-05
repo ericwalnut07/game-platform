@@ -799,12 +799,11 @@ export function equipmentFor(id:string):Equipment{
 
 export const isInfantry = (id:string) => ['一般歩兵','狙撃兵','重火器兵','工兵'].includes(modelFor(id).group);
 
-// 第五章の採用済み統合COST。試遊版の基礎データは旧COSTを保持する。
-const officialCosts:Readonly<Record<string,number>> = Object.fromEntries([
+// 正式版では選択武装の価格を維持し、追加装備だけ無償にする。旧試遊版は変更しない。
+const officialWeaponCosts:Readonly<Record<string,number>> = Object.fromEntries(
   [1,1,2,3,2,3,3,3,2,4,3,3,3,3,4,4,3,1,2,3,4,3,4,5,5,2,3,4,4,2,3,4,2,3,4,4,4,3,5,4,5,3,4,3,2,2,2,3,3,4].map((cost,index)=>['W'+String(index+1).padStart(2,'0'),cost] as const),
-  [2,2,3,2,3,3,4,5,3,1,1,1,2,2,2,3,2,3,2,2,4,3,2,2,3,4,3,3,2,4,3,3,4,3,2,3,2,3,4,3].map((cost,index)=>['P'+String(index+1).padStart(2,'0'),cost] as const),
-].flat());
+);
 export function loadoutItemCost(id:string,edition?:'official'):number {
   const cost=weapons[id]?.cost??equipment[id]?.cost??0;
-  return edition==='official'?(officialCosts[id]??cost):cost;
+  return edition==='official'?(Object.hasOwn(equipment,id)?0:officialWeaponCosts[id]??cost):cost;
 }
