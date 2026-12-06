@@ -618,6 +618,7 @@ function gap(a:Unit,b:Unit){
 }
 
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
+  if(plan.command)return scoreCommand(b,u,plan);
   if(plan.flightBlock)return 24;
   if(plan.construct){
     const ally=b.units.find(v=>v.side===u.side&&v.hp>0&&cellsOf(v).some(c=>c.layer==='ground'&&same(c.at,plan.construct!.at)));
@@ -676,8 +677,37 @@ function localThreat(b:Battle,u:Unit,enemies:Unit[]){
   return threat;
 }
 
-/** Select exactly one legal action. Its resulting position and resources are reevaluated after commit. */
+/** Select one legal action; forecast privately without modifying the battle or save. */
 export function autoAction(b:Battle):Action{
+  if(!b.automation||b.side!=='player'||b.result||!b.warning||b.warning.due>b.round)return normalAutoAction(b);
+  const plan=dueEnemyWarning(b);
+  const candidates=(plan?.hits??[]).flatMap(hit=>{
+    const u=b.units.find(v=>v.id===hit.id&&v.automatic&&v.move&&controllableUnit(v));
+    return u&&hit.damage>=seriousDamage(u)?warningEscapes(b,u,hit.damage):[];
+  });
+  if(!candidates.length)return normalAutoAction(b);
+  const atRisk=new Set(candidates.map(c=>c.action.id));
+  const nominal=normalAutoAction(b);
+  // Preserve an existing safe attack-and-move sequence (or a victory that cancels the shot).
+  let forecast=b;
+  const budget=2*playerUnits(b).length+1;
+  for(let i=0;i<budget&&forecast.automation&&forecast.side==='player'&&!forecast.result;i++){
+    const next=act(forecast,command(forecast,i===0?nominal:normalAutoAction(forecast)));
+    if(!next)break;
+    forecast=next;
+  }
+  if(forecast.result==='win'||forecast.stage!==b.stage)return nominal;
+  if(!forecast.automation&&!forecast.result){
+    const harm=new Map(dueEnemyWarning(forecast)?.hits.map(h=>[h.id,h.damage]));
+    if([...atRisk].every(id=>{
+      const u=forecast.units.find(v=>v.id===id);
+      return !!u?.hp&&(harm.get(id)??0)<seriousDamage(u);
+    }))return nominal;
+  }
+  return candidates.sort((a,z)=>z.score-a.score)[0]!.action;
+}
+
+function normalAutoAction(b:Battle):Action{
   if(!b.automation||b.side!=='player'||b.result)return {type:'end'};
   const ready=playerUnits(b).filter(u=>u.automatic&&(u.main||u.move)).sort((a,z)=>a.id.localeCompare(z.id));
   if(!ready.length)return {type:'end'};
@@ -713,6 +743,8 @@ export function autoAction(b:Battle):Action{
         if(score>0)offer(22+score-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
       }
     };
+    const stationary=u.main&&u.move&&!guard?offensive.filter(id=>weaponFor(u.model,id).stationary):[];
+    const stationaryNow=stationary.some(id=>legalTargets(b,u,id).some(({plan})=>plan.hits.length));
     if(u.main)attacks(b,u);
     else offer(0.1,{type:'wait',id:u.id});
     if(u.main)offer(0.2,{type:'guard',id:u.id});
@@ -730,7 +762,95 @@ export function autoAction(b:Battle):Action{
       const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}} as const;
       offer((u.main?position*5:0)-cost,step);
       if(u.main)attacks(board,moved,step,cost+3+(guard?distanceScore(moved)*2:0));
+      // Only use next-turn firing opportunities as a fallback above idle guard, not over useful actions.
+      if(stationary.length&&!stationaryNow&&danger===0&&nextThreat<u.hp*.65){
+        const prepared={...moved,usedMovement:false,moved:0};
+        const shot=Math.max(0,...stationary.flatMap(id=>legalTargets(board,prepared,id)
+          .map(({plan})=>roleAttackValue(board,prepared,plan,focus,protect))));
+        if(shot>0)offer(.21+Math.min(.15,shot*.0006)-last.cost*.012-Math.max(0,nextThreat-oldThreat)*.0002,step);
+      }
     }
   }
-  return result;
+  return preferUsefulCommand(b,ready,result);
+}
+
+const seriousDamage=(u:Unit)=>Math.min(u.hp,Math.max(1,Math.ceil(u.maxHp*.3)));
+
+function dueEnemyWarning(b:Battle){
+  const w=b.warning;
+  if(!w||w.due>b.round)return undefined;
+  const src=b.units.find(v=>v.id===w.source&&v.side==='enemy'&&v.hp>0);
+  if(!src)return undefined;
+  const attacker={...src,main:true,moved:0,usedMovement:false,guarding:false,
+    ...(w.weapon==='genesionNova'?{attacksLeft:1}:{})};
+  return planAttack(b,attacker,w.weapon,w.target,{fixed:w.cells})??undefined;
+}
+
+function warningEscapes(b:Battle,u:Unit,risk:number){
+  const candidates:{action:Extract<Action,{type:'move'}>;score:number}[]=[];
+  const enemies=opposed(b,u);
+  const reactionsPossible=enemies.some(v=>v.overwatch);
+  for(const path of paths(b,u).values()){
+    const last=path.at(-1)!;
+    let {board,moved}=projectedPosition(b,u,path);
+    if(reactionsPossible||flightDisabled(moved)){
+      board=structuredClone(b);
+      moved=board.units.find(v=>v.id===u.id)!;
+      move(board,moved,path);
+    }
+    if(!moved.hp)continue;
+    const damage=dueEnemyWarning(board)?.hits.find(h=>h.id===u.id)?.damage??0;
+    if(damage>=risk||damage>=moved.hp||moved.hp-damage<=u.hp-risk)continue;
+    const withoutWarning={...board};
+    delete withoutWarning.warning;
+    const threat=localThreat(withoutWarning,moved,opposed(board,moved));
+    const score=(risk>=u.hp?10000:0)+Math.min(u.hp,risk)-damage-(u.hp-moved.hp)
+      -last.cost*.6-Math.min(moved.hp,threat)*.08+Number(damage===0)*20;
+    candidates.push({action:{type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}},score});
+  }
+  return candidates;
+}
+
+// Command only outranks a planned shot when that same shot materially benefits.
+function scoreCommand(b:Battle,u:Unit,p:Plan){
+  if(!p.command)return 0;
+  if(!p.command.ready)return 0;
+  const eligible=p.command.ids.flatMap(id=>{
+    const v=b.units.find(x=>x.id===id&&x.hp>0&&x.main);
+    if(!v)return [];
+    const stronger=Math.max(0,...Object.entries(v.commands??{}).filter(([actor])=>b.units.some(x=>x.id===actor&&x.side===u.side&&x.hp>0)).map(([,power])=>power));
+    if(stronger>=p.command!.power)return [];
+    const canShoot=v.weapons.some(key=>!weaponFor(v.model,key).kind&&legalTargets(b,v,key).some(a=>a.plan.hits.length>0));
+    return canShoot?[p.command!.power-stronger]:[];
+  });
+  return eligible.reduce((a,n)=>a+n*.6,0);
+}
+function preferUsefulCommand(b:Battle,ready:Unit[],action:Action):Action{
+  if(action.type!=='attack')return action;
+  const shooter=ready.find(v=>v.id===action.id);
+  if(!shooter||weaponFor(shooter.model,action.weapon).kind)return action;
+  const baseline=planAttack(b,shooter,action.weapon,action.target,{prepare:true});
+  if(!baseline?.hits.length)return action;
+  const outcome=(plan:Plan)=>plan.hits.reduce((total,h)=>{
+    const u=b.units.find(v=>v.id===h.id)!;
+    return total+Math.min(u.hp,h.damage)+Number(h.damage>=u.hp)*38+
+      Object.entries(h.parts).reduce((part,[id,n])=>part+.3*Math.min(u.parts[id]??0,n),0);
+  },0);
+  const base=outcome(baseline);
+  let best:Action=action,gain=10;
+  for(const u of ready){
+    if(!u.main||u.id===shooter.id)continue;
+    for(const id of u.weapons.filter(id=>weaponFor(u.model,id).kind==='command')){
+      for(const {target,plan} of legalTargets(b,u,id)){
+        if(!plan.command?.ids.includes(shooter.id)||!scoreCommand(b,u,plan))continue;
+        const cmd:Action={type:'attack',id:u.id,weapon:id,target};
+        const after=act(b,command(b,cmd));
+        const moved=after?.units.find(v=>v.id===shooter.id);
+        const shot=after&&moved?planAttack(after,moved,action.weapon,action.target,{prepare:true}):null;
+        const diff=shot?outcome(shot)-base:0;
+        if(diff>gain){gain=diff;best=cmd;}
+      }
+    }
+  }
+  return best;
 }
