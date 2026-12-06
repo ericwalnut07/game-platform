@@ -33,7 +33,7 @@ export type Model = {
   corePending?:string; hardActions?:number; airMove?:number; flightParts?:string[]; regeneration?: number; frontArmor?: boolean; crush?: boolean; airCells?: Cell[]; parts?: Part[];
 };
 export type Equipment = { name: string; cost: number; description: string; corePending?:boolean };
-export type RosterEntry = { model: string; weapons: string[]; equipment: string[]; automatic?:boolean; equipmentTargets?: Partial<Record<'P24'|'P26'|'P28'|'P37'|'P30',string>> };
+export type RosterEntry = { magazine?:import('./magazines').MagazineId; model: string; weapons: string[]; equipment: string[]; automatic?:boolean; equipmentTargets?: Partial<Record<'P24'|'P26'|'P28'|'P37'|'P30',string>> };
 export type Placement = Pose & { model: string; id: string; priority?: boolean; priorityFacility?: string };
 export type Spawn = Placement & { round: number; alternatives: Cell[]; required: boolean; requiredForEarlyWin?:boolean; trigger?:{id:string;type:'fixed'|'composite';earliest:number;latest:number;slots:string[];residual?:number|undefined;after?:number|undefined;modelAfter?:Record<string,number>|undefined} };
 export type Mission = {

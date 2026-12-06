@@ -1,8 +1,7 @@
 import type { Battle } from './battle-state';
-import { available, award, campaignGroups, key, meritLevel, type Campaign } from './campaign';
+import { available, availableMagazines, award, campaignGroups, campaignMissionIds, key, meritLevel, type Campaign } from './campaign';
 import { modelFor, models } from './catalog';
 import { discover } from './encyclopedia';
-import { campaignMissionIds } from './campaign';
 
 export type MeritChange = {
   model:string; index:number; before:number; after:number;
@@ -38,7 +37,7 @@ export function settleBattle(before:Campaign,battle:Battle):{campaign:Campaign;b
     clear:won?(wins?'repeat':'first'):'none',
     xpBefore:before.xp,xpAfter:after.xp,merits,
     newGroups:campaignGroups(after).filter(group=>!groups.includes(group)),
-    newItems:after.open.filter(id=>!before.open.includes(id)),
+    newItems:[...after.open.filter(id=>!before.open.includes(id)),...availableMagazines(after).filter(id=>!availableMagazines(before).includes(id))],
     newMissions:campaignMissionIds(after).filter(id=>!available(before,id,battle.difficulty)&&available(after,id,battle.difficulty)),
     newEnemies,
   };

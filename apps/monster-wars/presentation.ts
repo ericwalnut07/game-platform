@@ -1,9 +1,10 @@
+import { compatibleMagazines, magazineForWeapon, magazineIds, magazines, magazineWeapon } from '../../src/games/monster-wars/magazines';
 import { omnicronBarrier, omnicronPhase } from '../../src/games/monster-wars/omnicron';
 import { battleEnemyGrowth, battleMission, effectiveAttack, genesionFormOf, name as unitName } from '../../src/games/monster-wars/battle-state';
 import { effectiveAffinity, effectiveDefense } from '../../src/games/monster-wars/attack';
 import { layerName, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
-import { level, type Campaign } from '../../src/games/monster-wars/campaign';
+import { availableMagazines, level, type Campaign } from '../../src/games/monster-wars/campaign';
 import { compatible, equipment, modelFor, weapons, weaponFor } from '../../src/games/monster-wars/catalog';
 import { campaignEnemyModels, unlockedModels } from '../../src/games/monster-wars/encyclopedia';
 import { portrait } from './art';
@@ -31,13 +32,15 @@ export const roles:Record<string,string>={
 const metrics:Record<string,string>={kills:'撃破数',damage:'与ダメージ',gun:'銃撃ダメージ',shell:'砲撃ダメージ',ground:'対地ダメージ',antiAirGun:'対空銃撃',moved:'移動後ダメージ',area:'範囲ダメージ',large:'対大型ダメージ',frontal:'正面被弾',healed:'回復量',repair:'修理回数',supplied:'補給量',supply:'補給回数',multiEntityDamage:'複数の敵に同時に与えたダメージ',blastCells:'爆撃の実命中座標数'};
 
 export const partEffect=(p:{id:string;defense?:number;movement?:number})=>p.defense?'DEF −'+p.defense:p.movement?'MOV −'+p.movement:p.id==='head'?'頭部光線・予告光線を停止':p.id==='chest'?'予告光線を停止':'対応する武装を制限';
-export function weaponInfo(model:string,id:string){
-  const w=weaponFor(model,id);
+export function weaponInfo(model:string,id:string,u?:Unit){
+  const base=weaponFor(model,id), w=u?magazineWeapon(u,id,base):base;
+  const magazine=u&&magazineForWeapon(u,id,base);
   return '<strong>'+esc(w.name)+'</strong> <small>'+[
     w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
     w.layers.map(layerName).join('・'),w.directed==='cardinal'?'前方直線':w.directed==='front'?'前方・側方':w.shape==='cone'?'扇の方向制約':'全方向',w.indirect?'間接':'直接',
     ...(w.uses===undefined?[]:['回数 '+w.uses]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
     ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.suppressionRounds?['再生抑制 '+w.suppressionRounds+'手番']:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
+    ...(magazine?[magazines[magazine].name]:[]),
   ].join(' ／ ')+'</small>';
 }
 function affinities(id:string,b?:Battle,u?:Unit){
@@ -50,7 +53,7 @@ export function unitDetails(b:Battle,u:Unit){
   const m=modelFor(u.model);
   return '<section class="panel details" aria-label="戦闘詳細"><h3>戦闘詳細</h3><p>'+esc(roles[u.model]??m.group)+'</p>'+affinities(u.model,b,u)+
     '<p>ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u,b.round):0)+'</p>'+
-    u.weapons.map(id=>'<p>'+weaponInfo(u.model,id)+'</p>').join('')+
+    u.weapons.map(id=>'<p>'+weaponInfo(u.model,id,u)+'</p>').join('')+
     (m.parts??[]).map(p=>'<div class="row"><span>'+esc(p.label)+'（'+layerName(p.layer)+'）</span><small>'+u.parts[p.id]+'/'+u.partMax[p.id]+' ／ '+partEffect(p)+'</small></div>').join('')+
     u.equipment.map(id=>'<p>'+esc(equipment[id]?.name)+' <small>'+esc(equipment[id]?.description)+'</small></p>').join('')+
     (u.burn?'<p>燃焼 残り'+u.burn.remaining+'R</p>':'')+(u.chill?'<p>冷却 R'+u.chill.through+'の対象手番終了まで</p>':'')+
@@ -61,7 +64,18 @@ export function unitDetails(b:Battle,u:Unit){
     (u.regenerationSuppressed?'<p>再生抑制 残り'+u.regenerationSuppressed+'手番</p>':'')+
     (u.shellBreak?'<p>外殻破損 残り'+u.shellBreak+'手番</p>':'')+'</section>';
 }
-export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:string){
+export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy'|'magazine',selected:string){
+  const magazineTab=c.edition==='official'?btn('マガジン','book-tab','magazine',false,faction==='magazine'?'on':''):'';
+  if(faction==='magazine'){
+    const owned=availableMagazines(c);
+    return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally')+
+      btn('敵軍図鑑','book-tab','enemy')+magazineTab+'</div><section class="panel">'+magazineIds.map(id=>{
+        const item=magazines[id];
+        if(!owned.includes(id))return '<p>？？？ ／ 未取得</p>';
+        const eligible=unlockedModels(c).filter(model=>compatibleMagazines(model).includes(id)).map(model=>modelFor(model).name);
+        return '<h3>'+esc(item.name)+'</h3><p>'+esc(item.effect)+' ／ COST 0</p><p>'+esc(eligible.join('・'))+'</p>';
+      }).join('')+'</section></main>';
+  }
   const seen=new Set(c.bestiary??[]),ids=faction==='ally'?unlockedModels(c):campaignEnemyModels(c);
   const grouped=new Map<string,string[]>();
   for(const id of ids){
@@ -86,7 +100,7 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy',selected:stri
       (m.parts?.length?'<h3>部位</h3>'+m.parts.map(p=>'<p>'+esc(p.label)+'（'+layerName(p.layer)+'）耐久 '+p.hp+' ／ '+partEffect(p)+'</p>').join(''):'')+'</section>';
   };
   return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+
-    btn('敵軍図鑑','book-tab','enemy',false,faction==='enemy'?'on':'')+'<strong>登録 '+(faction==='ally'?ids.length:seen.size)+(faction==='enemy'?' / '+ids.length:'')+'</strong></div>'+
+    btn('敵軍図鑑','book-tab','enemy',false,faction==='enemy'?'on':'')+magazineTab+'<strong>登録 '+(faction==='ally'?ids.length:seen.size)+(faction==='enemy'?' / '+ids.length:'')+'</strong></div>'+
     '<div class="columns"><section class="panel">'+[...grouped].map(([g,entries])=>'<h2>'+esc(g)+'</h2><div class="stack">'+entries.map(id=>
       visible(id)?btn(modelFor(id).name,'book-model',id,false,selected===id?'on':''):'<button disabled aria-label="未登録">？？？</button>').join('')+'</div>').join('')+'</section>'+detail()+'</div></main>';
 }
@@ -116,7 +130,7 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
       affinities(u.model,b,u)],
     ['武装',u.weapons.map(id=>{
       const w=weaponFor(u.model,id),cd=Math.max(0,(u.cooldown[id]??0)-b.round);
-      return '<div>'+weaponInfo(u.model,id)+row((m.weapons.includes(id)?'固定武装':'選択武装')+' ／ '+
+      return '<div>'+weaponInfo(u.model,id,u)+row((m.weapons.includes(id)?'固定武装':'選択武装')+' ／ '+
         (w.kind?'支援資源 ':'残弾 ')+(u.capacity[id]===undefined?'無制限':u.ammo[id]+' / '+u.capacity[id])+
         ' ／ CD残り '+cd+'R'+(partWeapons(u,id)?' ／ 部位破壊により使用不能':''))+'</div>';
     }).join('')||row('武装なし')],
@@ -125,6 +139,8 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
       row(roles[u.model]??m.group)+
       (m.defense?row('防御時の被害軽減 '+m.defense+'%'):'')+
       (m.regeneration?row('所属ターン開始時に自己再生 '+m.regeneration+'%'):'')+
+      (u.magazine?row('マガジン '+magazines[u.magazine].name+' ／ '+magazines[u.magazine].effect):'')+
+      (u.suppression?row('牽制 '+u.suppression.percent+'% ／ R'+u.suppression.through+'の対象手番終了まで'):'')+
       (u.guarding?row('防御中'):'')+(u.overwatch?row('迎撃待機・'+weaponFor(u.model,u.overwatch).name):'')+
       (u.burn?row('燃焼 残り'+u.burn.remaining+'R'):'')+
       ([['冷却',u.chill?.through],[u.bound?.frozen?'凍結':'拘束',u.bound?.through],['飛行阻害',u.flightBlock?.through],

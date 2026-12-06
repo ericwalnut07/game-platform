@@ -13,6 +13,8 @@ import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission,
 
 export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
 export type Unit = Pose & {
+  magazine?:RosterEntry['magazine'];
+  suppression?:{percent:10|15; through:number};
   omnicronPhase?:1|2|3;
   omnicronAdaptation?:{attribute:Attribute;until:number}[];
   id:string; model:string; side:Side; hp:number; maxHp:number; atk:number; equipment:string[]; weapons:string[];
@@ -213,7 +215,7 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
   for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
-  return {...p,...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
+  return {...p,...(side==='player'&&e?.magazine?{magazine:e.magazine}:{}),...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
@@ -268,7 +270,7 @@ export function advanceMissionForty(b:Battle){
       if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
     }
     if(!pose)throw Error('第2段階の出撃区画に空きがありません');
-    const {scoutDistance,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    const {suppression,scoutDistance,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
     units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
       ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
       cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});

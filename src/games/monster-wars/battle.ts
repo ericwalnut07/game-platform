@@ -1,3 +1,4 @@
+import { magazineWeapon } from './magazines';
 import { launchCarrierUnits } from './carrier-generation';
 import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
@@ -265,6 +266,7 @@ function advanceTransport(b:Battle){
 function endSide(b:Battle){
   if(b.side==='player'&&battleMission(b).escort){advanceTransport(b);missionResult(b);if(b.result)return;}
   for(const u of b.units)if(u.side===b.side){
+    if(u.suppression&&u.suppression.through<=b.round)delete u.suppression;
     if(u.shellBreak&&--u.shellBreak===0)statusCleared(b,u,'shellBreak');
     for(const status of ['armorBreak','regenerationSuppressed'] as const){
       if(u[status]&&--u[status]===0){delete u[status];statusCleared(b,u,status);}
@@ -633,6 +635,7 @@ function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Un
     const target=b.units.find(v=>v.id===hit.id)!;
     const model=modelFor(target.model),w=plan.weapon;
     let score=Math.min(target.hp,hit.damage)+(hit.damage>=target.hp?38:0);
+    if(plan.suppression&&hit.damage<target.hp)score+=Math.max(0,plan.suppression-(target.suppression?.percent??0))*model.atk/100;
     if(w.status==='shellBreak'&&!target.shellBreak)score+=model.def;
     if(w.status==='burn'&&target.hp>hit.damage)score+=Math.min(target.hp-hit.damage,Math.floor(target.maxHp*(model.size===1?5:model.size==='long'?4:model.size===2?3:2)/100)*Math.max(0,3-(target.burn?.remaining??0)));
     if(w.status==='chill'&&!target.chill&&target.hp>hit.damage)score+=model.move*3;
@@ -696,7 +699,7 @@ export function autoAction(b:Battle):Action{
     ));
     const goals=guard?[guard]:primary.length?primary:allies;
     if(!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)goals.push(protect);
-    const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>weaponFor(u.model,id).range[1])):2;
+    const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):2;
     const distanceScore=(v:Unit)=>{
       if(!goals.length)return 0;
       const d=Math.min(...goals.map(g=>gap(v,g)));

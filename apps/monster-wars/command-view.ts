@@ -1,8 +1,9 @@
+import { compatibleMagazines, magazineForWeapon, magazines } from '../../src/games/monster-wars/magazines';
 import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
-import { directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { designatedEquipment, designationTargetLabel, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -74,7 +75,7 @@ function preview(c:Campaign,entry:RosterEntry,index:number,l:number,roster=c.ros
   return unit({id:'preview',model:entry.model,at:[0,0],facing:0},'player',l,100,{...c,roster},index);
 }
 const groups=campaignGroups;
-const gearNames=(e:RosterEntry)=>[...e.weapons.map(id=>weaponFor(e.model,id).name),...e.equipment.map(id=>equipmentFor(id).name)].map(esc).join('・')||'標準装備';
+const gearNames=(e:RosterEntry)=>[...(e.magazine?[magazines[e.magazine].name]:[]),...e.weapons.map(id=>weaponFor(e.model,id).name),...e.equipment.map(id=>equipmentFor(id).name)].map(esc).join('・')||'標準装備';
 function gearSlots(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',max:number){
   return Array.from({length:max},(_,i)=>{
     const allowed=c.open.filter(id=>{
@@ -100,8 +101,19 @@ function designationSelectors(entry:RosterEntry){
       (entry.equipmentTargets?.[key]===id?' selected':'')+'>'+esc(designationTargetLabel(entry.model,id))+'</option>').join('')+
     '</select></label>').join('');
 }
+function magazineSlot(c:Campaign,entry:RosterEntry){
+  const compatible=compatibleMagazines(entry.model);
+  if(c.edition!=='official'||!compatible.length)return '';
+  const owned=availableMagazines(c);
+  return '<label>マガジン（COST 0）<select data-change="magazine"><option value="">未装着</option>'+
+    compatible.map(id=>'<option value="'+id+'"'+(owned.includes(id)?'':' disabled')+(entry.magazine===id?' selected':'')+'>'+
+      esc(magazines[id].name+' ／ '+(owned.includes(id)?magazines[id].effect:'未解禁'))+'</option>').join('')+'</select></label>';
+}
 function gearInfo(e:RosterEntry,edition?:Campaign['edition']){
-  return e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
+  const magazine=e.magazine;
+  const applied=magazine?[...modelFor(e.model).weapons,...e.weapons].filter(id=>magazineForWeapon(e,id,weaponFor(e.model,id))).map(id=>weaponFor(e.model,id).name):[];
+  return (magazine?'<p>'+esc(magazines[magazine].name+' ／ '+magazines[magazine].effect+' ／ COST 0 ／ 適用武装 '+applied.join('・'))+'</p>':'')+
+    e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
     e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('');
 }
 export function directPickerView(){
@@ -148,7 +160,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
     const ranks=meritRanks(c,entry.model);
     inspection='<div class="formation-unit-summary">'+image(entry.model,true)+'<div><h3>'+esc(def.name)+' ・ '+esc(def.group)+' Lv'+l+
       '</h3><p>'+stats(before)+'</p></div></div>'+
-      '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+designationSelectors(entry)+'</div>'+
+      '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+designationSelectors(entry)+magazineSlot(c,entry)+'</div>'+
       '<div class="formation-control-mode" role="group" aria-label="操作モード">'+[false,true].map(automatic=>
         '<button type="button" class="'+controlModeClass(automatic)+'" data-a="formation-mode" data-value="'+automatic+
         '" aria-pressed="'+(!!entry.automatic===automatic)+'">'+controlModeLabel(automatic)+'</button>').join('')+'</div>'+
