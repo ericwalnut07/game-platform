@@ -10,7 +10,7 @@ import { movement } from '../../src/games/monster-wars/battle';
 import { ceiling, debrief, missionFor, missionTerrain, recommended } from '../../src/games/monster-wars/missions';
 import type { Difficulty, RosterEntry } from '../../src/games/monster-wars/types';
 import { portrait } from './art';
-import { btn, controlModeClass, controlModeLabel, esc, icons, meritCondition, weaponInfo } from './presentation';
+import { btn, controlModeClass, controlModeLabel, esc, icons, meritCondition, weaponDescription, weaponInfo } from './presentation';
 
 const difficulties:readonly Difficulty[]=['easy','normal'];
 const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':d==='hard'?'Hard':'Inferno';
@@ -77,17 +77,20 @@ function preview(c:Campaign,entry:RosterEntry,index:number,l:number,roster=c.ros
 }
 const groups=campaignGroups;
 const gearNames=(e:RosterEntry)=>[...(e.magazine?[magazines[e.magazine].name]:[]),...e.weapons.map(id=>weaponFor(e.model,id).name),...e.equipment.map(id=>equipmentFor(id).name)].map(esc).join('・')||'標準装備';
+function slotOptions(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',index:number){
+  return c.open.filter(id=>{
+    if(which==='weapons'?!id.startsWith('W'):!Object.hasOwn(equipment,id))return false;
+    const next={...entry,[which]:[...entry[which].filter((_,j)=>index!==j),id]};
+    if(which==='weapons'&&c.edition==='official'){
+      const removed=incompatibleEquipment(next);
+      next.equipment=next.equipment.filter(id=>!removed.includes(id));
+    }
+    return validEntry(c,next);
+  });
+}
 function gearSlots(c:Campaign,entry:RosterEntry,which:'weapons'|'equipment',max:number){
   return Array.from({length:max},(_,i)=>{
-    const allowed=c.open.filter(id=>{
-      if(which==='weapons'?!id.startsWith('W'):!Object.hasOwn(equipment,id))return false;
-      const next={...entry,[which]:[...entry[which].filter((_,j)=>i!==j),id]};
-      if(which==='weapons'&&c.edition==='official'){
-        const removed=incompatibleEquipment(next);
-        next.equipment=next.equipment.filter(id=>!removed.includes(id));
-      }
-      return validEntry(c,next);
-    });
+    const allowed=slotOptions(c,entry,which,i);
     return '<label>'+(which==='weapons'?'武装':'追加装備')+' '+(i+1)+'<select data-change="gear" data-kind="'+which+'" data-index="'+i+'"><option value="">なし</option>'+
       allowed.map(id=>{
         const item=which==='equipment'?equipmentFor(id):weaponFor(entry.model,id);
@@ -110,12 +113,24 @@ function magazineSlot(c:Campaign,entry:RosterEntry){
     compatible.map(id=>'<option value="'+id+'"'+(owned.includes(id)?'':' disabled')+(entry.magazine===id?' selected':'')+'>'+
       esc(magazines[id].name+' ／ '+(owned.includes(id)?magazines[id].effect:'未解禁'))+'</option>').join('')+'</select></label>';
 }
-function gearInfo(e:RosterEntry,edition?:Campaign['edition']){
+function gearInfo(e:RosterEntry,edition?:Campaign['edition'],weaponSet=e.weapons){
   const magazine=e.magazine;
-  const applied=magazine?[...modelFor(e.model).weapons,...e.weapons].filter(id=>magazineForWeapon(e,id,weaponFor(e.model,id))).map(id=>weaponFor(e.model,id).name):[];
+  const applied=magazine?[...modelFor(e.model).weapons,...weaponSet].filter(id=>magazineForWeapon(e,id,weaponFor(e.model,id))).map(id=>weaponFor(e.model,id).name):[];
   return (magazine?'<p>'+esc(magazines[magazine].name+' ／ '+magazines[magazine].effect+' ／ COST 0 ／ 適用武装 '+applied.join('・'))+'</p>':'')+
     e.weapons.map(id=>'<p>'+weaponInfo(e.model,id)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('')+
     e.equipment.map(id=>'<p><strong>'+esc(equipmentFor(id).name)+'</strong> '+esc(equipmentFor(id).description)+' ／ COST '+loadoutItemCost(id,edition)+'</p>').join('');
+}
+function formationWeaponCard(c:Campaign,entry:RosterEntry,id:string,view:ReturnType<typeof unit>,cost:boolean){
+  const description=weaponDescription(entry.model,id,view);
+  return '<article class="formation-weapon" data-weapon-id="'+esc(id)+'">'+
+    '<p>'+weaponInfo(entry.model,id,view)+(cost?' <small>／ COST '+loadoutItemCost(id,c.edition)+'</small>':'')+'</p>'+
+    '<p><b>使用条件</b> '+esc(description.conditions.join(' ／ '))+'</p>'+
+    '<p><b>追加効果</b> '+esc(description.effects.join(' ／ ')||'なし')+'</p></article>';
+}
+function formationWeaponGroup(c:Campaign,entry:RosterEntry,ids:readonly string[],view:ReturnType<typeof unit>,
+  title:string,kind:'fixed'|'selected'|'options',empty:string){
+  return '<section class="formation-weapons" data-weapon-group="'+kind+'" aria-label="'+esc(title)+'"><h3>'+esc(title)+'</h3>'+
+    (ids.length?ids.map(id=>formationWeaponCard(c,entry,id,view,kind!=='fixed')).join(''):'<p class="muted">'+esc(empty)+'</p>')+'</section>';
 }
 export function directPickerView(){
   const ids=missionIdsOfficial.filter(id=>threeDifficulties.some(d=>directMission(id,d)));
@@ -159,8 +174,11 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
       '<p>'+esc(weaponFor(entry.model,weapon).name)+' 使用回数 '+(before.capacity[weapon]??'–')+' → '+(after.capacity[weapon]??'–')+'</p>').join('');
     const stats=(u:ReturnType<typeof unit>)=>'HP '+u.maxHp+' ／ ATK '+u.atk+' ／ DEF '+def.def+' ／ MOV '+movement(u);
     const ranks=meritRanks(c,entry.model);
+    const availableWeapons=[...new Set(Array.from({length:def.slots![0]},(_,i)=>slotOptions(c,entry,'weapons',i)).flat())]
+      .filter(id=>!entry.weapons.includes(id));
     inspection='<div class="formation-unit-summary">'+image(entry.model,true)+'<div><h3>'+esc(def.name)+' ・ '+esc(def.group)+' Lv'+l+
       '</h3><p>'+stats(before)+'</p></div></div>'+
+      formationWeaponGroup(c,entry,def.weapons,after,'固定武装','fixed','固定武装なし')+
       '<div class="gear">'+gearSlots(c,entry,'weapons',def.slots![0])+gearSlots(c,entry,'equipment',def.slots![1])+designationSelectors(entry)+magazineSlot(c,entry)+'</div>'+
       '<div class="formation-control-mode" role="group" aria-label="操作モード">'+[false,true].map(automatic=>
         '<button type="button" class="'+controlModeClass(automatic)+'" data-a="formation-mode" data-value="'+automatic+
@@ -168,7 +186,11 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
       (edit?'<section class="gear-comparison"><h3>装備変更の比較</h3><p>変更後 '+stats(after)+'</p><p>編成COST '+cost+' → '+afterCost+
       ' ／ 残り '+(cap-afterCost)+'</p>'+uses+'<div class="gear-diff"><div><h3>現在</h3>'+ (gearInfo(original,c.edition)||'<p>標準装備</p>')+
       '</div><div><h3>候補</h3>'+(gearInfo(entry,c.edition)||'<p>標準装備</p>')+'</div></div></section>':'')+
-      '<details><summary>武装・功績の詳細</summary>'+def.weapons.map(id=>'<p>'+weaponInfo(entry.model,id)+'</p>').join('')+gearInfo(original,c.edition)+
+      formationWeaponGroup(c,entry,entry.weapons,after,edit?'追加武装（変更候補）':'追加武装（装着中）','selected','装着なし')+
+      formationWeaponGroup(c,entry,availableWeapons,after,'追加可能な武装','options','装着できる他の解禁済み武装なし')+
+      (!edit&&(entry.equipment.length||entry.magazine)?'<section class="formation-weapons"><h3>追加装備・マガジン</h3>'+
+        gearInfo({...entry,weapons:[]},c.edition,entry.weapons)+'</section>':'')+
+      '<details class="formation-merits"><summary>功績を表示</summary>'+
       (def.merits??[]).map((merit,i)=>{
         const score=c.merits[entry.model]?.[merit.metric]??0,target=[1,3,6,10,15][ranks[i]??0];
         return '<p>'+esc(meritCondition(merit))+' ／ Lv'+ranks[i]+' ／ '+score+(target?' / '+meritThreshold(merit.threshold,target,c.edition==='official'):'（最大）')+'</p>';

@@ -354,6 +354,14 @@ main{padding:12px;max-width:1400px;margin:auto}
 .formation-unit-summary{display:flex;gap:8px;align-items:center}
 .formation-unit-summary .inspect-art{width:clamp(42px,7vw,86px);height:clamp(35px,5vw,60px);flex:none}
 .formation-unit-summary :is(h3,p){margin:0}
+.formation-weapons,.formation-merits{padding-top:6px;margin-top:6px;border-top:1px solid var(--line)}
+.formation-weapons h3{margin:0 0 4px;color:var(--sky);font-size:.93rem}
+.formation-weapon{padding:5px 0}
+.formation-weapon+.formation-weapon{border-top:1px solid var(--line)}
+.formation-weapon p{margin:0 0 2px;line-height:1.35}
+.formation-weapon p:not(:first-child){font-size:.82rem}
+.formation-weapon b{display:inline-block;margin-right:2px}
+
 @media(max-width:960px),(max-height:500px){
   .compact-command-screen .command-head{gap:5px;padding-inline:5px}
   .command-options summary{min-height:35px;padding:3px 5px}

@@ -23,12 +23,12 @@ const setup=()=>{
 };
 const enemy=(id:string,at:Cell,model='K01')=>unit({id,model,at,facing:0},'enemy',1,100);
 
-it('deploys the two unlocked models with three real attack rounds and a mapped effect for each',()=>{
+it('deploys the two unlocked models with four real attack rounds and a mapped effect for each',()=>{
   const {bomber,missile}=setup();
   expect(rosterEntryReady(entry('strategicBomber'))).toBe(true);
   expect(rosterEntryReady(entry('superMissileCar'))).toBe(true);
-  expect(bomber.capacity.strategicBomb).toBe(3);
-  expect(missile.capacity.superMissile).toBe(3);
+  expect(bomber.capacity.strategicBomb).toBe(4);
+  expect(missile.capacity.superMissile).toBe(4);
   expect([weaponEffects.strategicBomb,weaponEffects.superMissile].every(Boolean)).toBe(true);
 });
 
@@ -55,7 +55,7 @@ it('rotates the carpet, clips it to the board, and credits only a simultaneous m
   const before=a.hp+z.hp;
   resolveAttack(b,bomber,'strategicBomb',both);
   expect(b.stats.strategicBomber?.multiEntityDamage).toBe(before-a.hp-z.hp);
-  expect(bomber.ammo.strategicBomb).toBe(1);
+  expect(bomber.ammo.strategicBomb).toBe(2);
   Object.assign(bomber,{at:[0,1],facing:1});
   b.units=[bomber,enemy('edge',[2,0])];
   const edge=planAttack(b,bomber,'strategicBomb',ground([2,0]))!;
@@ -78,7 +78,7 @@ it('uses a 13-cell diamond, counts only covered hostile coordinates, and require
   expect(plan.hits.map(h=>[h.id,h.blastCells])).toEqual([['giant',covered]]);
   resolveAttack(b,missile,'superMissile',plan);
   expect(b.stats.superMissileCar?.blastCells).toBe(covered);
-  expect(missile.ammo.superMissile).toBe(2);
+  expect(missile.ammo.superMissile).toBe(3);
   missile.usedMovement=true;
   expect(planAttack(b,missile,'superMissile',aim)).toBeNull();
 });

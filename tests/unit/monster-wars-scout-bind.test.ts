@@ -61,7 +61,7 @@ it('binds a survivor once, records actual enemy-turn loss and ignores existing b
   const target=b.units[2]!;
   const shot={type:'attack',id:actor.id,weapon:'bindingLauncher',target:aim(14,6)} as const;
   const attacked=act(b,command(b,shot))!;
-  expect(attacked.units[1]!.ammo.bindingLauncher).toBe(4);
+  expect(attacked.units[1]!.ammo.bindingLauncher).toBe(6);
   expect(attacked.units[2]!.bound).toMatchObject({source:actor.id,through:1,immuneThrough:2});
   expect(attacked.stats.bindCar).toMatchObject({effectiveBind:1});
   const enemy=act(attacked,command(attacked,{type:'end'}))!;

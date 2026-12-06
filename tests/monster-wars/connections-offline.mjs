@@ -27,11 +27,28 @@ try{
           await page.locator('[data-a="add"][data-value="heavyInfantry"]').click();
         }else if(mission==='M40'){
           await click(page,'全展開');
+          await page.locator('[data-a="add"][data-value="heavyBeamCar"]').click();
+          await page.locator('.select-entry').filter({hasText:'大型光線砲車'}).click();
+          const fixed=page.locator('[data-weapon-group="fixed"] [data-weapon-id="largeBeam"]');
+          await expect(fixed).toBeVisible();
+          await expect(fixed).toContainText('使用上限 7回');
+          await expect(fixed).toContainText('移動後は使用不可');
+          const merits=page.locator('.formation-merits');
+          assert.equal(await merits.getAttribute('open'),null);
+          await merits.locator('summary').click();
+          assert.notEqual(await merits.getAttribute('open'),null);
+          assert.equal(await merits.locator('[data-weapon-id]').count(),0);
+          await expect(fixed).toBeVisible();
           await page.locator('[data-a="add"][data-value="coolingCar"]').click();
           await page.locator('[data-a="edit"]').filter({hasText:'冷却兵器車'}).click();
           await expect(page.locator('.formation-unit-summary')).toContainText('Lv60');
           await expect(page.locator('.formation-unit-summary')).toContainText('HP 797 ／ ATK 266');
+          const candidate=page.locator('[data-weapon-group="options"] [data-weapon-id="W28"]');
+          await expect(candidate).toBeVisible();
+          await expect(candidate).toContainText('移動後の威力は80%');
+          await expect(candidate).toContainText('再生抑制');
           await page.locator('[data-change="gear"][data-kind="weapons"]').first().selectOption('W28');
+          await expect(page.locator('[data-weapon-group="selected"] [data-weapon-id="W28"]')).toContainText('燃焼');
           await expect(page.locator('[data-change="gear"][data-kind="equipment"]').first().locator('option[value="P30"]')).toHaveText(/＋0$/);
           await page.locator('[data-change="gear"][data-kind="equipment"]').first().selectOption('P30');
           const designation=page.locator('[data-change="gear-target"][data-kind="P30"]');
@@ -57,6 +74,8 @@ try{
         assert.equal(battle.difficulty,difficulty);
         assert.ok(battle.units.some(unit=>unit.side==='enemy'&&unit.model===model&&unit.weapons.length>0));
         if(mission==='M35')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='heavyInfantry'&&unit.weapons.includes('heavyRifle')));
+        if(mission==='M40')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='heavyBeamCar'&&
+          unit.capacity.largeBeam===7&&unit.ammo.largeBeam===7));
         if(mission==='M40')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='coolingCar'&&
           unit.weapons.includes('W28')&&unit.ammo.W28===3&&unit.equipmentTargets?.P30==='W28:regenerationSuppressed'&&
           unit.hp===797&&unit.maxHp===797&&unit.atk===266));
