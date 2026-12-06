@@ -27,16 +27,19 @@ export const freshCampaign = (edition?:'official'):Campaign => ({
     model,weapons:model==='tank'?['W09']:model==='infantry'?['W01']:[],equipment:[],
   })),
 });
+export const officialMaxLevel = 60;
+const prototypeMaxLevel = 50;
+export const campaignMaxLevel = (c:Pick<Campaign,'edition'>) => c.edition==='official'?officialMaxLevel:prototypeMaxLevel;
 export const nextXp = (l:number) => 100+10*l+2*l*l;
 export const totalXp = (l:number) => Array.from({length:l-1},(_,i)=>nextXp(i+1)).reduce((a,b)=>a+b,0);
 export function level(xp:number) {
   let l=1;
-  while(l<50 && xp>=nextXp(l)) xp-=nextXp(l++);
+  while(l<officialMaxLevel && xp>=nextXp(l)) xp-=nextXp(l++);
   return l;
 }
 export function allocate(c:Campaign,group:string,requested:number):Campaign {
   if(!c.open.some(id=>models[id]?.group===group) || !Number.isSafeInteger(requested) || requested<=0) return c;
-  const current=c.levels[group]??0, amount=Math.min(requested,c.xp,totalXp(50)-current);
+  const current=c.levels[group]??0, amount=Math.min(requested,c.xp,totalXp(campaignMaxLevel(c))-current);
   return amount>0?{...c,xp:c.xp-amount,levels:{...c.levels,[group]:current+amount}}:c;
 }
 export const meritThreshold=(base:number,multiplier:number,official=false)=>
@@ -224,7 +227,7 @@ export const campaignGroups=(c:Campaign)=>[...new Set(c.open.filter(id=>models[i
 export function levelUpCost(c:Campaign,group:string):number|undefined {
   if(!campaignGroups(c).includes(group))return;
   const xp=c.levels[group]??0,l=level(xp);
-  if(l<50)return totalXp(l+1)-xp;
+  if(l<campaignMaxLevel(c))return totalXp(l+1)-xp;
 }
 export function levelUp(c:Campaign,group:string):Campaign {
   const cost=levelUpCost(c,group);

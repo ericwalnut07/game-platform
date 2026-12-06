@@ -3,7 +3,7 @@ import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
-import { availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, campaignMaxLevel, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { designatedEquipment, designationTargetLabel, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -65,7 +65,8 @@ export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const [first,replay]=m.formal&&isThreeDifficulty(d)?[officialExp(m.number,d,true),officialExp(m.number,d,false)]:[debrief(d,true),debrief(d,false)];
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
     '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
-    '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>';
+    '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>'+
+    (m.formal&&d==='hard'?'<p>Hardは対応するNormalの勝利後に挑戦できます。育成はNormalを先に進めるのが基本です。</p>':'');
   return '<main class="command-screen compact-command-screen">'+head('作戦選択',actions)+
     '<div class="command-grid mission-grid">'+panel('作戦一覧',list)+panel(esc(m.name)+' ・ '+difficultyName(d),
       '<div class="mission-overview"><div class="mission-preview">'+mapPreview(m)+'</div><div>'+limits+'</div></div>','mission-detail',
@@ -195,7 +196,7 @@ export function trainingView(c:Campaign,selected:string){
       return '<p>'+esc(modelFor(model).name)+' ／ HP '+a.maxHp+' → '+b.maxHp+' ／ ATK '+a.atk+' → '+b.atk+'</p>';
     }).join('');
     return '<article class="training-unit'+(group===selected?' chosen':'')+'"><h3>'+esc(group)+' ・ Lv'+l+(cost===undefined?'':' → Lv'+(l+1))+'</h3>'+
-      (cost===undefined?'<p>最大レベル</p>':'<p>必要 '+cost+' EXP'+(cost>c.xp?' ／ 経験値不足（あと '+(cost-c.xp)+'）':'')+'</p>'+
+      (cost===undefined?'<p>最大レベル（Lv'+campaignMaxLevel(c)+'）</p>':'<p>必要 '+cost+' EXP'+(cost>c.xp?' ／ 経験値不足（あと '+(cost-c.xp)+'）':'')+'</p>'+
       btn('レベルアップ','level-up',group,cost>c.xp,'primary')+'<details'+(group===selected?' open':'')+'><summary>モデル別の成長</summary>'+details+'</details>')+'</article>';
   }).join('');
   return '<main class="command-screen">'+head('兵種育成',btn('育成を閉じる','close-training'),'<p>共通の未使用経験値 <strong>'+c.xp+' EXP</strong></p>')+

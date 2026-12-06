@@ -6,7 +6,7 @@ import { ceiling } from '../../src/games/monster-wars/missions';
 import { officialRewards } from '../../src/games/monster-wars/official-unlocks';
 import { decode, encode } from '../../src/games/monster-wars/save';
 
-it.each([['normal',21,163],['hard',31,193],['inferno',50,250]] as const)(
+it.each([['normal',21,163],['hard',40,220],['inferno',60,280]] as const)(
   'uses M40 %s progression assets and recommended levels and prepares its direct sortie',(difficulty,lv,cost)=>{
     const mission='M40';
     const normal=freshCampaign('official');

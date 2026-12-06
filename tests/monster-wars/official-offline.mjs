@@ -48,6 +48,8 @@ try {
       assert.deepEqual(fresh.payload.campaign.wins,{});
       const {checksum:_,...body}=structuredClone(fresh);
       body.payload.campaign.wins={'normal:M01':1,'normal:M02':1};
+      body.payload.campaign.levels={'戦車':98000}; // exact Lv50 from an earlier official save
+      body.payload.campaign.xp=66020;
       let hash=2166136261;
       for(const code of JSON.stringify(body).split(''))hash=Math.imul(hash^code.charCodeAt(0),16777619);
       const completed={...body,checksum:(hash>>>0).toString(16)};
@@ -55,6 +57,23 @@ try {
       await expect.poll(async()=> (await inspect(page,'monster-wars-official-v2'))?.payload.campaign.wins).toEqual(completed.payload.campaign.wins);
       await click(page,'作戦司令部');
       assert.equal(await page.locator('.mission[data-value="M40"]').isDisabled(),true);
+      await page.locator('[data-a="difficulty"][data-value="hard"]').click();
+      assert.equal(await page.locator('.mission[data-value="M01"]').isDisabled(),false);
+      await expect(page.locator('.mission-detail')).toContainText('推奨Lv 21');
+      await expect(page.locator('.mission-detail')).toContainText('編成上限 163');
+      await expect(page.locator('.mission-detail')).toContainText('初回 4000 EXP ／ 再挑戦 1600 EXP');
+      await click(page,'兵種育成');
+      const tanks=page.locator('.training-unit').filter({has:page.getByRole('heading',{name:/^戦車 ・ Lv/})});
+      await expect(tanks).toContainText('Lv50 → Lv51');
+      await expect(tanks).toContainText('必要 5600 EXP');
+      for(let l=51;l<=60;l++){
+        await tanks.getByRole('button',{name:'レベルアップ',exact:true}).click();
+        await expect(tanks.getByRole('heading')).toContainText('Lv'+l);
+      }
+      await expect(tanks).toContainText('最大レベル（Lv60）');
+      assert.equal(await tanks.getByRole('button',{name:'レベルアップ',exact:true}).count(),0);
+      await expect.poll(async()=> (await inspect(page,'monster-wars-official-v2'))?.payload.campaign.levels['戦車']).toBe(164020);
+      await click(page,'育成を閉じる');
       const normalBefore=await inspect(page,'monster-wars-official-v2');
       await click(page,'内部試遊・直接出撃');
       assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),3);
