@@ -66,7 +66,7 @@ it('uses the new progression, growth and 150 uniquely resolved rewards',()=>{
   expect(officialRewards('hard',11)).toContain('W39');
   expect(unlockedOfficialContent(Object.fromEntries(campaignMissionIds.map(id=>['normal:'+id,1])))).toHaveLength(76);
   expect(threeDifficulties.map(d=>[officialRecommended(40,d),officialEnemyLevel(40,d),officialCost(40,d),officialExp(40,d,true),officialExp(40,d,false)])).toEqual([
-    [21,10,163,4050,1215],[31,15,193,5500,2200],[50,25,250,24600,14760],
+    [21,10,163,4050,1215],[40,15,220,9200,3680],[60,25,280,26300,15780],
   ]);
 });
 

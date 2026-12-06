@@ -3,7 +3,7 @@ import { omnicronOrgan } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
-import { availableMagazines, available, directMission, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
+import { availableMagazines, available, directMission, campaignGroups, campaignMaxLevel, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
 import { cellsOf, inside, occupied } from './grid';
 import { enemyModels } from './encyclopedia';
@@ -50,7 +50,7 @@ function validateFavorites(value:unknown){
 function validateCampaign(c:Campaign,legacy:boolean,direct?:DirectSortie){
   return c&&(c.bestiary===undefined||Array.isArray(c.bestiary)&&new Set(c.bestiary).size===c.bestiary.length&&c.bestiary.every(id=>enemyModels.includes(id)))&&Array.isArray(c.open)&&freshCampaign().open.every(id=>legacy&&id==='W45'||c.open.includes(id))&&
     c.open.every(id=>direct&&magazineIds.some(m=>m===id)||Object.hasOwn(models,id)||Object.hasOwn(weapons,id)||Object.hasOwn(equipment,id))&&
-    integer(c.xp)&&integer(c.nextBattle,1)&&numbers(c.levels,0,totalXp(50))&&numbers(c.wins)&&numbers(c.receipts)&&
+    integer(c.xp)&&integer(c.nextBattle,1)&&numbers(c.levels,0,totalXp(campaignMaxLevel(c)))&&numbers(c.wins)&&numbers(c.receipts)&&
     c.merits&&Object.values(c.merits).every(s=>numbers(s))&&Array.isArray(c.roster)&&c.roster.every(e=>
       e&&Array.isArray(e.weapons)&&Array.isArray(e.equipment)&&validEntry(c,e));
 }
