@@ -7,7 +7,7 @@ import { threeMission } from '../../src/games/monster-wars/three-difficulty-maps
 import { missionsView } from '../../apps/monster-wars/command-view';
 
 it.each([
-  ['M10','normal','M10-N-E03',6,true,undefined],
+  ['M10','normal','M10-N-E03',8,true,undefined],
   ['M12','normal','M12-N-E01',5,false,undefined],
   ['M20','hard','M20-H-E13',6,false,'transport'],
   ['M31','normal','M31-N-E07',6,false,undefined],
@@ -55,7 +55,8 @@ it.each([false,true])('does not respawn a delayed enemy in a prior save where it
   const mission='M10',difficulty='normal',direct={mission,difficulty} as const;
   const c=directCampaign(mission,difficulty);
   const b=createBattle(c,mission,difficulty,true);
-  const w=threeMission(mission,difficulty).waves.find(row=>row.id==='M10-N-E03')!;
+  delete b.campaignBalance;
+  const w=threeMission(mission,difficulty,false).waves.find(row=>row.id==='M10-N-E03')!;
   const formerInitial=unit(w,'enemy',1,100);
   if(dead)formerInitial.hp=0;
   b.units.push(formerInitial);

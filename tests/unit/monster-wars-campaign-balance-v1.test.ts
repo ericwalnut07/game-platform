@@ -1,0 +1,49 @@
+import {describe,expect,it} from 'vitest';
+import manifest from '../../docs/monster-wars/campaign-balance-v1.json';
+import {campaignBossScale} from '../../src/games/monster-wars/campaign-balance';
+import {battleMission,createBattle} from '../../src/games/monster-wars/battle-state';
+import {encode,decode} from '../../src/games/monster-wars/save';
+import {directCampaign} from '../../src/games/monster-wars/campaign';
+import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
+
+describe('mission-specific campaign balance',()=>{
+  it('keeps goal, deadline, target IDs and all unchanged slots intact in every map',()=>{
+    for(const d of ['normal','hard','inferno'] as const){
+      for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
+        const a=threeMission(id,d,false),b=threeMission(id,d);
+        const p=(manifest as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
+        expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
+        for(const w of b.waves)if(w.trigger)expect(w.trigger.slots).toContain(w.id);
+        for(const [slot,round] of Object.entries({...p?.delay,...p?.retime}))expect(b.waves.find(w=>w.id===slot)?.round, d+'/'+id+' '+slot).toBe(round);
+        for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual(at);
+
+        for(const id of b.defeatTargets??[])expect([...b.enemies,...b.waves].some(u=>u.id===id)).toBe(true);
+      }
+    }
+  });
+  it('uses the encounter slot rather than applying one multiplier to all copies of a boss',()=>{
+    const slot=(id:string,model:string)=>({id,model,at:[0,0] as [number,number],facing:0 as const});
+    expect(campaignBossScale(slot('M37-I-E01','K26'),'inferno',110,true)).toBe(110);
+    expect(campaignBossScale(slot('M39-I-E01','K26'),'inferno',110,true)).toBe(100);
+    expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,true)).toBe(90);
+    expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,false)).toBe(100);
+    expect(campaignBossScale(slot('M39-I-E04','crystalga'),'inferno',110,true)).toBe(110);
+  });
+  it('gives only new sorties the adjusted layout and retains the old layout for in-progress saves',()=>{
+    const c=directCampaign('M10','normal');
+    const b=createBattle(c,'M10','normal',true);
+    const number=(m:ReturnType<typeof battleMission>)=>m.enemies.length+m.waves.length;
+    expect(number(battleMission(b))).toBe(11);
+    expect(b.campaignBalance).toBe(1);
+    const old={...b};delete old.campaignBalance;
+    expect(number(battleMission(old))).toBe(16);
+    const direct={mission:'M10',difficulty:'normal'} as const;
+    for(const candidate of [old,b]){
+      const saved=encode({campaign:{...c,nextBattle:2},battle:candidate},'campaign-balance-fixture',undefined,direct);
+      const restored=decode(saved,'official',direct).payload.battle!;
+      expect(restored.campaignBalance).toBe(candidate.campaignBalance);
+      expect(number(battleMission(restored))).toBe(candidate===old?16:11);
+    }
+  });
+});

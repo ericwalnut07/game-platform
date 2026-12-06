@@ -1,3 +1,4 @@
+import {campaignBossScale} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -53,12 +54,12 @@ export type BattleEvent =
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
-  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; campaignBalance?:1; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
-export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
-  missionFor(b.mission,b.rules,b.difficulty);
+export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1,b.campaignBalance===1):
+  missionFor(b.mission,b.rules,b.difficulty,b.campaignBalance===1);
 export const controllableUnit=(u:Unit)=>u.model!=='facility'&&u.model!=='transport';
 export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&controllableUnit(u));
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
@@ -232,8 +233,8 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
-    units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const,campaignBalance:1 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+    units:m.enemies.map(p=>unit(p,'enemy',l,campaignBossScale(p,difficulty,scale,c.edition==='official'))),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
       for(const f of m.facilities){
@@ -255,10 +256,10 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
 }
 export function advanceMissionForty(b:Battle){
   if(b.mission!=='M40'||b.stage===2||b.trialStage===1||b.result!=='win')return;
-  const mission=missionFortyStage(b.difficulty,2);
+  const mission=missionFortyStage(b.difficulty,2,b.campaignBalance===1);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
   const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
-  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale,undefined,undefined,3,b.growthCurve??'legacy'));
+  const units=mission.enemies.map(p=>unit(p,'enemy',l,campaignBossScale(p,b.difficulty,scale,b.campaignBalance===1),undefined,undefined,3,b.growthCurve??'legacy'));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;

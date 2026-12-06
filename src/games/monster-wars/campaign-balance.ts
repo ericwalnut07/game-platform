@@ -1,0 +1,51 @@
+import data from '../../../docs/monster-wars/campaign-balance-v1.json';
+import type {Cell, Mission, Placement} from './types';
+import type {ThreeDifficulty} from './three-difficulty';
+
+type Patch={
+  delay:Record<string,number>;retime:Record<string,number>;
+  repose:Record<string,number[]>;remove:string[];
+};
+const patches:Readonly<Record<string,Patch>>=data;
+const bossModels=new Set(['K22','K21','R18','R17','R19','B03','K23','K26','R20','B04']);
+const restoredInferno=new Set(['M15-I-E01','M16-I-E01','M16-I-E02','M35-I-E01','M37-I-E01']);
+
+export function campaignBossScale(p:Placement,d:string,defaultScale:number,enabled:boolean){
+  if(!enabled||!bossModels.has(p.model))return defaultScale;
+  if(d==='hard')return 90;
+  return d==='inferno'&&!restoredInferno.has(p.id)?100:defaultScale;
+}
+
+export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty):Mission{
+  const patch=patches[d+'/'+id];
+  if(!patch)return m;
+  const slots=[...m.enemies,...m.waves];
+  const known=new Set(slots.map(u=>u.id));
+  const removed=new Set(patch.remove);
+  const ids=[...Object.keys(patch.delay),...Object.keys(patch.retime),...Object.keys(patch.repose),...removed];
+  if(ids.some(id=>!known.has(id)))throw Error('未知の調整対象: '+d+'/'+id);
+  if(m.defeatTargets?.some(id=>removed.has(id))||m.defenseLine&&removed.has(m.defenseLine.target))
+    throw Error('必須目標は削除できません: '+d+'/'+id);
+  for(const at of Object.values(patch.repose))
+    if(at.length!==2||at.some(n=>!Number.isInteger(n)||n<0||n>=m.size))throw Error('マップ外の調整座標: '+d+'/'+id);
+  for(const round of [...Object.values(patch.delay),...Object.values(patch.retime)])
+    if(!Number.isInteger(round)||round<1||round>=m.limit)throw Error('制限外の増援ラウンド: '+d+'/'+id);
+  const relocate=<T extends Placement>(u:T):T=>patch.repose[u.id]?{...u,at:patch.repose[u.id]! as Cell}:u;
+  const independentlyRetimed=new Set(m.waves.filter(w=>patch.retime[w.id]!==undefined&&patch.retime[w.id]!==w.round).map(w=>w.id));
+  const waves=m.waves.filter(w=>!removed.has(w.id)).map(w=>{
+    const round=patch.retime[w.id]??w.round;
+    const trigger=independentlyRetimed.has(w.id)?{id:w.id+'-balance',type:'fixed' as const,earliest:round,latest:round,slots:[w.id]}:
+      w.trigger?{...w.trigger,slots:w.trigger.slots.filter(id=>!removed.has(id)&&!independentlyRetimed.has(id))}:undefined;
+    return {...relocate(w),round,...(trigger?{trigger}:{})};
+  });
+  const enemies:Placement[]=[];
+  for(const u of m.enemies){
+    if(removed.has(u.id))continue;
+    const round=patch.delay[u.id];
+    if(round===undefined){enemies.push(relocate(u));continue;}
+    waves.push({...relocate(u),round,alternatives:[],required:m.goal==='clear'||!!m.defeatTargets?.includes(u.id),
+      ...(m.goal==='defend'?{requiredForEarlyWin:true}:{})});
+  }
+  if(!enemies.length)throw Error('初期敵がいません: '+d+'/'+id);
+  return {...m,enemies,waves:waves.sort((a,b)=>a.round-b.round)};
+}

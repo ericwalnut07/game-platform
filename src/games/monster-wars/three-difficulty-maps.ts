@@ -1,3 +1,4 @@
+import {campaignBattleLayout} from './campaign-balance';
 import { z } from 'zod';
 import chapter1 from '../../../docs/monster-wars/three-difficulty-maps-chapter-1-proposal.json';
 import chapter2 from '../../../docs/monster-wars/three-difficulty-maps-chapter-2-proposal.json';
@@ -90,7 +91,7 @@ function place(row:z.infer<typeof layoutUnit>):Placement{
     ...(typeof row.pri==='string'?{priorityFacility:row.pri}:{})};
 }
 
-export function threeMission(id:string,d:ThreeDifficulty):Mission{
+function stockThreeMission(id:string,d:ThreeDifficulty):Mission{
   const row=threeMap(id,d);
   if(!row)throw Error('戦場がありません '+d+':'+id);
   const zones=row.z.map(([x,y,r,b,layer],i)=>({area:[x,y,r,b] as [number,number,number,number],
@@ -124,4 +125,9 @@ export function threeMission(id:string,d:ThreeDifficulty):Mission{
     ...(escort?{escort}:{}),
     ...(row.carrierGeneration?{carrierGeneration:row.carrierGeneration}:{}),
   };
+}
+
+export function threeMission(id:string,d:ThreeDifficulty,tuning=true):Mission{
+  const m=stockThreeMission(id,d);
+  return tuning?campaignBattleLayout(m,id,d):m;
 }

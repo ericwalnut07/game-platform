@@ -125,8 +125,8 @@ const hardMissions = new Map(Object.entries(officialMissionSources).map(([id,sou
 export const officialHardMission = (id:string)=>hardMissions.get(id);
 import { threeMission } from './three-difficulty-maps';
 import { isThreeDifficulty, officialCost, officialRecommended } from './three-difficulty';
-export function missionFor(id:string,rules?:RulesVersion,difficulty?:Difficulty):Mission{
-  if(/^M[0-9]{2}$/.test(id)&&isThreeDifficulty(difficulty??'normal'))return threeMission(id==='M40'?'M40-1':id,(difficulty??'normal') as import('./three-difficulty').ThreeDifficulty);
+export function missionFor(id:string,rules?:RulesVersion,difficulty?:Difficulty,tuning=true):Mission{
+  if(/^M[0-9]{2}$/.test(id)&&isThreeDifficulty(difficulty??'normal'))return threeMission(id==='M40'?'M40-1':id,(difficulty??'normal') as import('./three-difficulty').ThreeDifficulty,tuning);
   if(difficulty==='hard'){
     const hard=officialHardMission(id);
     if(!hard)throw Error('Unknown Hard mission: '+id);
