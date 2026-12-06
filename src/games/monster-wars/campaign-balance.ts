@@ -43,7 +43,7 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty):Miss
     if(removed.has(u.id))continue;
     const round=patch.delay[u.id];
     if(round===undefined){enemies.push(relocate(u));continue;}
-    waves.push({...relocate(u),round,alternatives:[],required:m.goal==='clear'||!!m.defeatTargets?.includes(u.id),
+    waves.push({...relocate(u),round,alternatives:[],trigger:{id:u.id+'-balance',type:'fixed',earliest:round,latest:round,slots:[u.id]},required:m.goal==='clear'||!!m.defeatTargets?.includes(u.id),
       ...(m.goal==='defend'?{requiredForEarlyWin:true}:{})});
   }
   if(!enemies.length)throw Error('初期敵がいません: '+d+'/'+id);

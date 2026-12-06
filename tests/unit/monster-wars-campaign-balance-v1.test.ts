@@ -14,7 +14,10 @@ describe('mission-specific campaign balance',()=>{
         const p=(manifest as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
-        for(const w of b.waves)if(w.trigger)expect(w.trigger.slots).toContain(w.id);
+        for(const w of b.waves){
+          expect(w.trigger?.slots).toContain(w.id);
+          expect(w.trigger?.latest??Infinity).toBeLessThanOrEqual(b.limit);
+        }
         for(const [slot,round] of Object.entries({...p?.delay,...p?.retime}))expect(b.waves.find(w=>w.id===slot)?.round, d+'/'+id+' '+slot).toBe(round);
         for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual(at);
 
