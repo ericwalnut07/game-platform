@@ -10,7 +10,7 @@ import { campaignEnemyModels, unlockedModels } from '../../src/games/monster-war
 import { portrait } from './art';
 import { arrows as directionMarks } from './projection';
 import { cellsOf } from '../../src/games/monster-wars/grid';
-import type { Attribute } from '../../src/games/monster-wars/types';
+import type { Attribute, Weapon } from '../../src/games/monster-wars/types';
 
 export const esc=(s:unknown)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export const controlModeClass=(automatic:boolean|undefined)=>automatic?'control-auto':'control-manual';
@@ -32,17 +32,82 @@ export const roles:Record<string,string>={
 const metrics:Record<string,string>={kills:'撃破数',damage:'与ダメージ',gun:'銃撃ダメージ',shell:'砲撃ダメージ',ground:'対地ダメージ',antiAirGun:'対空銃撃',moved:'移動後ダメージ',area:'範囲ダメージ',large:'対大型ダメージ',frontal:'正面被弾',healed:'回復量',repair:'修理回数',supplied:'補給量',supply:'補給回数',multiEntityDamage:'複数の敵に同時に与えたダメージ',blastCells:'爆撃の実命中座標数'};
 
 export const partEffect=(p:{id:string;defense?:number;movement?:number})=>p.defense?'DEF −'+p.defense:p.movement?'MOV −'+p.movement:p.id==='head'?'頭部光線・予告光線を停止':p.id==='chest'?'予告光線を停止':'対応する武装を制限';
+const weaponDirections:Record<NonNullable<Weapon['directed']>,string>={
+  front:'前方・側方',frontRight:'右前方',frontLeft:'左前方',frontRightCone:'右前方の扇',frontCone:'前方の扇',
+  right:'右半面',left:'左半面',cardinal:'正面直線',rear:'後方',rearCone:'後方の扇',
+};
+const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shape==='cone'?
+  (w.aimCone||w.status==='burn'?'任意方向の扇':'前方の扇'):'全方向';
+const kindName:Record<NonNullable<Weapon['kind']>,string>={
+  repair:'修理',medic:'救護',supply:'補給',flightBlock:'飛行阻害',analysis:'解析',barrier:'防護',command:'指揮',fortify:'陣地構築',
+};
 export function weaponInfo(model:string,id:string,u?:Unit){
   const base=weaponFor(model,id), w=u?magazineWeapon(u,id,base):base;
   const magazine=u&&magazineForWeapon(u,id,base);
   return '<strong>'+esc(w.name)+'</strong> <small>'+[
-    w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
-    w.layers.map(layerName).join('・'),w.directed==='cardinal'?'前方直線':w.directed==='front'?'前方・側方':w.shape==='cone'?'扇の方向制約':'全方向',w.indirect?'間接':'直接',
-    ...(w.uses===undefined?[]:['回数 '+w.uses]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
+    w.kind?kindName[w.kind]:w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
+    w.layers.map(layerName).join('・'),weaponDirection(w),w.indirect?'間接':'直接',
+    ...(w.uses===undefined?[]:['回数 '+(u?.capacity[id]??w.uses)+(id==='droneSupply'?'pt':'')]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
     ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.suppressionRounds?['再生抑制 '+w.suppressionRounds+'手番']:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
     ...(magazine?[magazines[magazine].name]:[]),
   ].join(' ／ ')+'</small>';
 }
+// The formation catalogue uses the same weapon parameters and saved capacity as the Core.
+export function weaponDescription(model:string,id:string,u?:Unit){
+  const w=weaponFor(model,id), conditions:string[]=[], effects:string[]=[];
+  if(w.layers.length===1)conditions.push(layerName(w.layers[0]!)+'のみ対象');
+  if(w.sourceLayer)conditions.push(layerName(w.sourceLayer)+'からのみ使用可');
+  if(w.sameLayer)conditions.push('自機と同じ層のみ対象');
+  if(w.directed||w.shape==='cone')conditions.push(weaponDirection(w));
+  if(w.stationary)conditions.push('移動後は使用不可');
+  else if(w.afterMove!==undefined&&w.afterMove!==100){
+    const power=u?.equipment.includes('P22')?(100+w.afterMove)/2:w.afterMove;
+    conditions.push('移動後の威力は'+power+'%');
+  }
+  if(['longRangeAAMissile','W15','W39'].includes(id))conditions.push('使用後は移動不可');
+  if(w.cooldown)conditions.push('再使用まで'+w.cooldown+'ラウンド');
+  if(w.telegraph)conditions.push('予告後に発動');
+  if(w.indirect)conditions.push('遮蔽物越しに使用可');
+  else if(w.attribute==='beam')conditions.push('射線が必要');
+  if(w.corePending)conditions.push('実戦未接続');
+  if(w.shape==='bombStrip')conditions.push('着弾点の左／右を指定');
+  if(w.uses!==undefined){
+    const amount=u?.capacity[id]??w.uses;
+    conditions.push(id==='droneSupply'?'補給残量の上限 '+amount+'pt':'使用上限 '+amount+'回');
+  }else conditions.push('使用回数の上限なし');
+  if(id==='W48')conditions.push('未破壊の部位を指定');
+  const gear=u?.equipment, bonusRange=w.kind?'P37':'P28';
+  if(gear?.includes(bonusRange)&&u?.equipmentTargets?.[bonusRange]===id)conditions.push('追加装備で最大射程＋1');
+
+  if(w.pierce)effects.push('対象のDEFを'+w.pierce+'%無視');
+  if(w.partBonus)effects.push('部位ダメージ補正＋'+w.partBonus+'pt');
+  if(w.largeBonus)effects.push('対大型ダメージ補正＋'+w.largeBonus+'%');
+  if(w.both)effects.push('地上・空中の両層に同時に作用');
+  if(w.overwatch)effects.push('迎撃に設定可');
+  if(w.push)effects.push('命中対象を'+w.push+'マス押し出す');
+  if(w.freeze)effects.push('凍結で移動を制限（耐性あり）');
+  else if(w.status==='bound')effects.push('拘束で移動を制限（耐性あり）');
+  else if(w.status==='burn')effects.push('燃焼で継続ダメージ');
+  else if(w.status==='chill')effects.push('冷却で移動力を低下');
+  else if(w.status==='armorBreak')effects.push('装甲破壊で対象のDEFを低下（対象制限あり）');
+  else if(w.status==='shellBreak')effects.push('外殻破損で対象のDEFを低下（対象制限あり）');
+  if(w.suppressionRounds)effects.push('再生抑制：対象の自己再生と外部回復を弱める（基本'+w.suppressionRounds+'手番、耐性あり）');
+  if(w.electronicEffect==='stop')effects.push('機械系の対象に電子停止（耐性あり）');
+  if(w.electronicEffect==='disruption')effects.push('機械系の対象に電磁障害を付与し、ATKを低下');
+  if(w.kind==='repair')effects.push('歩兵以外の味方のHPを回復'+(w.facility?'（施設も対象）':'（施設を除く）'));
+  if(w.kind==='medic')effects.push('味方歩兵のHPを回復');
+  if(w.kind==='supply')effects.push('未補充の弾薬を持つ味方に補給。弾薬によって補給に必要なポイントが異なる');
+  if(w.kind==='flightBlock')effects.push('飛行切替ができる対象の飛行を阻害（耐性あり）');
+  if(w.kind==='analysis')effects.push(id==='W48'?'指定部位への味方ダメージを増加':'解析対象への味方ダメージを増加');
+  if(w.kind==='barrier')effects.push('味方を防護し、間接・予告以外の攻撃によるダメージを軽減');
+  if(w.kind==='command')effects.push('範囲内の味方の攻撃を強化');
+  if(w.kind==='fortify')effects.push('指定地形に陣地を作り、陣地にいる味方の被ダメージを軽減');
+  if(w.maxTargets)conditions.push('最大'+w.maxTargets+'機');
+  const mg=u&&magazineForWeapon(u,id,w);
+  if(mg)effects.push(magazines[mg].name+'：'+magazines[mg].effect);
+  return {conditions,effects};
+}
+
 function affinities(id:string,b?:Battle,u?:Unit){
   return '<dl class="affinities">'+(Object.keys(attributes) as Attribute[]).map(k=>'<div><dt>'+attributes[k]+'</dt><dd>'+(b&&u?effectiveAffinity(b,u,k):modelFor(id).affinity?.[k]??100)+'%</dd></div>').join('')+'</dl>';
 }

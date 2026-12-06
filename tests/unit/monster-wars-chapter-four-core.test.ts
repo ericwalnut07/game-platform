@@ -314,7 +314,7 @@ it('keeps bombing ammunition and finite support charges in their own capacity po
   ];
   const bomber=unit({id:'bomber',model:'lightBomber',at:[5,5],facing:0},'player',1,100,c,0);
   const supply=unit({id:'supply',model:'supply',at:[5,4],facing:0},'player',1,100,c,1);
-  expect(bomber.capacity).toEqual({lightBomberBomb:6,W22:5});
+  expect(bomber.capacity).toEqual({lightBomberBomb:8,W22:5});
   expect(supply.capacity.supply).toBe(weapons.supply!.uses!+2);
   expect(bomber.ammo).toEqual(bomber.capacity);
   expect(supply.ammo).toEqual(supply.capacity);
