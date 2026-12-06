@@ -1,3 +1,4 @@
+import { magazines, magazineIds } from '../../src/games/monster-wars/magazines';
 import { meritRanksGained, type MeritChange } from '../../src/games/monster-wars/battle-report';
 import { battleMission, type Battle } from '../../src/games/monster-wars/battle-state';
 import { available, type Campaign } from '../../src/games/monster-wars/campaign';
@@ -45,6 +46,8 @@ function modelCard(id:string,enemy=false){
     btn('図鑑で見る','result-model',(enemy?'enemy':'ally')+','+id));
 }
 function itemCard(id:string,c:Campaign){
+  const magazine=magazineIds.find(key=>key===id);
+  if(magazine)return unlockCard('マガジン',magazines[magazine].name,'<p>'+esc(magazines[magazine].effect)+' ／ COST 0</p>');
   if(Object.hasOwn(models,id))return modelCard(id);
   if(Object.hasOwn(equipment,id)){
     const item=equipment[id]!;

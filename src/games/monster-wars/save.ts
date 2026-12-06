@@ -1,8 +1,9 @@
+import { compatibleMagazines, magazineIds } from './magazines';
 import { omnicronOrgan } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
 import { equipment, models, unlocks, weapons } from './catalog';
-import { available, directMission, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
+import { availableMagazines, available, directMission, campaignGroups, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
 import { cellsOf, inside, occupied } from './grid';
 import { enemyModels } from './encyclopedia';
@@ -41,14 +42,14 @@ function validateFavorites(value:unknown){
   return Array.isArray(value)&&value.length<=favoriteLimit&&new Set(value.map(f=>f?.slot)).size===value.length&&value.every(f=>
     f&&integer(f.slot,1,favoriteLimit)&&typeof f.name==='string'&&f.name.trim()&&Array.from(f.name).length<=favoriteNameLimit&&
     Array.isArray(f.roster)&&f.roster.every((e:unknown)=>{
-      const entry=e as {model:unknown;weapons:unknown;equipment:unknown;automatic?:unknown};
-      return entry&&typeof entry.model==='string'&&(entry.automatic===undefined||typeof entry.automatic==='boolean')&&Array.isArray(entry.weapons)&&entry.weapons.every(x=>typeof x==='string')&&
+      const entry=e as {model:unknown;weapons:unknown;equipment:unknown;automatic?:unknown;magazine?:unknown};
+      return entry&&typeof entry.model==='string'&&(entry.magazine===undefined||compatibleMagazines(entry.model).some(id=>id===entry.magazine))&&(entry.automatic===undefined||typeof entry.automatic==='boolean')&&Array.isArray(entry.weapons)&&entry.weapons.every(x=>typeof x==='string')&&
         Array.isArray(entry.equipment)&&entry.equipment.every(x=>typeof x==='string');
     }));
 }
-function validateCampaign(c:Campaign,legacy:boolean){
+function validateCampaign(c:Campaign,legacy:boolean,direct?:DirectSortie){
   return c&&(c.bestiary===undefined||Array.isArray(c.bestiary)&&new Set(c.bestiary).size===c.bestiary.length&&c.bestiary.every(id=>enemyModels.includes(id)))&&Array.isArray(c.open)&&freshCampaign().open.every(id=>legacy&&id==='W45'||c.open.includes(id))&&
-    c.open.every(id=>Object.hasOwn(models,id)||Object.hasOwn(weapons,id)||Object.hasOwn(equipment,id))&&
+    c.open.every(id=>direct&&magazineIds.some(m=>m===id)||Object.hasOwn(models,id)||Object.hasOwn(weapons,id)||Object.hasOwn(equipment,id))&&
     integer(c.xp)&&integer(c.nextBattle,1)&&numbers(c.levels,0,totalXp(50))&&numbers(c.wins)&&numbers(c.receipts)&&
     c.merits&&Object.values(c.merits).every(s=>numbers(s))&&Array.isArray(c.roster)&&c.roster.every(e=>
       e&&Array.isArray(e.weapons)&&Array.isArray(e.equipment)&&validEntry(c,e));
@@ -62,7 +63,7 @@ function validateReport(b:Battle,c:Campaign){
   return !!b.result&&!!report&&(b.result==='win'?['first','repeat'].includes(report.clear):report.clear==='none')&&
     integer(report.xpBefore)&&integer(report.xpAfter,report.xpBefore)&&
     report.xpAfter-report.xpBefore===(c.receipts[b.id]??0)&&
-    knownIds(report.newItems,c.open)&&knownIds(report.newGroups,campaignGroups(c))&&
+    knownIds(report.newItems,[...c.open,...availableMagazines(c)])&&knownIds(report.newGroups,campaignGroups(c))&&
     knownIds(report.newMissions,campaignMissionIds(c))&&knownIds(report.newEnemies,c.bestiary??[])&&
     Array.isArray(report.merits)&&new Set(report.merits.map(m=>meritId(m.model,m.index))).size===report.merits.length&&
     report.merits.every(m=>Object.hasOwn(models,m.model)&&integer(m.index,0,(models[m.model]?.merits?.length??0)-1)&&
@@ -91,6 +92,8 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       ['player','enemy'].includes(u.side)&&cell(u.at)&&integer(u.facing,0,3)&&integer(u.hp,0,u.maxHp)&&integer(u.maxHp,1)&&integer(u.atk)&&
       (!u.bound||(u.bound.frozen===undefined||u.bound.frozen===true)&&integer(u.bound.through,0,b.round+1)&&u.bound.immuneThrough===u.bound.through+1&&b.units.some(source=>source.id===u.bound?.source))&&
       (u.armorBreak===undefined||integer(u.armorBreak,1,4))&&(u.regenerationSuppressed===undefined||integer(u.regenerationSuppressed,1,4))&&
+      (u.magazine===undefined||u.side==='player'&&compatibleMagazines(u.model).includes(u.magazine)&&availableMagazines(c).includes(u.magazine))&&
+      (u.suppression===undefined||c.edition==='official'&&u.suppression!==null&&[10,15].includes(u.suppression.percent)&&integer(u.suppression.through,b.round,b.round+1))&&
       Array.isArray(u.weapons)&&u.weapons.every(id=>Object.hasOwn(weapons,id))&&Array.isArray(u.equipment)&&u.equipment.every(id=>Object.hasOwn(equipment,id))&&
       numbers(u.ammo)&&numbers(u.capacity)&&Object.entries(u.ammo).every(([id,n])=>integer(n,0,u.capacity[id]))&&
       numbers(u.parts)&&numbers(u.partMax)&&Object.entries(u.parts).every(([id,n])=>integer(n,0,u.partMax[id]))&&numbers(u.cooldown)&&
@@ -175,7 +178,7 @@ export function decode(input:unknown,edition:SaveEdition='prototype',direct?:Dir
       b&&(b.rules!==3||b.trialStage!==direct?.stage||b.trialStage!==undefined&&b.stage!==b.trialStage||!(direct?b.mission===direct.mission&&b.difficulty===direct.difficulty:available(campaign,b.mission,b.difficulty)))))throw Error();
     if(!official&&b&&(version===1?b.rules!==undefined:b.rules!==1&&b.rules!==2&&(b.rules!==3||version<3)))throw Error();
     const {checksum:check,...body}=e;
-    if((official||version>=3)&&!Array.isArray(e.payload.campaign.bestiary)||(official||version===4)&&!validateFavorites(e.payload.campaign.favorites)||check!==checksum(JSON.stringify(body))||!validateCampaign(e.payload.campaign,!official&&version===1)||
+    if((official||version>=3)&&!Array.isArray(e.payload.campaign.bestiary)||(official||version===4)&&!validateFavorites(e.payload.campaign.favorites)||check!==checksum(JSON.stringify(body))||!validateCampaign(e.payload.campaign,!official&&version===1,direct)||
        b&&!validateBattle(b,e.payload.campaign,b.rules??1))throw Error();
     return e;
   }catch{throw Error('セーブの内容・バージョンを確認できません');}

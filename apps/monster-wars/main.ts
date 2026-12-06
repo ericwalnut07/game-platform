@@ -1,3 +1,4 @@
+import { directMagazineRights, magazineForWeapon, magazineIds, magazines, magazineWeapon } from '../../src/games/monster-wars/magazines';
 import { changeModelGrouping, rememberModelGroups } from './model-groups';
 import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty';
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
@@ -55,9 +56,14 @@ let scheduled=false;
 let trainingFrom='base', trainingGroup='';
 const commandScroll=new Map<string,number>();
 let layerView:LayerView='both', detail=false, inspectCell:Cell|undefined;
-let bookFrom='base', bookTab:'ally'|'enemy'='ally', bookModel='', draftGear:RosterEntry|undefined;
+let bookFrom='base', bookTab:'ally'|'enemy'|'magazine'='ally', bookModel='', draftGear:RosterEntry|undefined;
 installPan(root);
-const campaign=()=>saved!.payload.campaign;
+const campaign=()=>{
+  const base=saved!.payload.campaign;
+  if(!direct)return base;
+  const rights=directMagazineRights(Number(direct.mission.slice(1)),direct.difficulty);
+  return rights.every(id=>base.open.includes(id))?base:{...base,open:[...new Set([...base.open,...rights])]};
+};
 const active=()=>saved?.payload.battle;
 const activeUnit=(b:Battle)=>b.units.find(v=>v.id===selected&&v.hp>0);
 const error=(e:string)=>{message=e;render();};
@@ -204,7 +210,7 @@ function renderBattle(b:Battle,setup:boolean){
     (setup&&own?'<p>移動先を出撃区画から選択</p><div class="actions">'+(modelFor(u.model).facing?dirs.map(d=>btn(arrows[d],'deployface',String(d),false,u.facing===d?'on':'')).join(''):'')+'</div>'+unitMeta:
       ready?'<nav class="tactical-actions">'+btn('移動','move','',!u.move,mode==='move'?'on':'')+btn('防御','guard','',!u.main)+btn('待機','wait','',!u.main&&!u.move)+btn('迎撃','watch','',!u.main,mode==='watch'?'on':'')+'</nav>'+
       unitMeta+'<div class="stack">'+u.weapons.filter(id=>mode!=='watch'||weaponFor(u.model,id).overwatch).map(id=>{
-        const w=weaponFor(u.model,id),ammo=u.ammo[id];
+        const w=magazineWeapon(u,id,weaponFor(u.model,id)),ammo=u.ammo[id];
         return btn((mode==='watch'?'迎撃・':'')+w.name+'　'+w.range.join('–')+' '+w.layers.map(layerName).join('/')+'　'+(ammo===undefined?'∞':ammo+'/'+u.capacity[id]),'weapon',id,!u.main||ammo===0,weapon===id?'on':'');
       }).join('')+'</div>':unitMeta+(u.side==='enemy'&&u.weapons.length?'<p class="muted">'+u.weapons.map(id=>esc(weaponFor(u.model,id).name)).join(' ／ ')+'</p>':''))+
       btn(detail?'詳細を閉じる':'詳細を開く','detail')+'</section>':'';
@@ -223,6 +229,10 @@ function renderBattle(b:Battle,setup:boolean){
     (selectedAttack?'<p>射撃起点 '+selectedAttack.plan.origin.map(n=>n+1).join(',')+' → '+target!.at.map(n=>n+1).join(',')+' '+layerName(target!.layer)+'</p>'+
     '<p class="muted">'+(selectedAttack.plan.weapon.directed==='cardinal'?'前方直線':selectedAttack.plan.weapon.directed==='front'?'前方・側方':selectedAttack.plan.weapon.shape==='cone'?'扇の方向制約':'全方向')+
     ' ／ '+(selectedAttack.plan.weapon.indirect?'間接':'直接')+' ／ '+(u?.ammo[weapon]===undefined?'消費なし':'消費1')+
+    (()=>{
+      const id=u&&magazineForWeapon(u,weapon,weaponFor(u.model,weapon));
+      return id?' ／ '+esc(magazines[id].name)+'（'+esc(magazines[id].effect)+'）':'';
+    })()+
     (selectedAttack.plan.weapon.status?' ／ '+statusNames[selectedAttack.plan.weapon.status]+'（生存時）':'')+'</p>'+
     selectedAttack.plan.hits.map(h=>{
       const victim=b.units.find(v=>v.id===h.id)!;
@@ -502,7 +512,7 @@ root.addEventListener('click',async ev=>{
     }
     case 'open-book':bookFrom=screen;screen='book';bookModel='';break;
     case 'close-book':screen=bookFrom;break;
-    case 'book-tab':bookTab=value==='enemy'?'enemy':'ally';bookModel='';break;
+    case 'book-tab':bookTab=value==='enemy'||value==='magazine'?value:'ally';bookModel='';break;
     case 'book-model':bookModel=value;break;
     case 'remove':{
       const index=Number(value);
@@ -652,6 +662,17 @@ root.addEventListener('change',ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;
   if(changeModelGrouping(e.dataset.change,e.value)){render();return;}
+  if(e.dataset.change==='magazine'&&gear>=0){
+    const old=draftGear??campaign().roster[gear];
+    if(!old)return;
+    const entry=structuredClone(old);
+    const id=magazineIds.find(id=>id===e.value);
+    if(id)entry.magazine=id;
+    else delete entry.magazine;
+    if(validEntry(campaign(),entry))draftGear=entry;
+    render();
+    return;
+  }
   if(e.dataset.change==='gear-target'&&gear>=0){
     const old=draftGear??campaign().roster[gear];
     const key=designatedEquipment.find(id=>id===e.dataset.kind);

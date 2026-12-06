@@ -37,6 +37,11 @@ try {
       await page.locator('[data-value="M01"]').waitFor();
       assert.equal(await page.locator('.mission').count(),40);
       assert.equal(await page.locator('[data-value="M02"]').isDisabled(),true);
+      await click(page,'図鑑');
+      await click(page,'マガジン');
+      await expect(page.getByRole('heading',{name:'高威力'})).toBeVisible();
+      assert.equal(await page.getByText('？？？ ／ 未取得',{exact:true}).count(),7);
+      await click(page,'戻る');
       const fresh=await inspect(page,'monster-wars-official-v2');
       assert.equal(fresh.edition,'official');
       assert.equal(fresh.payload.campaign.xp,0);
@@ -55,12 +60,21 @@ try {
       assert.equal(await page.locator('[data-a="direct-select"][data-value^="M03:"]').count(),3);
       for(const d of ['normal','hard','inferno']){
         await page.locator('[data-value="M40:'+d+'"]').click();
+        if(d==='normal'){
+          await page.locator('.select-entry').filter({hasText:'標準歩兵'}).first().click();
+          const cost=await page.locator('[data-cost]').getAttribute('data-cost');
+          const slot=page.getByLabel('マガジン（COST 0）');
+          await slot.selectOption('MG01');
+          await click(page,'装備変更を適用');
+          assert.equal(await page.locator('[data-cost]').getAttribute('data-cost'),cost);
+        }
         await click(page,'配置へ');
         await click(page,'出撃');
         await page.getByRole('button',{name:'移動',exact:true}).waitFor();
         const m40=await inspect(page,'monster-wars-v2-direct-'+d+'-M40');
         assert.equal(m40.payload.battle.stage,1);
         assert.equal(m40.payload.battle.difficulty,d);
+        if(d==='normal')assert.ok(m40.payload.battle.units.some(u=>u.model==='infantry'&&u.magazine==='MG01'));
         await page.reload();
         await click(page,'内部試遊・直接出撃');
       }
@@ -202,7 +216,7 @@ try {
         await page.getByRole('button',{name:'全展開',exact:true}).click();
         const groups=await page.locator('details.model-group').evaluateAll(nodes=>nodes.map(node=>
           [...node.querySelectorAll('[data-a="add"]')].map(row=>row.dataset.value)));
-        assert.deepEqual([...new Set(groups.flat())].sort(),available.filter(id=>!/^[WP]\d+$/.test(id)).sort());
+        assert.deepEqual([...new Set(groups.flat())].sort(),available.filter(id=>!/^(?:W|P|MG)\d+$/.test(id)).sort());
         assert.ok(groups.every(group=>new Set(group).size===group.length));
         if(category==='role')assert.ok(groups.filter(group=>group.includes('helicopter')).length>1);
       }

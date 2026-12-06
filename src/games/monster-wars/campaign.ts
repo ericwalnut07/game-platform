@@ -1,3 +1,4 @@
+import { compatibleMagazines, directMagazineRights, ownedMagazines } from './magazines';
 import { deploymentPositions, type Occupant } from './grid';
 import { isThreeDifficulty, threeDifficulties } from './three-difficulty';
 import { missionFortyStage } from './mission-forty';
@@ -74,7 +75,7 @@ export function incompatibleEquipment(e:RosterEntry):string[] {
 }
 export function validEntry(c:Campaign,e:RosterEntry){
   const slots=models[e.model]?.slots;
-  return !!slots && (e.automatic===undefined||typeof e.automatic==='boolean') && c.open.includes(e.model) && e.weapons.length<=slots[0] && e.equipment.length<=slots[1] &&
+  return !!slots && (e.magazine===undefined||c.edition==='official'&&compatibleMagazines(e.model).includes(e.magazine)&&availableMagazines(c).includes(e.magazine)) && (e.automatic===undefined||typeof e.automatic==='boolean') && c.open.includes(e.model) && e.weapons.length<=slots[0] && e.equipment.length<=slots[1] &&
     new Set([...e.weapons,...e.equipment]).size===e.weapons.length+e.equipment.length &&
     e.weapons.every(id=>id.startsWith('W')&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&
     e.equipment.every(id=>Object.hasOwn(equipment,id)&&c.open.includes(id)&&compatible(e.model,id,c.edition)) &&
@@ -130,7 +131,7 @@ export function directCampaign(id:string,d:Difficulty):Campaign{
     for(let n=1;n<=limit;n++)assumedWins[key('M'+String(n).padStart(2,'0'),difficulty)]=1;
     if(difficulty===d)break;
   }
-  c.open=unlockedOfficialContent(assumedWins);
+  c.open=[...unlockedOfficialContent(assumedWins),...directMagazineRights(m.number,d)];
   c.levels=Object.fromEntries(campaignGroups(c).map(group=>[group,totalXp(recommended(m,d))]));
   if(m.deployment?.minAir||m.deployment?.minGround)c.roster=defaultDeployment(c,m,d);
   return c;
@@ -216,6 +217,8 @@ export function award(c:Campaign,id:string,d:Difficulty,battle:number,merits:Rec
   }
   return next;
 }
+
+export const availableMagazines=(c:Campaign)=>c.edition==='official'?ownedMagazines(c.wins,c.open):[];
 
 export const campaignGroups=(c:Campaign)=>[...new Set(c.open.filter(id=>models[id]?.slots).map(id=>modelFor(id).group))];
 export function levelUpCost(c:Campaign,group:string):number|undefined {

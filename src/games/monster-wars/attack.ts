@@ -1,3 +1,4 @@
+import { magazineForWeapon, magazineWeapon, suppressionOnHit } from './magazines';
 import { adaptOmnicron, advanceOmnicron, omnicronBarrier, omnicronCommand, omnicronDefense, omnicronOrgan, omnicronPhase, omnicronResistance } from './omnicron';
 import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
@@ -8,7 +9,7 @@ import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
 export type Hit = { blastCells?:number; credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; repairGroup?:{id:string;amount:number}[]; command?:{ids:string[];ready:number;power:number}; barrierGroup?:{ids:string[];reduction:number;power:number}; construct?:{at:Cell;percent:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
+export type Plan = { suppression?:10|15; weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; repairGroup?:{id:string;amount:number}[]; command?:{ids:string[];ready:number;power:number}; barrierGroup?:{ids:string[];reduction:number;power:number}; construct?:{at:Cell;percent:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -227,7 +228,7 @@ const weakened=(v:Unit,round:number)=>(v.burn?.remaining??0)>0||(v.chill?.throug
   (v.flightBlock?.through??0)>=round||(v.bound?.through??0)>=round||
   (v.electronicStop?.through??0)>=round||disrupted(v,round);
 const fixedAttack=(u:Unit,id:string)=>modelFor(u.model).weapons.includes(id);
-function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell,layer:Layer,reaction:boolean,part?:string){
+function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell,layer:Layer,reaction:boolean,part?:string,magazine?:Unit['magazine']){
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
   const affinity=effectiveAffinity(b,v,attr,part);
   const pierce=(w.pierce??0)+(gear.includes('P02')&&['gun','shell','beam'].includes(attr)?15:0);
@@ -250,7 +251,10 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
     (100+20*Number(w.operation===(u.chimeraMode?.biological?'biological':'mechanical'))
       -30*Number(w.operation==='mechanical'&&u.parts.reactor===0))/100:1;
   const power=effectiveAttack(b,u)*chimeraPower*(brokenOrganPower/100)*wingPower*w.power*(genesionWeaponFactor(u,w)/100)*electronicPower*evolutionPower*complementPower*movementPower*(reaction?80:100)*group*(accelerated?1.2:1)/1e8;
-  const base=Math.max(1,Math.floor(power*bossWeaponPower(b,u,id,w.telegraph)-def+1e-9));
+  const powerAfterBoss=power*bossWeaponPower(b,u,id,w.telegraph);
+  const attackAfterDefense=(rate:number)=>Math.max(1,Math.floor(powerAfterBoss-def*rate+1e-9));
+  const base=attackAfterDefense(1);
+  const suppression=w.telegraph||!u.suppression?1:(100-u.suppression.percent)/100;
   const area=!!w.shape&&w.shape!=='single';
   const activeCommand=strongestSupport(b,u.side,Object.entries(u.commands??{}))?.[1]??0;
   const intrinsicCommand=omnicronCommand(b,u);
@@ -270,7 +274,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   if(!area&&gear.includes('P01'))bonus+=10;
   if(area&&gear.includes('P05'))bonus+=12;
   if(major(v))bonus+=(w.largeBonus??0)+(gear.includes('P03')?15:0);
-  if(part)bonus+=(w.partBonus??0)+(gear.includes('P06')?25:0)+
+  if(part)bonus+=(magazine==='MG04'?30:magazine==='MG07'?15:0)+(w.partBonus??0)+(gear.includes('P06')?25:0)+
     (id==='largeEmCannon'&&mechanicalPart(v,part)?30:0);
   const metric=modelFor(u.model).merits?.[2];
   if(metric&&((metric.metric==='gun'&&attr==='gun')||(metric.metric==='shell'&&attr==='shell')||
@@ -310,7 +314,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
   const evolutionReduction=area&&!w.indirect?genesionEvolutionBonus(v,'area',20,30):0;
   const fort=fortificationAt(b,v,at,layer);
-  return (analysis:number,barrier:number,command=true,p38=true,covered:ReadonlySet<string>|undefined=undefined)=>(100-(fort&&(covered===undefined||covered.has(fort.source))?fort.percent:0))/100*(100-evolutionReduction)/100*(100-barrier)/100*armorMultiplier*base*(100+bonus+analysis+Math.max(command?activeCommand:0,intrinsicCommand)+(p38?communication:0))/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100*damageMerit/100;
+  return (analysis:number,barrier:number,command=true,p38=true,covered:ReadonlySet<string>|undefined=undefined,strike=0)=>(100-(fort&&(covered===undefined||covered.has(fort.source))?fort.percent:0))/100*(100-evolutionReduction)/100*(100-barrier)/100*armorMultiplier*(strike?attackAfterDefense(Math.max(0.2,1-0.15*strike)):base)*(100+bonus+analysis+Math.max(command?activeCommand:0,intrinsicCommand)+(p38?communication:0))/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100*damageMerit/100*suppression;
 }
 function aggregate(values:number[],hits:number){
   const sorted=values.sort((a,b)=>b-a);
@@ -342,7 +346,9 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   const reserved=options.fixed!==undefined&&b.warning?.source===u.id&&b.warning.weapon===id;
   if(!canArm(b,u,id,reserved)||!inside(target.at,b.size))return null;
   if(u.model==='B04'&&id==='genesionNova'&&(u.attacksLeft??1)!==1)return null;
-  const base=weaponFor(u.model,id);
+  const original=weaponFor(u.model,id);
+  const magazine=magazineForWeapon(u,id,original);
+  const base=magazineWeapon(u,id,original);
   const rangeEquipment=base.kind?'P37':'P28';
   const shooting=u.model==='R18'&&['titanRail','titanShoulder','titanAntiAir'].includes(id)&&!u.titanMode?.melee;
   const melee=u.model==='R18'&&['titanStomp','titanSword','titanSweep'].includes(id)&&u.titanMode?.melee;
@@ -508,7 +514,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       const fort=fortificationAt(b,v,m.at,m.layer);
       if(fort)fortSources.add(fort.source);
       const weapon=chestArea&&dot(sub(m.at,origin.at),vector[((u.facing+1)%4) as Unit['facing']])!==0?{...w,power:180}:w;
-      const damage=hitAmount(b,u,v,id,weapon,origin.at,m.at,m.layer,!!options.reaction);
+      const damage=hitAmount(b,u,v,id,weapon,origin.at,m.at,m.layer,!!options.reaction,undefined,magazine);
       const amount=damage(bodyAnalysis?.[1]??0,barrierPercent);
       if(amount>highest){highest=amount;at=m.at;layer=m.layer;front=frontal(v,m.at,origin.at);}
       const key=m.at.join(',');
@@ -518,7 +524,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
         const covers=partLayer(v,part)===m.layer&&includes(partCells(v,part.id),m.at)||m.layer==='air'&&includes(shared,m.at);
         if(!v.parts[part.id]||!covers)continue;
         const values=groups.get(part.id)??new Map<string,ReturnType<typeof hitAmount>>();
-        values.set(key,hitAmount(b,u,v,id,weapon,origin.at,m.at,m.layer,!!options.reaction,part.id));
+        values.set(key,hitAmount(b,u,v,id,weapon,origin.at,m.at,m.layer,!!options.reaction,part.id,magazine));
         groups.set(part.id,values);
       }
     }
@@ -527,7 +533,14 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
       ...(u.model==='superMissileCar'&&w.attribute==='blast'?{blastCells:body.size}:{})};
     for(const [part,values] of groups){
       const analysis=part===undefined?bodyAnalysis:strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===part).map(([id,e])=>[id,e.bonus]));
-      const total=(a:number,d:number,command=true,p38=true,covered?:ReadonlySet<string>)=>aggregate(Array.from(values.values(),value=>value(a,d,command,p38,covered)),w.hits??1);
+      const total=(a:number,d:number,command=true,p38=true,covered?:ReadonlySet<string>)=>{
+        const strikes=w.hits??1;
+        if(magazine!=='MG01')return aggregate(Array.from(values.values(),value=>value(a,d,command,p38,covered)),strikes);
+        let sum=0;
+        for(let strike=0;strike<strikes;strike++)
+          sum+=aggregate(Array.from(values.values(),value=>value(a,d,command,p38,covered,strike)),1);
+        return sum;
+      };
       const amount=total(analysis?.[1]??0,barrierPercent);
       if(part===undefined)hit.damage=amount;else hit.parts[part]=amount;
       if(!analysis&&!barrier&&!attackCommand&&!fortSources.size)continue;
@@ -553,7 +566,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     }
     hits.push(hit);
   }
-  return hits.length||options.fixed?{...visual,weapon:w,origin:origin.at,area,hits}:null;
+  const suppression=suppressionOnHit(magazine,w.hits??1);
+  return hits.length||options.fixed?{...visual,weapon:w,origin:origin.at,area,hits,...(suppression?{suppression}:{})}:null;
 }
 export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const w=plan.weapon;
@@ -716,6 +730,11 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     if(v.model==='R20'&&!v.parts.adaptation)delete v.omnicronAdaptation;
     advanceGenesionForm(v);
     if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
+    if(v.hp&&actual&&plan.suppression){
+      const percent=plan.suppression===15||v.suppression?.percent===15?15:10;
+      v.suppression={percent,through:b.round+Number(b.side===v.side||b.side==='enemy')};
+      addLog(b,name(v)+' 牽制 '+percent+'%');
+    }
     if(v.hp&&actual){
       const previous=w.status&&v[w.status];
       const extension=(status:Parameters<typeof extensionDesignation>[2])=>
