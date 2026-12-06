@@ -801,7 +801,9 @@ function warningEscapes(b:Battle,u:Unit,risk:number){
     if(!moved.hp)continue;
     const damage=dueEnemyWarning(board)?.hits.find(h=>h.id===u.id)?.damage??0;
     if(damage>=risk||damage>=moved.hp||moved.hp-damage<=u.hp-risk)continue;
-    const threat=localThreat({...board,warning:undefined},moved,opposed(board,moved));
+    const withoutWarning={...board};
+    delete withoutWarning.warning;
+    const threat=localThreat(withoutWarning,moved,opposed(board,moved));
     const score=(risk>=u.hp?10000:0)+Math.min(u.hp,risk)-damage-(u.hp-moved.hp)
       -last.cost*.6-Math.min(moved.hp,threat)*.08+Number(damage===0)*20;
     candidates.push({action:{type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}},score});
