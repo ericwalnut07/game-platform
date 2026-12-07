@@ -30,11 +30,15 @@ it.each([['hard',3,6],['inferno',2,8]] as const)('sorties in %s and generates bo
   expect(launched.map(v=>[v.model,v.at,v.move,v.main])).toEqual([
     ['R10',[9,6],false,false], ['R11',[9,11],false,false],
   ]);
-  expect(next.spawned).toEqual([]);
+  // Scheduled escorts use spawned; carrier-generated units are tracked separately by carrierSource.
+  const escorts=difficulty==='hard'?['M28-H-E05','M28-H-E10','M28-H-E06','M28-H-E12']:[];
+  expect(next.spawned).toEqual(escorts);
+  expect(launched.every(v=>!next.spawned.includes(v.id))).toBe(true);
   expect(next.units.find(v=>v.id===carrier.id)?.carrierRound).toBe(interval);
   const envelope=encode({campaign:{...campaign,nextBattle:2},battle:next},'carrier',undefined,scenario);
   const restored=decode(JSON.parse(JSON.stringify(envelope)),'official',scenario).payload.battle!;
   expect(restored.units.filter(v=>v.carrierSource)).toEqual(launched);
+  expect(restored.spawned).toEqual(escorts);
 });
 it('alternates the first hangar under a cap, skips destroyed hangars and EMP, and does not accumulate skipped rounds',()=>{
   const {battle,carrier}=setup();
