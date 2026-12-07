@@ -18,6 +18,7 @@ type Sprite = {
   width:number;
   anchor:readonly [number,number];
   elevation?:number;
+  mirrored?:boolean;
 };
 type ModelArt = {
   battle?:Sprite;
@@ -84,6 +85,22 @@ for(const [name,id,stem,seAspect,neAspect,width] of [
   }
   units[id]={portrait:directionalFile(stem+'-SE'),facings};
   modelArtKeys.set(name,id);
+}
+// Model IDs for registered two-view assets that were previously only used by the portrait fallback.
+for(const [id,stem,width,elevation,se,ne] of [
+  ['assault','assault',1.35,0,[280/266,.504,.745],[272/291,.457,.740]],
+  ['machineGun','machineGun',1.35,0,[270/279,.486,.794],[290/269,.433,.776]],
+  ['engineer','engineer',1.35,0,[274/280,.508,.822],[295/290,.502,.771]],
+  ['rocket','rocket',1.35,0,[277/281,.503,.804],[288/282,.482,.789]],
+  ['lightHeli','lightHeli',1.90,.75,[256/176,.58,.621],[246/155,.573,.459]],
+  ['kaijuTank','kaijuTank',2.12,0,[360/334,.52,.792],[340/299,.515,.757]],
+  ['K27','velza',1.45,0,[330/309,.50,.78],[330/234,.50,.78]],
+] as const){
+  const view=(direction:'SE'|'NE',mirrored=false):Sprite=>{
+    const [aspect,x,y]=direction==='SE'?se:ne;
+    return {src:directionalFile(stem+'-'+direction),aspect,width,elevation,anchor:[mirrored?1-x:x,y],mirrored};
+  };
+  units[id]={portrait:directionalFile(stem+'-SE'),facings:{SE:view('SE'),NE:view('NE'),SW:view('SE',true),NW:view('NE',true)}};
 }
 for(const [id,art] of Object.entries(chapterThreeArt)){
   const key='ch3-'+id;
@@ -167,7 +184,7 @@ export function battleSprite(id:string,facing:Direction,form?:GenesionForm){
   const key=modelArtKey(id,form),art=units[key],direction=screenFacing(facing);
   const variant=art?.facings?.[direction];
   if(variant){
-    const registered=Object.entries(art?.facings??{}).find(([,sprite])=>sprite.src===variant.src)?.[0]??direction;
+    const registered=variant.mirrored?direction:Object.entries(art?.facings??{}).find(([,sprite])=>sprite.src===variant.src)?.[0]??direction;
     return {key:key+'-'+registered,sprite:variant};
   }
   return art?.battle?{key:id,sprite:art.battle}:undefined;
@@ -185,8 +202,8 @@ export const groundArtDrop=2*screenY*.20;
 export const artDrop=(elevation=0)=>elevation?0:groundArtDrop;
 
 export function installArt(){
-  const rule=(id:string,{src,aspect,width,anchor,elevation=0}:Sprite)=>
-    '.art-'+id+'{--art-width:'+width+';--art-aspect:'+aspect+';--anchor-x:'+(anchor[0]*100)+'%;--anchor-y:'+(anchor[1]*100)+'%;--lift:'+elevation+';--art-drop:'+artDrop(elevation)+';background-image:url("'+src+'")}.art-ready-'+id+' .glyph-'+id+'{display:none}';
+  const rule=(id:string,{src,aspect,width,anchor,elevation=0,mirrored=false}:Sprite)=>
+    '.art-'+id+'{--art-width:'+width+';--art-aspect:'+aspect+';--anchor-x:'+(anchor[0]*100)+'%;--anchor-y:'+(anchor[1]*100)+'%;--lift:'+elevation+';--art-drop:'+artDrop(elevation)+';--art-scale-x:'+(mirrored?-1:1)+';background-image:url("'+src+'")}.art-ready-'+id+' .glyph-'+id+'{display:none}';
   const styles=document.createElement('style');
   styles.textContent=[
     ...Object.values(groundArt).filter((name,i,all)=>i===all.indexOf(name)).map(name=>'.ground-'+name+'::before{background-image:url("'+file('terrain_'+name)+'")}'),
