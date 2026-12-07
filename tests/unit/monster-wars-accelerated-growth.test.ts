@@ -27,8 +27,8 @@ it('matches the formation preview and spawned stats in an Inferno M40 stage-2 di
   const b=createBattle(c,trial.mission,trial.difficulty,true,trial.stage);
   expect(stats(b.units.find(u=>u.model==='heavyFighter')!)).toEqual([703,365]);
   const boss=b.units.find(u=>u.model==='B04')!;
-  expect(stats(boss)).toEqual([14306,401]);
-  expect(boss.partMax.wingL).toBe(2043);
+  expect(stats(boss)).toEqual([13006,364]);
+  expect(boss.partMax.wingL).toBe(1858);
   expect(boss.hp).toBe(boss.maxHp);
   expect(boss.parts.wingL).toBe(boss.partMax.wingL);
   expect(decode(encode({campaign:{...c,nextBattle:2},battle:b},'growth',undefined,trial),'official',trial).payload.battle?.growthCurve).toBe('B');
@@ -40,6 +40,7 @@ it('does not mix curves when a saved pre-fix sortie advances to the second stage
   c.roster[0]={model:'heavyFighter',weapons:[],equipment:[]};
   const b=createBattle(c,trial.mission,trial.difficulty,true);
   delete b.growthCurve;
+  delete b.campaignBalance;
   const index=b.units.findIndex(u=>u.model==='heavyFighter');
   const active=b.units[index]!;
   b.units[index]={...unit({id:active.id,model:active.model,at:active.at,facing:active.facing},'player',50,100,undefined,undefined,3,'legacy'),hp:270};

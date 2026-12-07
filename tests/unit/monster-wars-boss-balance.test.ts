@@ -58,15 +58,15 @@ it('resolves the approved Inferno heat and shockwave damage but leaves EMP and g
   const old={...b};delete old.bossBalance;
   const oldHeat=maxShot(old,boss,'genesionHeat','heavyFighter');
   const heat=maxShot(b,boss,'genesionHeat','heavyFighter');
-  expect([oldHeat.damage,heat.damage,heat.victim.hp]).toEqual([1043,673,703]);
+  expect([oldHeat.damage,heat.damage,heat.victim.hp]).toEqual([945,609,703]);
   expect(heat.aim).toBeDefined();
   const plan=planAttack(b,boss,'genesionHeat',heat.aim!)!;
   resolveAttack(b,boss,'genesionHeat',plan);
-  expect(heat.victim.hp).toBe(30);
+  expect(heat.victim.hp).toBe(94);
   expect(heat.victim.burn?.remaining).toBeGreaterThan(0);
   delete boss.cooldown.genesionHeat;
   const max=(board:Battle,weapon:string)=>maxShot(board,boss,weapon,'heavyFighter').damage;
-  expect([max(old,'genesionShockwave'),max(b,'genesionShockwave')]).toEqual([706,504]);
+  expect([max(old,'genesionShockwave'),max(b,'genesionShockwave')]).toEqual([640,456]);
   for(const id of ['genesionEmp','genesionMachineGun']){
     expect(max(b,id)).toBe(max(old,id));
     expect(max(b,id)).toBeGreaterThan(0);
@@ -106,12 +106,13 @@ it('starts new official battles on the tuned rules and preserves pre-existing of
   expect(createBattle(freshCampaign(),'MVP01','easy').bossBalance).toBeUndefined();
   for(const keepNew of [true,false]){
     const before=createBattle(c,'M40','inferno',true);before.id=1;
-    if(!keepNew)delete before.bossBalance;
+    if(!keepNew){delete before.bossBalance;delete before.campaignBalance;}
     const resumed=decode(encode({campaign:c,battle:before},'boss-balance-resume',undefined,firstStage),'official',firstStage).payload.battle!;
     resumed.result='win';
     advanceMissionForty(resumed);
     expect(resumed.stage).toBe(2);
     expect(resumed.bossBalance).toBe(keepNew?1:undefined);
-    expect(resumed.units.find(u=>u.model==='B04')).toMatchObject({hp:14306,maxHp:14306,atk:401});
+    expect(resumed.campaignBalance).toBe(keepNew?1:undefined);
+    expect(resumed.units.find(u=>u.model==='B04')).toMatchObject(keepNew?{hp:13006,maxHp:13006,atk:364}:{hp:14306,maxHp:14306,atk:401});
   }
 });
