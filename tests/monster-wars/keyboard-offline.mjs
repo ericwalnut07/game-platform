@@ -74,7 +74,7 @@ try{
       await activate(page,'[data-a="formation"]');
       await activate(page,'[data-a="prepare"]');
       await expect(page.locator(board)).toBeFocused();
-      await key('F6');
+      await key('p');
       await activate(page,'[data-a="launch"]');
       await expect(page.locator(board)).toBeFocused();
       const ally=await selected(page,'ally').locator('.roster-name').textContent();
@@ -127,11 +127,11 @@ try{
       await expect(page.locator('[data-a="confirmmove"]')).toHaveCount(0);
       await expect(page.locator('[data-a="move"]')).toBeDisabled();
 
-      await key('F6');
+      await key('p');
       const enemy=page.locator('.enemy-roster [data-a="unit"]').first();
       if(device.hasTouch)await enemy.tap();else await enemy.click();
       const enemyName=await enemy.locator('.roster-name').textContent();
-      await key('F6');
+      await key('p');
       await key('v');
       await expect(page.locator('dialog.unit-popup h2')).toHaveText(enemyName);
       await key('v');
@@ -167,7 +167,7 @@ try{
       await activate(page,'[data-a="prepare"]');
       const boss=page.locator('.enemy-roster [data-a="unit"]').filter({hasText:'ジェネシオン'}).first();
       if(device.hasTouch)await boss.tap();else await boss.click();
-      await key('F6');
+      await key('p');
       await key('v');
       await expect(page.locator('dialog.unit-popup h2')).toHaveText('ジェネシオン');
       await activate(page,'dialog.unit-popup [data-unit-tab]:last-child');

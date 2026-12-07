@@ -293,7 +293,7 @@ function renderBattle(b:Battle,setup:boolean){
     '<details name="battle-menu" data-menu="options"'+(optionsOpen?' open':'')+'><summary>オプション</summary><div class="battle-popover">'+saveOptions+'</div></details></div></section>'+
     (collapsed.left?'':'<aside class="battle-sidebar allied-sidebar">'+roster('自軍',allies,selected,b.round,controllable?playerUnits(b).filter(v=>v.move||v.main).length:0)+
       '<section class="battle-log"><h2>行動ログ</h2><div class="log-scroll" data-scroll="log">'+log+'</div></section></aside>')+
-    '<section class="board-panel battle-field" tabindex="0" aria-label="戦闘マップ。F6で操作パネルへ">'+board+
+    '<section class="board-panel battle-field" tabindex="0" aria-label="戦闘マップ。Pキーで操作パネルへ">'+board+
       (message||blocked?'<div class="battle-notice" role="status">'+esc(message)+(blocked?btn('保存を再試行','retry')+btn('再読み込み','reload'):'')+'</div>':'')+
     '</section>'+
     (collapsed.right?'':'<aside class="battle-sidebar opposing-sidebar">'+roster('敵軍',enemies,selected,b.round)+

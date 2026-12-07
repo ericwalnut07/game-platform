@@ -11,7 +11,7 @@ export const keyActions = {
   cameraUp:['カメラ上','Shift+ArrowUp'], cameraLeft:['カメラ左','Shift+ArrowLeft'],
   cameraDown:['カメラ下','Shift+ArrowDown'], cameraRight:['カメラ右','Shift+ArrowRight'],
   center:['選択自軍機にカメラを合わせる','Home'], zoomIn:['拡大','+'], zoomOut:['縮小','-'],
-  zoomReset:['初期拡大率','0'], focus:['戦場・パネル間の移動','F6','Shift+F6'],
+  zoomReset:['初期拡大率','0'], focus:['戦場・パネル間の移動','p','F6','Shift+F6'],
   weapon1:['武装1','1'], weapon2:['武装2','2'], weapon3:['武装3','3'], weapon4:['武装4','4'],
   weapon5:['武装5','5'], weapon6:['武装6','6'], weapon7:['武装7','7'], weapon8:['武装8','8'], weapon9:['武装9','9'],
 } as const;
@@ -58,7 +58,7 @@ export function keyboardDialog(settings:KeyboardSettings,trigger:HTMLElement){
   dialog.setAttribute('aria-label','キーボード設定');
   let pending:KeyAction|undefined;
   const render=()=>{
-    dialog.innerHTML='<h2>キーボード設定</h2><p>戦場ではF6で操作パネルと行き来できます。地上・空中や支援の詳細はパネルから選べます。</p>'+
+    dialog.innerHTML='<h2>キーボード設定</h2><p>戦場ではPキーで操作パネルと行き来できます。地上・空中や支援の詳細はパネルから選べます。</p>'+
       '<label><input type="checkbox" data-enabled'+(settings.enabled?' checked':'')+'> 戦場ショートカットを有効にする</label>'+
       '<p class="keyboard-status" role="status"></p><div class="keyboard-bindings">'+actions.map(action=>{
         const [label,...keys]=keyActions[action];

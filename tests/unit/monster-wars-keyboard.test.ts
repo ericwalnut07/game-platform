@@ -17,9 +17,10 @@ it('protects recovery keys and rejects collisions and unsupported assignments',(
   expect(canBind('move','Backspace',bindings)).toBe(false);
   expect(canBind('guard','k',bindings)).toBe(false);
   expect(canBind('detail','F5',bindings)).toBe(false);
+  expect(canBind('detail','p',bindings)).toBe(false);
   for(const key of ['Backspace','Escape','j'])expect(actionForKey(key,bindings)).toBe('cancel');
   for(const key of ['Enter','Space','k'])expect(actionForKey(key,bindings)).toBe('decide');
-  for(const key of ['F6','Shift+F6','b'])expect(actionForKey(key,bindings)).toBe('focus');
+  for(const key of ['p','F6','Shift+F6','b'])expect(actionForKey(key,bindings)).toBe('focus');
 });
 
 it('persists settings and ignores invalid stored assignments',()=>{
