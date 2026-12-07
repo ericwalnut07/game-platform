@@ -4,7 +4,7 @@ import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
-import { bossWeaponPower } from './boss-balance';
+import { bossStopIsCenterOnly, bossWeaponPower } from './boss-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
@@ -571,6 +571,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
 }
 export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const w=plan.weapon;
+  const centerOnlyStop=w.electronicEffect==='stop'&&bossStopIsCenterOnly(b,u,id);
   if(stationaryFire(u,w,plan.reaction)||!plan.reaction&&['longRangeAAMissile','W15','W39'].includes(id))u.move=false;
   emit(b,{kind:'attack',source:u.id,weapon:id,origin:plan.origin,area:plan.area,aim:plan.aim.at,layer:plan.aim.layer,sourceLayer:plan.sourceLayer,strikes:w.kind?1:w.hits??1,reaction:plan.reaction});
   if(plan.construct){
@@ -774,7 +775,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         }
       }
       if(usesFusionElectronics(v)||modelFor(v.model).group==='ロボット'||v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
-        if(w.electronicEffect==='stop'&&applyElectronicStop(b,v)){
+        if(w.electronicEffect==='stop'&&(!centerOnlyStop||cellsOf(v).some(c=>c.layer===h.layer&&same(c.at,plan.aim.at)))&&applyElectronicStop(b,v)){
           if(['jamDrone','emJamCar'].includes(u.model))record(b,u,'effectiveDisruption',1);
           const reduced=v.electronicStop?.reduced;
           emit(b,{kind:'status',target:v.id,status:reduced?'reducedStop':'electronicStop',at:h.at,layer:h.layer});

@@ -6,6 +6,7 @@ import { decode, encode } from '../../src/games/monster-wars/save';
 import { cellsOf } from '../../src/games/monster-wars/grid';
 import { weaponFor } from '../../src/games/monster-wars/catalog';
 import type { GenesionForm } from '../../src/games/monster-wars/types';
+import { weaponInfo } from '../../apps/monster-wars/presentation';
 
 const trial={mission:'M40',difficulty:'inferno',stage:2} as const;
 const firstStage={mission:'M40',difficulty:'inferno'} as const;
@@ -114,5 +115,53 @@ it('starts new official battles on the tuned rules and preserves pre-existing of
     expect(resumed.bossBalance).toBe(keepNew?1:undefined);
     expect(resumed.campaignBalance).toBe(keepNew?1:undefined);
     expect(resumed.units.find(u=>u.model==='B04')).toMatchObject(keepNew?{hp:13006,maxHp:13006,atk:364}:{hp:14306,maxHp:14306,atk:401});
+  }
+});
+
+type EmpCase = {form:GenesionForm; center:'single'|'long'|'empty'|'destroyed'; legacy?:true};
+const empCases:EmpCase[]=[
+  {form:'bio-dominant',center:'single'},
+  {form:'mechanical-dominant',center:'long'},
+  {form:'mechanical-dominant',center:'empty'},
+  {form:'mechanical-rampage',center:'destroyed'},
+  {form:'complete-fusion',center:'long'},
+  {form:'mechanical-dominant',center:'single',legacy:true},
+];
+
+it.each(['normal','hard','inferno'] as const)('limits the Genesion EMP disable without altering its splash damage on %s',d=>{
+  for(const c of empCases){
+    function resolve(adopted:boolean){
+      const b=createBattle(directCampaign('M40',d),'M40',d,true,2);
+      if(!adopted||c.legacy)delete b.campaignBalance;
+      b.side='enemy';b.round=4;b.terrain.fill('plain');
+      const boss=b.units.find(u=>u.model==='B04')!;
+      Object.assign(boss,{at:[5,5],facing:2,genesionForm:c.form});
+      const center=unit({id:'center',model:c.center==='long'?'kaijuTank':'armoredCar',
+        at:c.center==='long'?[6,10]:[6,11],facing:0},'player',21,100);
+      const side=unit({id:'side',model:'armoredCar',at:[7,11],facing:0},'player',21,100);
+      const far=unit({id:'far',model:'armoredCar',at:[6,12],facing:0},'player',21,100);
+      const allies=c.center==='empty'?[side,far]:[center,side,far];
+      for(const u of allies)u.hp=u.maxHp=c.center==='destroyed'&&u===center?1:10_000;
+      const hp=allies.map(u=>u.hp);
+      b.units=[boss,...allies];
+      const plan=planAttack(b,boss,'genesionEmp',{at:[6,11],layer:'ground'})!;
+      expect(plan).toBeTruthy();
+      if(c.center==='long')expect(plan.hits.find(h=>h.id==='center')!.at).toEqual([6,10]);
+      resolveAttack(b,boss,'genesionEmp',plan);
+      const damage=allies.map((u,i)=>hp[i]!-u.hp);
+      expect(damage.every(n=>n>0)).toBe(true);
+      return {damage,area:plan.area,cooldown:boss.cooldown.genesionEmp, stopped:allies.filter(u=>u.electronicStop).map(u=>u.id)};
+    }
+    const before=resolve(false), after=resolve(true);
+    const stopped=c.legacy||c.form==='complete-fusion'?['center','side','far']:
+      c.center==='empty'||c.center==='destroyed'?[]:['center'];
+    expect(after,JSON.stringify(c)).toEqual({...before,stopped});
+    const view=createBattle(directCampaign('M40',d),'M40',d,true,2);
+    if(c.legacy)delete view.campaignBalance;
+    const actor=view.units.find(u=>u.model==='B04')!;actor.genesionForm=c.form;
+    expect(weaponInfo(actor.model,'genesionEmp',actor,view)).toContain(
+      c.legacy||c.form==='complete-fusion'?'電子停止は十字範囲':'電子停止は着弾マスのみ');
+    expect(before.stopped).toContain('side');
+    expect(before.stopped).toContain('far');
   }
 });
