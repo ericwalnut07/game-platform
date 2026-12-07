@@ -192,4 +192,24 @@ PR Aでヴェルザは K27（素材キー `velza`）、バルフレアは K28（
 
 突撃歩兵、機関銃兵、修理工兵、ロケット兵、軽攻撃ヘリ、対怪獣戦車は、登録済みのSE・NEを戦闘画面にも接続。SW・NWは対応画像を水平反転する。
 
-ヴェルザ（K27）は、GitHub登録済みの原画 `velza-SE.png`（右下。制作指示のNS）と `velza-NE.png`（右上）を正式採用。戦闘・図鑑には対応するWebPを使用し、SW・NWは水平反転する。護衛対象の輸送車は専用画像が確認できず、戦場マーカーで表示する。
+ヴェルザ（K27）は、GitHub登録済みの原画 `velza-SE.png`（右下。制作指示のNS）と `velza-NE.png`（右上）を正式採用。戦闘・図鑑には対応するWebPを使用し、SW・NWは水平反転する。護衛対象の輸送車の専用画像は下記を参照。ミッション20の戦闘表示に接続済み。
+
+## ミッション20 護衛対象・輸送車（transport）
+
+黄色の側面帯とコンテナ上面の黄色いひし形を備えた非武装の8輪車。2026-12-08までに両方向を採用。地上・1×2マス。NSは登録名SE（右下・斜め前）、NEは右上・斜め後ろ。SWはSE、NWはNEを水平反転する。
+
+| 方向 | 採用原画（透過PNG） | 戦闘表示用（透過WebP） |
+|---|---|---|
+| SE | [transport-SE.png](art-originals/directional/transport-SE.png) · 1536×1024 | [transport-SE.webp](../../apps/monster-wars/art/directional/transport-SE.webp) · 360×275 |
+| NE | [transport-NE.png](art-originals/directional/transport-NE.png) · 1536×1024 | [transport-NE.webp](../../apps/monster-wars/art/directional/transport-NE.webp) · 329×277 |
+
+原画は採用時のファイルと同一。両原画でRGBAと四隅の完全透過を確認。WebPはα8以上の範囲に原寸8pxの余白を加え、共通倍率でLanczos縮小。縮小前後でα8未満を0とし、品質85・アルファ品質100で保存。
+
+| ファイル | SHA256 |
+|---|---|
+| transport-SE.png | `0b4a71c0a9b8c1f051d3eac9194931737bbef80a4b47750d38c077b4a30ae8e4` |
+| transport-NE.png | `088cef775dbffa98529910a4aa4629188e9c49d55c97f81e1abed6072a43bd2c` |
+| transport-SE.webp | `b08a165fb29558292f2c822a19f97afb236c6ceb9343b1d211c2dc0d0ba3e650` |
+| transport-NE.webp | `d9c67c363cc745c0209747a431fa95710ba9fe98f62c8f05d1409917b1ea929c` |
+
+ミッション20の `transport` に両WebPを割り当て、既存の1×2マスの占有中心を基準に接地位置を調整した。SW・NWは対応画像とアンカーを水平反転する。

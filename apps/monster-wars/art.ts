@@ -86,7 +86,7 @@ for(const [name,id,stem,seAspect,neAspect,width] of [
   units[id]={portrait:directionalFile(stem+'-SE'),facings};
   modelArtKeys.set(name,id);
 }
-// Model IDs for registered two-view assets that were previously only used by the portrait fallback.
+// Model IDs and geometry for registered two-view assets.
 for(const [id,stem,width,elevation,se,ne] of [
   ['assault','assault',1.35,0,[280/266,.504,.745],[272/291,.457,.740]],
   ['machineGun','machineGun',1.35,0,[270/279,.486,.794],[290/269,.433,.776]],
@@ -95,6 +95,7 @@ for(const [id,stem,width,elevation,se,ne] of [
   ['lightHeli','lightHeli',1.90,.75,[256/176,.58,.621],[246/155,.573,.459]],
   ['kaijuTank','kaijuTank',2.12,0,[360/334,.52,.792],[340/299,.515,.757]],
   ['K27','velza',1.45,0,[330/309,.50,.78],[330/234,.50,.78]],
+  ['transport','transport',2.12,0,[360/275,.48,.78],[329/277,.52,.78]],
 ] as const){
   const view=(direction:'SE'|'NE',mirrored=false):Sprite=>{
     const [aspect,x,y]=direction==='SE'?se:ne;
