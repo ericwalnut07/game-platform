@@ -16,6 +16,12 @@ export function campaignBossScale(p:Placement,d:string,defaultScale:number,enabl
   return d==='inferno'&&!restoredInferno.has(p.id)?100:defaultScale;
 }
 
+// Adjust the two air cores of the confirmed Hard encounter before growth/rounding.
+const hardGenesionCoreHp={evolutionCore:1360,adaptationCore:1360} as const;
+export function campaignPartBaseHp(p:Placement,d:string,enabled:boolean){
+  return enabled&&d==='hard'&&p.model==='B04'&&p.id==='M40-2-H-E01'?hardGenesionCoreHp:undefined;
+}
+
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty):Mission{
   const patch=patches[d+'/'+id];
   if(!patch)return m;

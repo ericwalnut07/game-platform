@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import manifest from '../../docs/monster-wars/campaign-balance-v1.json';
 import {campaignBossScale} from '../../src/games/monster-wars/campaign-balance';
-import {battleMission,createBattle} from '../../src/games/monster-wars/battle-state';
+import {advanceMissionForty,battleEnemyGrowth,battleMission,createBattle,unit} from '../../src/games/monster-wars/battle-state';
 import {encode,decode} from '../../src/games/monster-wars/save';
 import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
@@ -32,6 +32,44 @@ describe('mission-specific campaign balance',()=>{
     expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,true)).toBe(90);
     expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,false)).toBe(100);
     expect(campaignBossScale(slot('M39-I-E04','crystalga'),'inferno',110,true)).toBe(110);
+  });
+  it.each(['normal','hard','inferno'] as const)('changes only the two eligible Hard M40 phase 2 core HP values (%s)',d=>{
+    const c=directCampaign('M40',d);
+    const direct=createBattle(c,'M40',d,true,2);
+    const [slot]=battleMission(direct).enemies;
+    if(!slot)throw Error('missing M40 phase 2 boss');
+    const [lv,scale]=battleEnemyGrowth(battleMission(direct),d);
+    const baseline=unit(slot,'enemy',lv,campaignBossScale(slot,d,scale,true));
+    const expected=d==='hard'?{...baseline.partMax,evolutionCore:1793,adaptationCore:1793}:baseline.partMax;
+    const first=createBattle(c,'M40',d,true);
+    first.result='win';
+    advanceMissionForty(first);
+    for(const b of [direct,first]){
+      const boss=b.units.find(u=>u.model==='B04');
+      expect(boss?.parts).toEqual(expected);
+      expect(boss?.partMax).toEqual(expected);
+      expect(boss).toMatchObject({maxHp:baseline.maxHp,hp:baseline.hp,atk:baseline.atk,at:baseline.at,capacity:baseline.capacity});
+    }
+  });
+  it('does not recalculate deployed core HP when resuming a previously saved Hard phase 2',()=>{
+    const c=directCampaign('M40','hard');
+    const scenario={mission:'M40',difficulty:'hard',stage:2} as const;
+    const battle=createBattle(c,'M40','hard',true,2);
+    const boss=battle.units.find(u=>u.model==='B04')!;
+    const [lv,scale]=battleEnemyGrowth(battleMission(battle),'hard');
+    const slot=battleMission(battle).enemies[0]!;
+    const old=unit(slot,'enemy',lv,campaignBossScale(slot,'hard',scale,true));
+    boss.partMax=old.partMax;
+    boss.parts={...old.parts,evolutionCore:old.parts.evolutionCore!-100};
+    const saved=encode({campaign:{...c,nextBattle:2},battle},'core-resume',undefined,scenario);
+    expect(decode(saved,'official',scenario).payload.battle?.units.find(u=>u.model==='B04')).toEqual(boss);
+    const first=createBattle(c,'M40','hard',true);
+    delete first.campaignBalance;
+    first.result='win';
+    advanceMissionForty(first);
+    expect(first.units.find(u=>u.model==='B04')?.parts.evolutionCore).toBe(
+      unit(slot,'enemy',lv,scale).parts.evolutionCore,
+    );
   });
   it('gives only new sorties the adjusted layout and retains the old layout for in-progress saves',()=>{
     const c=directCampaign('M10','normal');

@@ -1,4 +1,4 @@
-import {campaignBossScale} from './campaign-balance';
+import {campaignBossScale,campaignPartBaseHp} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -187,7 +187,7 @@ export function record(b:Battle,u:Unit,metric:Metric,amount:number){
   if(u.side!=='player'||!amount||!modelFor(u.model).merits)return;
   const m=b.stats[u.model]??={};m[metric]=(m[metric]??0)+amount;
 }
-export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3,curve:GrowthCurve='B'):Unit {
+export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3,curve:GrowthCurve='B',partBaseHp?:Readonly<Partial<Record<string,number>>>):Unit {
   const m=modelFor(p.model),e=index===undefined?undefined:c?.roster[index],ranks=c&&side==='player'?meritRanks(c,p.model):[];
   const equipment=e?.equipment??[];
   const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0)
@@ -215,12 +215,15 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
     capacity[id]=w.uses+bindAmmo+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
-  for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
+  for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(partBaseHp?.[part.id]??part.hp,30,0));
   return {...p,...(side==='player'&&e?.magazine?{magazine:e.magazine}:{}),...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
   [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
+function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,tuning:boolean,curve:GrowthCurve='B'){
+  return unit(p,'enemy',l,campaignBossScale(p,d,scale,tuning),undefined,undefined,3,curve,campaignPartBaseHp(p,d,tuning));
+}
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
   if(direct||c.edition==='official'){
@@ -234,7 +237,7 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
   const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const,campaignBalance:1 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
-    units:m.enemies.map(p=>unit(p,'enemy',l,campaignBossScale(p,difficulty,scale,c.edition==='official'))),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
+    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,c.edition==='official')),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
       for(const f of m.facilities){
@@ -259,7 +262,7 @@ export function advanceMissionForty(b:Battle){
   const mission=missionFortyStage(b.difficulty,2,b.campaignBalance===1);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
   const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
-  const units=mission.enemies.map(p=>unit(p,'enemy',l,campaignBossScale(p,b.difficulty,scale,b.campaignBalance===1),undefined,undefined,3,b.growthCurve??'legacy'));
+  const units=mission.enemies.map(p=>campaignEnemy(p,l,b.difficulty,scale,b.campaignBalance===1,b.growthCurve??'legacy'));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;
