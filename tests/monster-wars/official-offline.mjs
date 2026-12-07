@@ -21,6 +21,19 @@ function inspect(page,db,write){
     };
   }),{db,write});
 }
+async function reachPlayerRound(page,db,round){
+  const end=page.getByRole('button',{name:'ターン終了',exact:true});
+  let b=(await inspect(page,db)).payload.battle;
+  while(b.round<round){
+    assert.equal(b.result,undefined,'The sortie ended before the expected reinforcements');
+    await end.click();
+    await end.waitFor();
+    const next=b.round+1;
+    await expect.poll(async()=>(await inspect(page,db)).payload.battle?.round,{timeout:20000}).toBe(next);
+    b=(await inspect(page,db)).payload.battle;
+  }
+  return b;
+}
 try {
   for(const device of [{viewport:{width:1280,height:800}},devices['Pixel 7 landscape']]){
     const context=await browser.newContext({...device,offline:true});
@@ -135,17 +148,34 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const wingSortie=(await inspect(page,'monster-wars-v2-direct-normal-M10')).payload.battle;
-      assert.ok(wingSortie.units.some(unit=>unit.model==='K14'));
-      assert.ok(wingSortie.units.some(unit=>unit.model==='K15'));
+      const wingKey='monster-wars-v2-direct-normal-M10';
+      const wingSortie=(await inspect(page,wingKey)).payload.battle;
+      assert.equal(wingSortie.campaignBalance,1);
+      assert.ok(!wingSortie.units.some(unit=>['K14','K15'].includes(unit.model)));
+      const firstWing=await reachPlayerRound(page,wingKey,3);
+      assert.ok(firstWing.spawned.includes('M10-N-E02'));
+      assert.ok(firstWing.units.some(unit=>unit.id==='M10-N-E02'&&unit.model==='K14'));
+      assert.ok(!firstWing.spawned.includes('M10-N-E01'));
+      const secondWing=await reachPlayerRound(page,wingKey,4);
+      assert.ok(secondWing.spawned.includes('M10-N-E01'));
+      assert.ok(secondWing.units.some(unit=>unit.id==='M10-N-E01'&&unit.model==='K15'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M10:normal"]').click();
+      await page.getByRole('button',{name:'ターン終了',exact:true}).waitFor();
+      assert.deepEqual((await inspect(page,wingKey)).payload.battle,secondWing);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M14:normal"]').click();
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const bombSortie=(await inspect(page,'monster-wars-v2-direct-normal-M14')).payload.battle;
-      assert.ok(bombSortie.units.some(unit=>unit.model==='K16'));
+      const bombKey='monster-wars-v2-direct-normal-M14';
+      const bombSortie=(await inspect(page,bombKey)).payload.battle;
+      assert.ok(!bombSortie.units.some(unit=>unit.model==='K16'));
+      const bomberWave=await reachPlayerRound(page,bombKey,4);
+      assert.ok(bomberWave.spawned.includes('M14-N-E01'));
+      assert.ok(bomberWave.units.some(unit=>unit.id==='M14-N-E01'&&unit.model==='K16'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M15:normal"]').click();
