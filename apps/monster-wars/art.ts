@@ -94,7 +94,6 @@ for(const [id,stem,width,elevation,se,ne] of [
   ['rocket','rocket',1.35,0,[277/281,.503,.804],[288/282,.482,.789]],
   ['lightHeli','lightHeli',1.90,.75,[256/176,.58,.621],[246/155,.573,.459]],
   ['kaijuTank','kaijuTank',2.12,0,[360/334,.52,.792],[340/299,.515,.757]],
-  // K27 uses the archived direction candidates for the internal playtest.
   ['K27','velza',1.45,0,[330/309,.50,.78],[330/234,.50,.78]],
 ] as const){
   const view=(direction:'SE'|'NE',mirrored=false):Sprite=>{
