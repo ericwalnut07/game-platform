@@ -35,6 +35,8 @@ jobs:
         run: node tests/monster-wars/offline.mjs
       - name: Official edition storage and offline regression
         run: node tests/monster-wars/official-offline.mjs
+      - name: Offline keyboard controls (desktop and Android landscape)
+        run: node tests/monster-wars/keyboard-offline.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: monster-wars-offline-${{ github.sha }}

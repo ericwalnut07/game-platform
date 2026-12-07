@@ -428,3 +428,36 @@ main{padding:12px;max-width:1400px;margin:auto}
 
 .board-outline.escort-route { box-shadow:inset 0 0 0 1px #69d7d29e; }
 .board-outline.escort-exit { box-shadow:inset 0 0 0 2px #58eb91; }
+
+#app :focus-visible, dialog :focus-visible {
+  outline: 3px solid #f8d25e;
+  outline-offset: 2px;
+}
+.battle-field:focus-within .board .keyboard-cell {
+  z-index: 2;
+  outline: 2px solid #ffe276;
+  outline-offset: -3px;
+}
+.keyboard-settings, .keyboard-confirm {
+  color: var(--text, #eef4ff);
+  background: #162438;
+  border: 1px solid #829cb9;
+  border-radius: .6rem;
+  max-height: 90dvh;
+  max-width: min(42rem, 94vw);
+  padding: 1rem;
+}
+.keyboard-settings::backdrop, .keyboard-confirm::backdrop { background: #0009; }
+.keyboard-bindings {
+  max-height: 46dvh;
+  overflow: auto;
+  margin-block: .6rem;
+  padding: .35rem;
+}
+.keyboard-bindings > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  padding-block: .2rem;
+}
