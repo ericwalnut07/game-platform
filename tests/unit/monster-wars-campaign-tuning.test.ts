@@ -10,8 +10,8 @@ it.each([
   ['M10','normal','M10-N-E03',8,true,undefined],
   ['M12','normal','M12-N-E01',5,false,undefined],
   ['M20','hard','M20-H-E13',6,false,'transport'],
-  ['M31','normal','M31-N-E07',6,false,undefined],
-  ['M31','normal','M31-N-E11',6,false,undefined],
+  ['M31','normal','M31-N-E01',5,false,undefined],
+  ['M31','normal','M31-N-E11',13,false,undefined],
   ['M31','hard','M31-H-E08',6,false,undefined],
   ['M31','hard','M31-H-E15',6,false,undefined],
 ] as const)('moves %s %s %s to a dedicated fixed wave',(id,difficulty,slot,round,required,priority)=>{
@@ -23,7 +23,7 @@ it.each([
   if(id==='M12')expect(wave.priority).toBe(true);
   if(id==='M12'||id==='M31')expect(wave.requiredForEarlyWin).toBe(true);
   if(id==='M20')expect([...mission.enemies,...mission.waves].filter(u=>u.priorityFacility==='transport')).toHaveLength(6);
-  if(id==='M31')expect([...mission.enemies,...mission.waves].filter(u=>u.priorityFacility)).toHaveLength(8);
+  if(id==='M31')expect([...mission.enemies,...mission.waves].filter(u=>u.priorityFacility)).toHaveLength(difficulty==='normal'?7:8);
   const current=createBattle(directCampaign(id,difficulty),id,difficulty,true);
   current.round=round-1;
   current.side='enemy';
@@ -33,6 +33,18 @@ it.each([
   const after=act(before,command(before,{type:'end'}))!;
   expect(after.spawned).toContain(slot);
   expect(after.units.filter(u=>u.id===slot)).toHaveLength(1);
+});
+
+it('keeps the old M31 waves for in-progress saves and applies the 19-slot defense to new sorties',()=>{
+  const legacy=threeMission('M31','normal',false);
+  const current=threeMission('M31','normal');
+  expect([...legacy.enemies,...legacy.waves]).toHaveLength(28);
+  expect([...current.enemies,...current.waves]).toHaveLength(19);
+  expect(legacy.waves.filter(w=>['M31-N-E07','M31-N-E11'].includes(w.id)).map(w=>[w.id,w.round]))
+    .toEqual([['M31-N-E07',6],['M31-N-E11',6]]);
+  expect([...current.enemies,...current.waves].some(u=>u.id==='M31-N-E07')).toBe(false);
+  expect(current.facilities).toEqual(legacy.facilities);
+  expect(current.limit).toBe(legacy.limit);
 });
 
 it('extends only Hard phase one and tests lateral deployment on Normal phase two only',()=>{
