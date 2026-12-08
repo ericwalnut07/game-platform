@@ -150,7 +150,7 @@ try {
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const wingKey='monster-wars-v2-direct-normal-M10';
       const wingSortie=(await inspect(page,wingKey)).payload.battle;
-      assert.equal(wingSortie.campaignBalance,1);
+      assert.equal(wingSortie.campaignBalance,2);
       assert.ok(!wingSortie.units.some(unit=>['K14','K15'].includes(unit.model)));
       const firstWing=await reachPlayerRound(page,wingKey,3);
       assert.ok(firstWing.spawned.includes('M10-N-E02'));
@@ -192,7 +192,7 @@ try {
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const thirdKey='monster-wars-v2-direct-normal-M23';
       const thirdChapter=(await inspect(page,thirdKey)).payload.battle;
-      assert.equal(thirdChapter.campaignBalance,1);
+      assert.equal(thirdChapter.campaignBalance,2);
       assert.ok(!thirdChapter.units.some(unit=>unit.id==='M23-N-E01'));
       const beforeThirdWave=await reachPlayerRound(page,thirdKey,3);
       assert.ok(!beforeThirdWave.spawned.includes('M23-N-E01'));

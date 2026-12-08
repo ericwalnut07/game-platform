@@ -1,4 +1,4 @@
-import {campaignBattleLayout} from './campaign-balance';
+import {campaignBattleLayout,type CampaignMapTuning} from './campaign-balance';
 import { z } from 'zod';
 import chapter1 from '../../../docs/monster-wars/three-difficulty-maps-chapter-1-proposal.json';
 import chapter2 from '../../../docs/monster-wars/three-difficulty-maps-chapter-2-proposal.json';
@@ -127,7 +127,7 @@ function stockThreeMission(id:string,d:ThreeDifficulty):Mission{
   };
 }
 
-export function threeMission(id:string,d:ThreeDifficulty,tuning=true):Mission{
+export function threeMission(id:string,d:ThreeDifficulty,tuning:CampaignMapTuning=true):Mission{
   const m=stockThreeMission(id,d);
-  return tuning?campaignBattleLayout(m,id,d):m;
+  return tuning?campaignBattleLayout(m,id,d,tuning!==1):m;
 }

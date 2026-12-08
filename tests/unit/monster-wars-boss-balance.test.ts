@@ -112,8 +112,8 @@ it('starts new official battles on the tuned rules and preserves pre-existing of
     resumed.result='win';
     advanceMissionForty(resumed);
     expect(resumed.stage).toBe(2);
-    expect(resumed.bossBalance).toBe(keepNew?1:undefined);
-    expect(resumed.campaignBalance).toBe(keepNew?1:undefined);
+    expect(resumed.bossBalance).toBe(keepNew?2:undefined);
+    expect(resumed.campaignBalance).toBe(keepNew?2:undefined);
     expect(resumed.units.find(u=>u.model==='B04')).toMatchObject(keepNew?{hp:13006,maxHp:13006,atk:364}:{hp:14306,maxHp:14306,atk:401});
   }
 });

@@ -30,7 +30,7 @@ export function bossStopIsCenterOnly(
   attacker:Pick<Unit,'side'|'model'|'genesionForm'>,
   weapon:string,
 ):boolean {
-  return battle.campaignBalance===1&&battle.mission==='M40'&&battle.stage===2&&
+  return !!battle.campaignBalance&&battle.mission==='M40'&&battle.stage===2&&
     attacker.side==='enemy'&&attacker.model==='B04'&&weapon==='genesionEmp'&&
     attacker.genesionForm!=='complete-fusion';
 }

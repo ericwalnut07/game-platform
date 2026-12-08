@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import manifest from '../../docs/monster-wars/campaign-balance-v1.json';
+import finalized from '../../docs/monster-wars/campaign-balance-v2.json';
 import {campaignBossScale} from '../../src/games/monster-wars/campaign-balance';
 import {advanceMissionForty,battleEnemyGrowth,battleMission,createBattle,unit} from '../../src/games/monster-wars/battle-state';
 import {encode,decode} from '../../src/games/monster-wars/save';
@@ -11,7 +12,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=(manifest as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
@@ -33,14 +34,17 @@ describe('mission-specific campaign balance',()=>{
     expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,false)).toBe(100);
     expect(campaignBossScale(slot('M39-I-E04','crystalga'),'inferno',110,true)).toBe(110);
   });
-  it.each(['normal','hard','inferno'] as const)('changes only the two eligible Hard M40 phase 2 core HP values (%s)',d=>{
+  it.each(['normal','hard','inferno'] as const)('changes only the two M40 phase 2 core HP values (%s)',d=>{
     const c=directCampaign('M40',d);
     const direct=createBattle(c,'M40',d,true,2);
     const [slot]=battleMission(direct).enemies;
     if(!slot)throw Error('missing M40 phase 2 boss');
     const [lv,scale]=battleEnemyGrowth(battleMission(direct),d);
     const baseline=unit(slot,'enemy',lv,campaignBossScale(slot,d,scale,true));
-    const expected=d==='hard'?{...baseline.partMax,evolutionCore:1793,adaptationCore:1793}:baseline.partMax;
+    const coreHp=unit(slot,'enemy',lv,campaignBossScale(slot,d,scale,true),undefined,undefined,3,'B',{evolutionCore:1360}).partMax.evolutionCore;
+    const expected={...baseline.partMax,evolutionCore:coreHp,adaptationCore:coreHp};
+    expect(coreHp).toBeLessThan(baseline.partMax.evolutionCore!);
+    expect(coreHp).toBe({normal:1401,hard:1793,inferno:2526}[d]);
     const first=createBattle(c,'M40',d,true);
     first.result='win';
     advanceMissionForty(first);
@@ -71,12 +75,46 @@ describe('mission-specific campaign balance',()=>{
       unit(slot,'enemy',lv,scale).parts.evolutionCore,
     );
   });
+  it.each([['M26','hard',[12,8]],['M32','normal',[7,15]]] as const)(
+    'selects the final %s %s layout only for new official battles',(mission,difficulty,expectedAt)=>{
+      const scenario={mission,difficulty};
+      const campaign=directCampaign(mission,difficulty);
+      const fresh=createBattle(campaign,mission,difficulty,true);
+      const legacy=threeMission(mission,difficulty,1);
+      const older={...fresh,campaignBalance:1 as const};
+      const [lv,scale]=battleEnemyGrowth(legacy,difficulty);
+      older.units=[...fresh.units.filter(u=>u.side==='player'),...legacy.enemies.map(slot=>
+        unit(slot,'enemy',lv,campaignBossScale(slot,difficulty,scale,true)))];
+      for(const b of [fresh,older]){
+        const saved=encode({campaign:{...campaign,nextBattle:2},battle:b},'encounter-revision',undefined,scenario);
+        const restored=decode(saved,'official',scenario).payload.battle!;
+        expect(restored).toEqual(b);
+        const layout=battleMission(restored);
+        expect(layout.enemies.length+layout.waves.length).toBe(mission==='M26'?19:14);
+        if(b===older)expect(layout).toEqual(legacy);
+        else {
+          expect(layout).not.toEqual(legacy);
+          if(expectedAt)expect(layout.enemies[0]?.at).toEqual(expectedAt);
+        }
+      }
+    },
+  );
+  it.each(['normal','hard','inferno'] as const)('keeps revision 1 M40 stage transition core HP (%s)',d=>{
+    const started=createBattle(directCampaign('M40',d),'M40',d,true);
+    started.campaignBalance=1;
+    started.result='win';
+    advanceMissionForty(started);
+    const map=battleMission(started),slot=map.enemies[0]!;
+    const [lv,scale]=battleEnemyGrowth(map,d);
+    const old=unit(slot,'enemy',lv,campaignBossScale(slot,d,scale,true));
+    expect(started.units.find(u=>u.model==='B04')?.parts.evolutionCore).toBe(d==='hard'?1793:old.parts.evolutionCore);
+  });
   it('gives only new sorties the adjusted layout and retains the old layout for in-progress saves',()=>{
     const c=directCampaign('M10','normal');
     const b=createBattle(c,'M10','normal',true);
     const number=(m:ReturnType<typeof battleMission>)=>m.enemies.length+m.waves.length;
     expect(number(battleMission(b))).toBe(11);
-    expect(b.campaignBalance).toBe(1);
+    expect(b.campaignBalance).toBe(2);
     const old={...b};delete old.campaignBalance;
     expect(number(battleMission(old))).toBe(16);
     const direct={mission:'M10',difficulty:'normal'} as const;

@@ -161,7 +161,7 @@ function placeReinforcements(b:Battle){
       cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)&&
         !routeCells.has(String(c.at))&&escortCells.every(f=>distance(c.at,f.at)>=(m.escort?.spawnMinDistance??0))));
     if(at){
-      b.units.push(unit({...wave,at},'enemy',l,campaignBossScale(wave,b.difficulty,scale,b.campaignBalance===1),undefined,undefined,b.rules,b.growthCurve??'legacy'));
+      b.units.push(unit({...wave,at},'enemy',l,campaignBossScale(wave,b.difficulty,scale,!!b.campaignBalance),undefined,undefined,b.rules,b.growthCurve??'legacy'));
       b.spawned.push(wave.id);
       emit(b,{kind:'spawn',entity:wave.id});
       addLog(b,'増援 '+modelFor(wave.model).name);
