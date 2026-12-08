@@ -94,7 +94,7 @@ it('shows counter hints and highlights the transport route in the mission previe
 });
 
 it('shows the M32 deployment hint only on Normal',()=>{
-  const c=freshCampaign('official');
+  const c=directCampaign('M32','normal');
   expect(missionsView(c,'M32','normal',true)).toContain('南西側で重火器と対空武装の射線を確保');
   expect(missionsView(c,'M32','hard',true)).not.toContain('南西側で重火器と対空武装の射線を確保');
 });
