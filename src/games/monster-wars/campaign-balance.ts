@@ -1,3 +1,4 @@
+import regroupedM27Data from '../../../docs/monster-wars/campaign-balance-v7.json';
 import expandedM21Data from '../../../docs/monster-wars/campaign-balance-v6.json';
 import regroupedM21Data from '../../../docs/monster-wars/campaign-balance-v5.json';
 import regroupedM10Data from '../../../docs/monster-wars/campaign-balance-v4.json';
@@ -17,10 +18,11 @@ const groupCombat:Readonly<Record<string,Patch>>=groupCombatData;
 const regroupedM10:Readonly<Record<string,Patch>>=regroupedM10Data;
 const regroupedM21:Readonly<Record<string,Patch>>=regroupedM21Data;
 const expandedM21:Readonly<Record<string,Patch>>=expandedM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6;
+const regroupedM27:Readonly<Record<string,Patch>>=regroupedM27Data;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
   const key=difficulty+'/'+id;
-  return Object.hasOwn(expandedM21,key)?6:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
+  return Object.hasOwn(regroupedM27,key)?7:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
 }
 // false is the stock campaign; true previews the latest revision without a saved battle.
 export type CampaignMapTuning=boolean|CampaignBalanceVersion;
@@ -41,9 +43,10 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
   if(suffix&&(version>=2||suffix==='H')&&p.id==='M40-2-'+suffix+'-E01')return genesionCoreHp;
 }
 
-export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=6):Mission{
+export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
   const key=d+'/'+id;
-  const patch=(version>=6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  // v6 remains available for M21 battles already started in the superseded draft.
+  const patch=(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));
