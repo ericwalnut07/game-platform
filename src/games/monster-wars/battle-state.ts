@@ -1,4 +1,4 @@
-import {campaignBossScale,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
+import {campaignBalanceVersionFor,campaignBossScale,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -236,8 +236,9 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const,campaignBalance:2 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
-    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,c.edition==='official'?2:undefined)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
+  const campaignBalance=c.edition==='official'?campaignBalanceVersionFor(mission,difficulty):undefined;
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(campaignBalance?{bossBalance:1 as const,campaignBalance}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,campaignBalance)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
       for(const f of m.facilities){

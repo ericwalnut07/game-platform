@@ -129,5 +129,5 @@ function stockThreeMission(id:string,d:ThreeDifficulty):Mission{
 
 export function threeMission(id:string,d:ThreeDifficulty,tuning:CampaignMapTuning=true):Mission{
   const m=stockThreeMission(id,d);
-  return tuning?campaignBattleLayout(m,id,d,tuning!==1):m;
+  return tuning?campaignBattleLayout(m,id,d,tuning===true?3:tuning):m;
 }

@@ -1,3 +1,4 @@
+import groupCombatData from '../../../docs/monster-wars/campaign-balance-v3.json';
 import finalizedData from '../../../docs/monster-wars/campaign-balance-v2.json';
 import data from '../../../docs/monster-wars/campaign-balance-v1.json';
 import type {Cell, Mission, Placement} from './types';
@@ -9,7 +10,11 @@ type Patch={
 };
 const patches:Readonly<Record<string,Patch>>=data;
 const finalized:Readonly<Record<string,Patch>>=finalizedData;
-export type CampaignBalanceVersion=1|2;
+const groupCombat:Readonly<Record<string,Patch>>=groupCombatData;
+export type CampaignBalanceVersion=1|2|3;
+export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  return Object.hasOwn(groupCombat,difficulty+'/'+id)?3:2;
+}
 // false is the stock campaign; true previews the latest revision without a saved battle.
 export type CampaignMapTuning=boolean|CampaignBalanceVersion;
 const bossModels=new Set(['K22','K21','R18','R17','R19','B03','K23','K26','R20','B04']);
@@ -26,12 +31,12 @@ const genesionCoreHp={evolutionCore:1360,adaptationCore:1360} as const;
 export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalanceVersion){
   if(!version||p.model!=='B04')return;
   const suffix=d==='hard'?'H':d==='normal'?'N':d==='inferno'?'I':undefined;
-  if(suffix&&(version===2||suffix==='H')&&p.id==='M40-2-'+suffix+'-E01')return genesionCoreHp;
+  if(suffix&&(version>=2||suffix==='H')&&p.id==='M40-2-'+suffix+'-E01')return genesionCoreHp;
 }
 
-export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,includeFinalized=true):Mission{
+export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=3):Mission{
   const key=d+'/'+id;
-  const patch=(includeFinalized?finalized[key]:undefined)??patches[key];
+  const patch=(version===3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));
