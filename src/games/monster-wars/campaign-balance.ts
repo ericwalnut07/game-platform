@@ -1,3 +1,4 @@
+import regroupedM10Data from '../../../docs/monster-wars/campaign-balance-v4.json';
 import groupCombatData from '../../../docs/monster-wars/campaign-balance-v3.json';
 import finalizedData from '../../../docs/monster-wars/campaign-balance-v2.json';
 import data from '../../../docs/monster-wars/campaign-balance-v1.json';
@@ -11,9 +12,11 @@ type Patch={
 const patches:Readonly<Record<string,Patch>>=data;
 const finalized:Readonly<Record<string,Patch>>=finalizedData;
 const groupCombat:Readonly<Record<string,Patch>>=groupCombatData;
-export type CampaignBalanceVersion=1|2|3;
+const regroupedM10:Readonly<Record<string,Patch>>=regroupedM10Data;
+export type CampaignBalanceVersion=1|2|3|4;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
-  return Object.hasOwn(groupCombat,difficulty+'/'+id)?3:2;
+  const key=difficulty+'/'+id;
+  return Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
 }
 // false is the stock campaign; true previews the latest revision without a saved battle.
 export type CampaignMapTuning=boolean|CampaignBalanceVersion;
@@ -34,9 +37,9 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
   if(suffix&&(version>=2||suffix==='H')&&p.id==='M40-2-'+suffix+'-E01')return genesionCoreHp;
 }
 
-export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=3):Mission{
+export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=4):Mission{
   const key=d+'/'+id;
-  const patch=(version===3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  const patch=(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));

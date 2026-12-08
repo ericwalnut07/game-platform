@@ -7,7 +7,7 @@ import { threeMission } from '../../src/games/monster-wars/three-difficulty-maps
 import { missionsView } from '../../apps/monster-wars/command-view';
 
 it.each([
-  ['M10','normal','M10-N-E03',8,true,undefined],
+  ['M10','normal','M10-N-E03',7,true,undefined],
   ['M12','normal','M12-N-E01',5,false,undefined],
   ['M20','hard','M20-H-E13',6,false,'transport'],
   ['M31','normal','M31-N-E01',5,false,undefined],
