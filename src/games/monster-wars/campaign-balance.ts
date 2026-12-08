@@ -1,3 +1,4 @@
+import regroupedLateNormalData from '../../../docs/monster-wars/campaign-balance-v9.json';
 import regroupedM28Data from '../../../docs/monster-wars/campaign-balance-v8.json';
 import regroupedM27Data from '../../../docs/monster-wars/campaign-balance-v7.json';
 import expandedM21Data from '../../../docs/monster-wars/campaign-balance-v6.json';
@@ -21,10 +22,11 @@ const regroupedM21:Readonly<Record<string,Patch>>=regroupedM21Data;
 const expandedM21:Readonly<Record<string,Patch>>=expandedM21Data;
 const regroupedM27:Readonly<Record<string,Patch>>=regroupedM27Data;
 const regroupedM28:Readonly<Record<string,Patch>>=regroupedM28Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8;
+const regroupedLateNormal:Readonly<Record<string,Patch>>=regroupedLateNormalData;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
   const key=difficulty+'/'+id;
-  return Object.hasOwn(regroupedM28,key)?8:Object.hasOwn(regroupedM27,key)?7:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
+  return Object.hasOwn(regroupedLateNormal,key)?9:Object.hasOwn(regroupedM28,key)?8:Object.hasOwn(regroupedM27,key)?7:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
 }
 // false is the stock campaign; true previews the latest revision without a saved battle.
 export type CampaignMapTuning=boolean|CampaignBalanceVersion;
@@ -48,7 +50,7 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
   const key=d+'/'+id;
   // v6 remains available for M21 battles already started in the superseded draft.
-  const patch=(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  const patch=(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));

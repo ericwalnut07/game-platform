@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import regroupedLateNormal from '../../docs/monster-wars/campaign-balance-v9.json';
 import regroupedM28 from '../../docs/monster-wars/campaign-balance-v8.json';
 import regroupedM27 from '../../docs/monster-wars/campaign-balance-v7.json';
 import manifest from '../../docs/monster-wars/campaign-balance-v1.json';
@@ -17,7 +18,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
@@ -129,6 +130,34 @@ describe('mission-specific campaign balance',()=>{
       const restored=decode(encode({campaign:{...c,nextBattle:2},battle:state},'m28-regroup',undefined,scenario),'official',scenario).payload.battle!;
       expect(restored).toEqual(state);
       expect(battleMission(restored)).toEqual(layout);
+    }
+    for(const diff of ['hard','inferno'] as const)expect(threeMission(mission,diff)).toEqual(threeMission(mission,diff,2));
+  });
+  it.each([
+    {mission:'M31',oldCount:19,newCount:21,round:9,group:4,restored:['E03','E04']},
+    {mission:'M33',oldCount:22,newCount:26,round:6,group:6,restored:['E05','E06','E10','E12']},
+    {mission:'M36',oldCount:12,newCount:14,round:4,group:3,restored:['E11','E17']}
+  ])('updates new Normal $mission sorties without changing in-progress saves',({mission,oldCount,newCount,round,group,restored})=>{
+    const difficulty='normal',scenario={mission,difficulty} as const;
+    const c=directCampaign(mission,difficulty),fresh=createBattle(c,mission,difficulty,true);
+    const prior=threeMission(mission,difficulty,2),updated=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(9);
+    expect(threeMission(mission,difficulty)).toEqual(updated);
+    expect(prior.enemies.length+prior.waves.length).toBe(oldCount);
+    expect(updated.enemies.length+updated.waves.length).toBe(newCount);
+    expect(updated.enemies).toEqual(prior.enemies);
+    expect(updated.facilities).toEqual(prior.facilities);
+    expect(updated.waves.filter(w=>w.round===round)).toHaveLength(group);
+    for(const slot of restored){
+      const id=mission+'-N-'+slot;
+      expect(prior.waves.some(w=>w.id===id)).toBe(false);
+      expect(updated.waves.find(w=>w.id===id)).toMatchObject({required:mission!=='M31',...(mission==='M31'?{requiredForEarlyWin:true}:{})});
+    }
+    const legacy={...fresh,campaignBalance:2 as const};
+    for(const [state,layout] of [[legacy,prior],[fresh,updated]] as const){
+      const decoded=decode(encode({campaign:{...c,nextBattle:2},battle:state},'late-normal-regroup',undefined,scenario),'official',scenario).payload.battle!;
+      expect(decoded).toEqual(state);
+      expect(battleMission(decoded)).toEqual(layout);
     }
     for(const diff of ['hard','inferno'] as const)expect(threeMission(mission,diff)).toEqual(threeMission(mission,diff,2));
   });

@@ -35,11 +35,13 @@ it.each([
   expect(after.units.filter(u=>u.id===slot)).toHaveLength(1);
 });
 
-it('keeps the old M31 waves for in-progress saves and applies the 19-slot defense to new sorties',()=>{
+it('keeps the old M31 waves for in-progress saves and applies the 21-slot defense to new sorties',()=>{
   const legacy=threeMission('M31','normal',false);
   const current=threeMission('M31','normal');
+  const previous=threeMission('M31','normal',2);
+  expect([...previous.enemies,...previous.waves]).toHaveLength(19);
   expect([...legacy.enemies,...legacy.waves]).toHaveLength(28);
-  expect([...current.enemies,...current.waves]).toHaveLength(19);
+  expect([...current.enemies,...current.waves]).toHaveLength(21);
   expect(legacy.waves.filter(w=>['M31-N-E07','M31-N-E11'].includes(w.id)).map(w=>[w.id,w.round]))
     .toEqual([['M31-N-E07',6],['M31-N-E11',6]]);
   expect([...current.enemies,...current.waves].some(u=>u.id==='M31-N-E07')).toBe(false);
