@@ -1,4 +1,4 @@
-import {campaignBalanceVersionFor,campaignBossScale,campaignEnemyStats,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
+import {campaignBalanceVersionFor,campaignBossScale,campaignEnemyStats,campaignPartBaseHp,earlyEnemyBoostFactors,earlyEnemyBoostFor,type CampaignBalanceVersion} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -54,7 +54,7 @@ export type BattleEvent =
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
-  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; campaignBalance?:CampaignBalanceVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  rules?:RulesVersion; growthCurve?:'B'; earlyEnemyBoost?:1; bossBalance?:1; campaignBalance?:CampaignBalanceVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
@@ -230,8 +230,13 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
 }
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
   [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
-export function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B',rules:RulesVersion=3){
+export function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B',rules:RulesVersion=3,earlyEnemyBoost?:1){
   const u=unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,rules,curve,campaignPartBaseHp(p,d,version));
+  const early=earlyEnemyBoostFactors(p.model,earlyEnemyBoost);
+  if(early){
+    u.hp=u.maxHp=Math.floor(u.maxHp*early.hp/100);
+    u.atk=Math.floor(u.atk*early.atk/100);
+  }
   const tuning=campaignEnemyStats(p,d,version);
   if(!tuning)return u;
   // M40's verified stage-two route uses nearest-integer rounding.
@@ -252,8 +257,9 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
   const campaignBalance=c.edition==='official'?campaignBalanceVersionFor(mission,difficulty):undefined;
-  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(campaignBalance?{bossBalance:1 as const,campaignBalance}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
-    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,campaignBalance)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
+  const earlyEnemyBoost=c.edition==='official'&&m.formal?earlyEnemyBoostFor(m.number,difficulty):undefined;
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(earlyEnemyBoost?{earlyEnemyBoost}:{}),...(campaignBalance?{bossBalance:1 as const,campaignBalance}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,campaignBalance,'B',3,earlyEnemyBoost)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
       for(const f of m.facilities){

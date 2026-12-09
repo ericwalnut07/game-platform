@@ -77,6 +77,12 @@ export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignB
 // false is the stock campaign; true previews the latest revision without a saved battle.
 export type CampaignMapTuning=boolean|CampaignBalanceVersion;
 const bossModels=new Set(['K22','K21','R18','R17','R19','B03','K23','K26','R20','B04']);
+// A new-sortie rule stored separately from map revisions so existing battles keep their reinforcements.
+export const earlyEnemyBoostFor=(missionNumber:number,difficulty:string):1|undefined=>
+  missionNumber>=1&&missionNumber<=8&&(difficulty==='hard'||difficulty==='inferno')?1:undefined;
+export function earlyEnemyBoostFactors(model:string,version?:1){
+  return version===1&&!bossModels.has(model)?{hp:130,atk:115}:undefined;
+}
 const restoredInferno=new Set(['M15-I-E01','M16-I-E01','M16-I-E02','M35-I-E01','M37-I-E01']);
 
 export function campaignBossScale(p:Placement,d:string,defaultScale:number,enabled:boolean){
