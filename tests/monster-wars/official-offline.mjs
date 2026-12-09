@@ -246,8 +246,11 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const airBattle=(await inspect(page,'monster-wars-v2-direct-inferno-M34')).payload.battle;
-      assert.ok(airBattle.units.some(unit=>unit.model==='cyberWyvern'));
+      const airDb='monster-wars-v2-direct-inferno-M34';
+      const airBattle=(await inspect(page,airDb)).payload.battle;
+      assert.equal(airBattle.campaignBalance,19);
+      assert.equal(airBattle.units.filter(unit=>unit.side==='enemy').length,6);
+      assert.ok(airBattle.units.some(unit=>unit.model==='K15'&&unit.flightLayer==='air'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M35:hard"]').click();

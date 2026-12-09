@@ -1,3 +1,4 @@
+import regroupedM34 from '../../docs/monster-wars/campaign-balance-v19.json';
 import {describe,expect,it} from 'vitest';
 import regroupedM36 from '../../docs/monster-wars/campaign-balance-v18.json';
 import regroupedM38 from '../../docs/monster-wars/campaign-balance-v17.json';
@@ -42,7 +43,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
@@ -234,7 +235,7 @@ describe('mission-specific campaign balance',()=>{
       expect(restored).toEqual(state);
       expect(battleMission(restored)).toEqual(layout);
     }
-    for(const diff of ['hard','inferno'] as const)expect(threeMission(mission,diff)).toEqual(threeMission(mission,diff,2));
+    for(const diff of ['hard','inferno'] as const)expect(threeMission(mission,diff,11)).toEqual(threeMission(mission,diff,2));
     expect(threeMission('M38',difficulty)).toEqual(threeMission('M38',difficulty,2));
   });
   it('uses the encounter slot rather than applying one multiplier to all copies of a boss',()=>{
