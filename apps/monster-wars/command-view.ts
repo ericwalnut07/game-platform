@@ -18,7 +18,7 @@ const emptyEntry=(model:string):RosterEntry=>({model,weapons:[],equipment:[]});
 export { emptyEntry };
 const head=(title:string,actions:string,extra='')=>'<div class="command-head"><div><h1>'+title+'</h1>'+extra+'</div><nav>'+actions+'</nav></div>';
 const commandOptions=()=>'<details class="command-options"><summary>オプション</summary>'+
-  '<div class="command-menu">'+btn('書き出す','export')+'</div></details>';
+  '<div class="command-menu">'+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+'</div></details>';
 const panel=(title:string,content:string,extra='',footer='')=>
   '<section class="command-panel '+extra+'"><h2>'+title+'</h2><div class="command-scroll">'+content+'</div>'+footer+'</section>';
 function image(id:string,large=false){
