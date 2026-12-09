@@ -4,13 +4,14 @@ import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monste
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
 import { arrows, controlModeClass, esc, icons } from './presentation';
 import { artDrop, battleSprite, bossPartArt, groundArt, objectArt, watchSprite, type DisplayTerrain } from './art';
+import type { ArtworkFacings } from './art-facing';
 import { project, screenFacing, screenX, screenY } from './projection';
 
 export type LayerView='both'|Layer;
 const terrainLabels:Record<DisplayTerrain,string>={plain:'平地',road:'道路',forest:'森林',rubble:'瓦礫',building:'建物',mountain:'山岳',water:'水域',defensive_position:'防御陣地'};
 const center=(values:number[])=>(Math.min(...values)+Math.max(...values)+1)/2;
 export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:string|undefined,setup:boolean,
-  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[]){
+  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings){
   const anchor=(x:number,y:number)=>{const [left,top]=project(x,y,b.size);return '--x:'+left+';--y:'+top;};
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
   const selectedUnit=b.units.find(u=>u.id===selected&&u.hp>0&&u.side==='player'&&u.model!=='facility');
@@ -30,7 +31,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       list.push({unit:u,layer:c.layer});marks.set(key,list);
     }
 
-    const image=battleSprite(u.model,u.facing,u.genesionForm);
+    const artFacing=artwork?.get(u.id)??u.facing;
+    const image=battleSprite(u.model,artFacing,u.genesionForm,!!artwork);
     const art=u.model==='facility'?'object-facility':image?.key;
     const occupied=footprint.filter(c=>c.layer===model.layer).map(c=>c.at);
     const x=center(occupied.map(c=>c[0])),y=center(occupied.map(c=>c[1]));
@@ -42,11 +44,12 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       watchSprite(art,image?.sprite??objectArt.facility!);
       const depth=front*2+(airborne?layerDepth:0);
       figures.push('<span class="battle-art art-'+art+(model.airCells&&view==='air'?' art-ghost':'')+'"'+entity+
-        ' data-model="'+esc(u.model)+'" data-facing="'+screenFacing(u.facing)+'" style="'+anchor(x,y)+';--depth:'+depth+'"></span>');
+        ' data-model="'+esc(u.model)+'" data-facing="'+screenFacing(u.facing)+'" data-art-facing="'+screenFacing(artFacing)+
+        '" style="'+anchor(x,y)+';--depth:'+depth+(image?.mirrored?';--art-flip:-1':'')+'"></span>');
       if(airborne)shadows.push('<span class="air-shadow board-anchor"'+entity+' style="'+anchor(x,y)+'"></span>');
     }
 
-    const direction=model.facing&&(u.id===selected||!image||image.key===u.model)?arrows[u.facing]:'';
+    const direction=model.facing&&(u.id===selected||!image||image.key===u.model||artFacing!==u.facing)?arrows[u.facing]:'';
     const conditions=[u.burn?'燃':'',u.chill?'冷':'',u.shellBreak?'殻':'',(u.flightBlock?.through??0)>=b.round?'離陸不可':''].join('');
     const actions=u.side==='player'&&u.model!=='facility'?(u.move||u.main?'':'✓'):'';
     const hp='<span class="unit-hp" role="meter" aria-label="'+esc(name(u))+' HP" aria-valuemin="0" aria-valuenow="'+u.hp+
@@ -64,7 +67,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
         (layer==='air'&&!art?'<span class="air-shadow"></span>':'')+
         '<span class="marker '+u.side+' '+layer+(u.id===selected?' selected-unit '+selectionMode:'')+'">'+'<span class="unit-glyph'+(art?' glyph-'+art:'')+'">'+esc(icons[u.model]??'？')+'</span>'+
         (art?'<span class="faction-mark" aria-label="'+(u.side==='player'?'自軍':'敵軍')+'">'+(u.side==='player'?'●':'◆')+'</span>':'')+
-        (primary&&direction?'<span class="facing-marker" aria-label="向き '+direction+'">'+direction+'</span>':'')+
+        (primary&&direction?'<span class="facing-marker" aria-label="戦闘上の向き '+direction+'">'+direction+'</span>':'')+
         (layer==='air'?'<small aria-label="空中">◇</small>':'')+
         (primary&&(actions||conditions)?'<small>'+actions+conditions+'</small>':'')+'</span>'+
         (primary?hp:'')+'</div>');
@@ -73,10 +76,10 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       const [left,top]=project(x,y,b.size);
       const {width,aspect,anchor:origin}=image.sprite;
       for(const part of model.parts??[]){
-        const point=bossPartArt[screenFacing(u.facing)][part.id];
+        const point=bossPartArt[image.artDirection][part.id];
         if(!point||!matches(part.layer))continue;
         hud.push('<span class="part-pin visual-part board-anchor'+(u.parts[part.id]===0?' destroyed':'')+
-          '" aria-hidden="true" data-part="'+esc(part.id)+'" style="--x:'+(left+(point[0]-origin[0])*width)+
+          '" aria-hidden="true" data-part="'+esc(part.id)+'" style="--x:'+(left+(point[0]-origin[0])*width*(image.mirrored?-1:1))+
           ';--y:'+(top+(point[1]-origin[1])*width/aspect+artDrop(image.sprite.elevation))+'">'+esc(part.label)+'</span>');
       }
     }

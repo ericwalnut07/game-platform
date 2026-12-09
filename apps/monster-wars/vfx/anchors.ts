@@ -1,7 +1,7 @@
 import { modelFor } from '../../../src/games/monster-wars/catalog';
 import { cellsOf } from '../../../src/games/monster-wars/grid';
 import type { Unit } from '../../../src/games/monster-wars/battle-state';
-import type { Cell, Layer } from '../../../src/games/monster-wars/types';
+import type { Cell, Direction, Layer } from '../../../src/games/monster-wars/types';
 import { artDrop, battleSprite, bossPartArt, objectArt } from '../art';
 import { project, screenFacing } from '../projection';
 
@@ -25,29 +25,31 @@ export function unitCenter(u:Unit,size:number){
   const coord=(i:0|1)=>(Math.min(...cells.map(c=>c.at[i]))+Math.max(...cells.map(c=>c.at[i]))+1)/2;
   return project(coord(0),coord(1),size);
 }
-export function spritePoint(u:Unit,size:number,point:Point):Point|undefined{
-  const art=battleSprite(u.model,u.facing,u.genesionForm)?.sprite??(u.model==='facility'?objectArt.facility:undefined);
+export function spritePoint(u:Unit,size:number,point:Point,facing?:Direction):Point|undefined{
+  const image=battleSprite(u.model,facing??u.facing,u.genesionForm,facing!==undefined);
+  const art=image?.sprite??(u.model==='facility'?objectArt.facility:undefined);
   if(!art)return;
   const [x,y]=unitCenter(u,size);
-  return [x+(point[0]-art.anchor[0])*art.width,
+  return [x+(point[0]-art.anchor[0])*art.width*(image?.mirrored?-1:1),
     y+(point[1]-art.anchor[1])*art.width/art.aspect+artDrop(art.elevation)-(art.elevation??0)];
 }
-export function launchPoint(u:Unit,size:number,origin:Cell,layer:Layer,weapon:string):Point{
+export function launchPoint(u:Unit,size:number,origin:Cell,layer:Layer,weapon:string,facing?:Direction):Point{
   const wOrigin=modelFor(u.model).weapons.includes(weapon)||u.weapons.includes(weapon);
   const mapped=origins[u.model];
-  const direction=screenFacing(u.facing);
+  const direction=facing===undefined?screenFacing(u.facing):
+    battleSprite(u.model,facing,u.genesionForm,true)?.artDirection??screenFacing(facing);
   const part=u.model==='K21'?({stomp:u.parts.legR?'legR':'legL',sweepL:'armL',sweepR:'armR',headRay:'head',warningRay:'head'} as Record<string,string>)[weapon]:undefined;
   const attached:Point|undefined=weapon==='W18'?[.62,.45]:
     ['repair','supply','W45','W46','W47'].includes(weapon)?[.57,.55]:undefined;
   const point=attached??(part?bossPartArt[direction][part]:mapped&&wOrigin?(Array.isArray(mapped)?mapped:(mapped as Facings)[direction]) as Point:undefined);
-  return (point?spritePoint(u,size,point):undefined)??projectedCell(origin,size,layer);
+  return (point?spritePoint(u,size,point,facing):undefined)??projectedCell(origin,size,layer);
 }
-export function hitPoint(u:Unit,size:number,at:Cell,layer:Layer,part?:string):Point{
-  const point=part&&u.model==='K21'?bossPartArt[screenFacing(u.facing)][part]:undefined;
-  if(point)return spritePoint(u,size,point)??projectedCell(at,size,layer);
+export function hitPoint(u:Unit,size:number,at:Cell,layer:Layer,part?:string,facing?:Direction):Point{
+  const point=part&&u.model==='K21'?bossPartArt[screenFacing(facing??u.facing)][part]:undefined;
+  if(point)return spritePoint(u,size,point,facing)??projectedCell(at,size,layer);
   // Use the real hit cell for large targets, and the art's body center for single-cell units.
   const p=projectedCell(at,size,layer);
   const model=modelFor(u.model);
   if(model.size!==1||model.layer!==layer)return [p[0],p[1]-.22];
-  return spritePoint(u,size,[.5,.55])??[p[0],p[1]-.22];
+  return spritePoint(u,size,[.5,.55],facing)??[p[0],p[1]-.22];
 }

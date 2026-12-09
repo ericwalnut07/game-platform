@@ -1,3 +1,5 @@
+import { artworkFacings, type ArtworkFacings } from '../art-facing';
+import { screenFacing } from '../projection';
 import type { Battle, Unit } from '../../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../../src/games/monster-wars/catalog';
 import { battleSprite, watchSprite } from '../art';
@@ -151,12 +153,14 @@ function bodyFrame(el:HTMLElement,clip:Body,t:number,cell:number){
   return {x:x*cell,y:y*cell,opacity,brightness,scale};
 }
 
-function makeIncoming(figures:Element,u:Unit,size:number){
-  const art=battleSprite(u.model,u.facing,u.genesionForm);
+function makeIncoming(figures:Element,u:Unit,size:number,facing?:Unit['facing']){
+  const art=battleSprite(u.model,facing??u.facing,u.genesionForm,facing!==undefined);
   if(!art)return;
   const el=document.createElement('span');
   const [x,y]=unitCenter(u,size);
   el.className='battle-art art-'+art.key;
+  if(art.mirrored)el.style.setProperty('--art-flip','-1');
+  if(facing!==undefined)el.dataset.artFacing=screenFacing(facing);
   el.style.setProperty('--x',String(x));
   el.style.setProperty('--y',String(y));
   el.style.setProperty('--depth',String(3*y+(modelFor(u.model).layer==='air'?size*4+2:0)));
@@ -171,7 +175,7 @@ export class EffectsPlayer {
   get playing(){return this.finish!==undefined;}
   skip(){this.finish?.();}
 
-  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView):Promise<void>|undefined{
+  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView,artwork?:ArtworkFacings):Promise<void>|undefined{
     if(mode==='off'||document.hidden)return;
     const field=root.querySelector<HTMLElement>('.battle-field');
     const pane=field?.querySelector<HTMLElement>('.board-scroller'),board=pane?.querySelector<HTMLElement>('.board');
@@ -179,7 +183,8 @@ export class EffectsPlayer {
     if(!field||!pane||!board||!figures)return;
     const cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'));
     if(!cell)return;
-    const scene=timeline(before,after,mode);
+    const scene=timeline(before,after,mode,artwork);
+    const arrivals=artwork?artworkFacings(after.units):undefined;
     if(!scene.duration)return;
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
     if(!ctx)return;
@@ -199,13 +204,15 @@ export class EffectsPlayer {
     for(const clip of scene.bodies){
       if(view!=='both'&&modelFor(clip.unit.model).layer!==view&&!(view==='air'&&modelFor(clip.unit.model).airCells))continue;
       if(clip.motion==='appear'&&!elements.has(clip.entity)){
-        const el=makeIncoming(figures,clip.unit,before.size);
+        const el=makeIncoming(figures,clip.unit,before.size,arrivals?.get(clip.entity));
         if(el){incoming.push(el);elements.set(clip.entity,el);}
       }
       if(!elements.has(clip.entity))continue;
       const list=clips.get(clip.entity)??[];
       list.push(clip);clips.set(clip.entity,list);
     }
+    const turns=[...(scene.artTurns??[])].sort((a,b)=>a.start-b.start);
+    let nextTurn=0;
     const effects=scene.effects.filter(e=>view==='both'||e.layer===view);
     const speed=(mode==='fast'?2:1)*Math.max(1,scene.duration/1700);
     const started=performance.now();
@@ -232,6 +239,16 @@ export class EffectsPlayer {
           const rect=board.getBoundingClientRect(),clip=pane.getBoundingClientRect();
           const point=(p:Point):Point=>[rect.left-clip.left-pane.clientLeft+p[0]*cell,rect.top-clip.top-pane.clientTop+p[1]*cell];
           ctx.clearRect(0,0,width,height);
+          while(nextTurn<turns.length&&turns[nextTurn]!.start<=t){
+            const {unit,facing}=turns[nextTurn++]!;
+            const el=elements.get(unit.id),art=battleSprite(unit.model,facing,unit.genesionForm,true);
+            if(!el||!art)continue;
+            for(const name of [...el.classList])if(name.startsWith('art-')&&name!=='art-ghost')el.classList.remove(name);
+            el.classList.add('art-'+art.key);
+            el.dataset.artFacing=screenFacing(facing);
+            if(art.mirrored)el.style.setProperty('--art-flip','-1');else el.style.removeProperty('--art-flip');
+            watchSprite(art.key,art.sprite);
+          }
           for(const [id,list] of clips){
             const el=elements.get(id)!;
             let x=0,y=0,opacity=1,brightness=1,scale=1;

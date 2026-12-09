@@ -372,8 +372,24 @@ try{
     assert.equal(await page.locator('.cell.path').count(),plannedArea);
     await click(page.getByRole('button',{name:'敵軍を開く',exact:true}));
     assert.equal(await field.locator('.board-frame').evaluate(el=>getComputedStyle(el).getPropertyValue('--cell')),zoomBefore);
+    await page.evaluate(()=>document.querySelector('#app').addEventListener('battle-presentation',e=>{
+      window.lastMovement=e.detail.events.find(event=>event.kind==='move'&&!event.forced);
+    },{once:true}));
     await click(page.getByRole('button',{name:'移動を確定',exact:true}));
     await page.locator('.intel').getByText('移動 済', {exact:false}).waitFor();
+    const moveEvent=await page.evaluate(()=>window.lastMovement);
+    assert.ok(moveEvent,'The battle view performed a real move');
+    const movedArt=page.locator('.battle-art[data-entity="'+moveEvent.entity+'"]');
+    const [dx,dy]=moveEvent.to.map((to,i)=>to-moveEvent.from[i]);
+    const displayed=await movedArt.getAttribute('data-art-facing');
+    const artX=dx>0?'SE':'NW',artY=dy>0?'SW':'NE';
+    if(dx||dy)assert.ok((Math.abs(dx)>Math.abs(dy)?[artX]:Math.abs(dy)>Math.abs(dx)?[artY]:[artX,artY]).includes(displayed));
+    assert.equal(await movedArt.getAttribute('data-facing'),['NE','SE','SW','NW'][moveEvent.facing]);
+    if(await movedArt.getAttribute('data-model')==='infantry'){
+      const scale=await movedArt.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a);
+      assert.equal(scale,displayed==='SW'||displayed==='NW'?-1:1);
+    }
+
     await page.reload();
     await click(page.getByRole('button',{name:'戦闘を再開',exact:true}));
     assert.ok(Math.abs(initialZoom-await cellSize())<.01);

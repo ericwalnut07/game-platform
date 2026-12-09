@@ -163,14 +163,18 @@ export function watchSprite(key:string,sprite:Sprite){
   void image.decode().then(()=>document.documentElement.classList.add('art-ready-'+key),()=>{});
 }
 
-export function battleSprite(id:string,facing:Direction,form?:GenesionForm){
+export function battleSprite(id:string,facing:Direction,form?:GenesionForm,orientStatic=false){
   const key=modelArtKey(id,form),art=units[key],direction=screenFacing(facing);
-  const variant=art?.facings?.[direction];
-  if(variant){
+  const alternates:Record<ScreenFacing,readonly ScreenFacing[]>={NE:['NW','SE','SW'],SE:['SW','NE','NW'],SW:['SE','NW','NE'],NW:['NE','SW','SE']};
+  const selected=orientStatic?[direction,...alternates[direction]].find(d=>art?.facings?.[d]?.src):direction;
+  const variant=selected===undefined?undefined:art?.facings?.[selected];
+  if(variant?.src){
     const registered=Object.entries(art?.facings??{}).find(([,sprite])=>sprite.src===variant.src)?.[0]??direction;
-    return {key:key+'-'+registered,sprite:variant};
+    return {key:key+'-'+registered,sprite:variant,artDirection:registered as ScreenFacing,
+      mirrored:orientStatic&&((direction==='SW'||direction==='NW')!==(registered==='SW'||registered==='NW'))};
   }
-  return art?.battle?{key:id,sprite:art.battle}:undefined;
+  return art?.battle?{key:id,sprite:art.battle,artDirection:'SE' as const,
+    mirrored:orientStatic&&(direction==='SW'||direction==='NW')}:undefined;
 }
 
 // Normalized positions on the four complete K21 drawings, independent of hit cells.
