@@ -1,3 +1,4 @@
+import infernoM21Data from '../../../docs/monster-wars/campaign-balance-v28.json';
 import regroupedM14M20Data from '../../../docs/monster-wars/campaign-balance-v27.json';
 import normalM12M16Data from '../../../docs/monster-wars/campaign-balance-v26.json';
 import regroupedM14InfernoData from '../../../docs/monster-wars/campaign-balance-v25.json';
@@ -51,8 +52,10 @@ const regroupedM18M26M27:Readonly<Record<string,Patch>>=regroupedM18M26M27Data;
 const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData;
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27;
+const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(Object.hasOwn(infernoM21,difficulty+'/'+id))return 28;
   if(Object.hasOwn(regroupedM14M20,difficulty+'/'+id))return 27;
   if(Object.hasOwn(normalM12M16,difficulty+'/'+id))return 26;
   if(Object.hasOwn(regroupedM14Inferno,difficulty+'/'+id))return 25;
@@ -129,7 +132,7 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
   const key=d+'/'+id;
   // v6 remains available for M21 battles already started in the superseded draft.
-  const patch=(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  const patch=(version>=28?infernoM21[key]:undefined)??(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));

@@ -1,3 +1,4 @@
+import infernoM21 from '../../docs/monster-wars/campaign-balance-v28.json';
 import regroupedM14M20 from '../../docs/monster-wars/campaign-balance-v27.json';
 import normalM12M16 from '../../docs/monster-wars/campaign-balance-v26.json';
 import regroupedM14Inferno from '../../docs/monster-wars/campaign-balance-v25.json';
@@ -28,6 +29,30 @@ import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
 
 describe('mission-specific campaign balance',()=>{
+  it('stages newly opened M21 Inferno in groups and retains active save layouts',()=>{
+    const scenario={mission:'M21',difficulty:'inferno'} as const;
+    const c=directCampaign(scenario.mission,scenario.difficulty);
+    const fresh=createBattle(c,scenario.mission,scenario.difficulty,true);
+    const original=threeMission('M21','inferno',27),updated=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(28);
+    expect([original.enemies.length+original.waves.length,updated.enemies.length+updated.waves.length]).toEqual([36,32]);
+    expect([updated.goal,updated.limit,updated.deployment]).toEqual([original.goal,original.limit,original.deployment]);
+    expect(updated.waves.every(w=>w.required)).toBe(true);
+    expect(updated.waves.reduce<Record<number,number>>((total,w)=>{
+      total[w.round]=(total[w.round]??0)+1;
+      return total;
+    },{})).toEqual({"2": 2, "3": 8, "4": 3, "5": 3, "6": 4, "9": 5});
+    const [lv,scale]=battleEnemyGrowth(original,'inferno');
+    const previous={...fresh,campaignBalance:27 as const,units:[
+      ...fresh.units.filter(u=>u.side==='player'),
+      ...original.enemies.map(slot=>unit(slot,'enemy',lv,campaignBossScale(slot,'inferno',scale,true))),
+    ]};
+    for(const state of [previous,fresh]){
+      const restored=decode(encode({campaign:{...c,nextBattle:2},battle:state},'m21-inferno-group',undefined,scenario),'official',scenario).payload.battle!;
+      expect(restored.campaignBalance).toBe(state.campaignBalance);
+      expect(battleMission(restored)).toEqual(battleMission(state));
+    }
+  });
   it('preserves the M20 Inferno escort route, force size, and old save layouts',()=>{
     const scenario={mission:'M20',difficulty:'inferno'} as const;
     const c=directCampaign(scenario.mission,scenario.difficulty);
@@ -148,7 +173,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno,...normalM12M16,...regroupedM14M20} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno,...normalM12M16,...regroupedM14M20,...infernoM21} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
@@ -216,7 +241,8 @@ describe('mission-specific campaign balance',()=>{
       expect(restored).toEqual(state);
       expect(battleMission(restored)).toEqual(layout);
     }
-    for(const d of ['hard','inferno'] as const)expect(threeMission(mission,d)).toEqual(threeMission(mission,d,2));
+    expect(threeMission(mission,'hard')).toEqual(threeMission(mission,'hard',2));
+    expect(threeMission(mission,'inferno',27)).toEqual(threeMission(mission,'inferno',2));
   });
   it('uses the 18-slot Normal M27 only on new sorties and preserves earlier saves',()=>{
     const mission='M27',difficulty='normal',scenario={mission,difficulty} as const;
