@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import confirmedM25 from '../../docs/monster-wars/campaign-balance-v12.json';
 import regroupedM30M34 from '../../docs/monster-wars/campaign-balance-v11.json';
 import regroupedM18 from '../../docs/monster-wars/campaign-balance-v10.json';
 import regroupedLateNormal from '../../docs/monster-wars/campaign-balance-v9.json';
@@ -16,11 +17,30 @@ import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
 
 describe('mission-specific campaign balance',()=>{
+  it('keeps the M25 Hard final reinforcement grouped and resumes the original layout for active saves',()=>{
+    const scenario={mission:'M25',difficulty:'hard'} as const;
+    const c=directCampaign(scenario.mission,scenario.difficulty);
+    const fresh=createBattle(c,scenario.mission,scenario.difficulty,true);
+    const prior={...fresh,campaignBalance:2 as const};
+    const original=battleMission(prior),updated=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(12);
+    expect([original.enemies.length+original.waves.length,updated.enemies.length+updated.waves.length]).toEqual([27,26]);
+    expect(updated.goal).toBe('clear');
+    expect(updated.limit).toBe(18);
+    expect(updated.waves.filter(w=>w.round===8).map(w=>w.id)).toEqual(['M25-H-W05','M25-H-W07','M25-H-W08']);
+    const finalWave=updated.waves.find(w=>w.id==='M25-H-W05')?.trigger;
+    expect(finalWave?.slots).toEqual(['M25-H-W05','M25-H-W07','M25-H-W08']);
+    for(const state of [prior,fresh]){
+      const restored=decode(encode({campaign:{...c,nextBattle:2},battle:state},'m25-hard-group',undefined,scenario),'official',scenario).payload.battle!;
+      expect(restored.campaignBalance).toBe(state.campaignBalance);
+      expect(battleMission(restored)).toEqual(battleMission(state));
+    }
+  });
   it('keeps goal, deadline, target IDs and all unchanged slots intact in every map',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
