@@ -258,8 +258,8 @@ describe('mission-specific campaign balance',()=>{
       const boss=b.units.find(u=>u.model==='B04');
       expect(boss?.parts).toEqual(expected);
       expect(boss?.partMax).toEqual(expected);
-      const maxHp=d==='normal'?Math.round(baseline.maxHp*0.8):baseline.maxHp;
-      const atk=d==='normal'?Math.round(baseline.atk*0.55):baseline.atk;
+      const maxHp=d==='normal'?Math.round(baseline.maxHp*0.8):d==='hard'?Math.round(baseline.maxHp*0.9):baseline.maxHp;
+      const atk=d==='normal'?Math.round(baseline.atk*0.55):d==='hard'?Math.round(baseline.atk*0.65):baseline.atk;
       expect(boss).toMatchObject({maxHp,hp:maxHp,atk,at:baseline.at,capacity:baseline.capacity});
     }
   });
