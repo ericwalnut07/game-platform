@@ -69,7 +69,7 @@ describe('official campaign foundation',()=>{
 });
 
 it.each([
-  ['normal',16,28,6,6,2],
+  ['normal',16,28,5,7,6],
   ['hard',18,28,8,8,2],
   ['inferno',18,32,9,9,3],
 ] as const)('resolves both adopted M40 stages on %s',(difficulty,firstLimit,secondLimit,initial,reinforcements,waveCount)=>{
@@ -82,6 +82,11 @@ it.each([
   expect(second.enemies.map(enemy=>enemy.model)).toEqual(['B04']);
   expect(second.defeatTargets).toEqual([second.enemies[0]!.id]);
   expect(second.waves).toEqual([]);
+  if(difficulty==='normal'){
+    const legacy=missionFortyStage(difficulty,1,false);
+    expect([legacy.enemies.length,legacy.waves.length,new Set(legacy.waves.map(wave=>wave.trigger?.id)).size]).toEqual([6,6,2]);
+    expect(first.waves.some(wave=>wave.id==='M40-1-N-E06'&&wave.round===2)).toBe(true);
+  }
 });
 
 it('moves M40 survivors into the final stage without settling an intermediate victory',()=>{

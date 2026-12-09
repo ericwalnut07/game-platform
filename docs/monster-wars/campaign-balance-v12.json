@@ -1,0 +1,8 @@
+{
+  "hard/M25": {
+    "delay": {},
+    "retime": {},
+    "repose": {},
+    "remove": ["M25-H-W06"]
+  }
+}

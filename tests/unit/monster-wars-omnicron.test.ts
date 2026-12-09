@@ -18,10 +18,18 @@ function board(){
   return {c,b,u,target};
 }
 
-it('opens Inferno M38 with 28 occupied cells and ten connected weapons',()=>{
+it('spawns the Inferno M38 boss at the end of round six with 28 occupied cells and ten connected weapons',()=>{
   const c=directCampaign(scenario.mission,scenario.difficulty);
   expect(sortieError(c,scenario.mission,scenario.difficulty,true)).toBe('');
-  const b=createBattle(c,scenario.mission,scenario.difficulty,true),u=b.units.find(u=>u.model==='R20')!;
+  const start=createBattle(c,scenario.mission,scenario.difficulty,true);
+  expect(start.units.some(u=>u.model==='R20')).toBe(false);
+  const prev=act({...start,round:5,side:'enemy'},command(start,{type:'end'}))!;
+  expect(prev.units.some(u=>u.model==='R20')).toBe(false);
+  const b=act({...prev,side:'enemy'},command(prev,{type:'end'}))!;
+  const u=b.units.find(u=>u.model==='R20')!;
+  expect(b.round).toBe(7);
+  expect(u.at).toEqual([13,14]);
+  expect(b.spawned).toContain(u.id);
   expect(cellsOf(u).filter(c=>c.layer==='ground')).toHaveLength(16);
   expect(cellsOf(u).filter(c=>c.layer==='air')).toHaveLength(12);
   expect(Object.keys(u.parts)).toHaveLength(18);

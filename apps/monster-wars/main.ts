@@ -204,7 +204,7 @@ function renderBattle(b:Battle,setup:boolean){
   });
   const allies=b.units.filter(v=>v.side==='player'&&v.hp>0),enemies=b.units.filter(v=>v.side==='enemy'&&v.hp>0);
   const unitMeta=u?'<p class="muted">'+(own?'移動 '+(u.move?'可':'済')+' ／ 主行動 '+(u.main?'可':'済')+' ／ '+('<span class="unit-control-mode '+controlModeClass(u.automatic)+'">'+controlModeLabel(u.automatic)+'</span>'):(u.side==='enemy'?'敵軍':'防衛対象'))+
-    (unitStatus(u,b.round)?' ／ '+unitStatus(u,b.round):'')+'</p><p class="unit-values">ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+
+    (unitStatus(u,b.round)?' ／ '+unitStatus(u,b.round):'')+'</p><p class="unit-values">ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u,b)+
     ' ／ MOV '+(modelFor(u.model).move?movement(u,b.round):0)+'</p>':'';
   const actionPanel=u?'<section class="unit-info"><h2>'+esc(name(u))+'</h2><p>HP '+u.hp+'/'+u.maxHp+' ／ '+unitLayer(u)+' '+(modelFor(u.model).facing?arrows[u.facing]:'')+'</p>'+hpGauge(u)+
     (setup&&own?'<p>移動先を出撃区画から選択</p><div class="actions">'+(modelFor(u.model).facing?dirs.map(d=>btn(arrows[d],'deployface',String(d),false,u.facing===d?'on':'')).join(''):'')+'</div>'+unitMeta:

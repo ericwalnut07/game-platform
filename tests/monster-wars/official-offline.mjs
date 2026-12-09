@@ -21,6 +21,19 @@ function inspect(page,db,write){
     };
   }),{db,write});
 }
+async function reachPlayerRound(page,db,round){
+  const end=page.getByRole('button',{name:'ターン終了',exact:true});
+  let b=(await inspect(page,db)).payload.battle;
+  while(b.round<round){
+    assert.equal(b.result,undefined,'The sortie ended before the expected reinforcements');
+    await end.click();
+    await end.waitFor();
+    const next=b.round+1;
+    await expect.poll(async()=>(await inspect(page,db)).payload.battle?.round,{timeout:20000}).toBe(next);
+    b=(await inspect(page,db)).payload.battle;
+  }
+  return b;
+}
 try {
   for(const device of [{viewport:{width:1280,height:800}},devices['Pixel 7 landscape']]){
     const context=await browser.newContext({...device,offline:true});
@@ -135,17 +148,35 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const wingSortie=(await inspect(page,'monster-wars-v2-direct-normal-M10')).payload.battle;
-      assert.ok(wingSortie.units.some(unit=>unit.model==='K14'));
-      assert.ok(wingSortie.units.some(unit=>unit.model==='K15'));
+      const wingKey='monster-wars-v2-direct-normal-M10';
+      const wingSortie=(await inspect(page,wingKey)).payload.battle;
+      assert.equal(wingSortie.campaignBalance,4);
+      assert.ok(wingSortie.units.some(unit=>unit.id==='M10-N-E10'));
+      assert.ok(!wingSortie.units.some(unit=>unit.id==='M10-N-E01'||unit.id==='M10-N-E02'));
+      const beforeWing=await reachPlayerRound(page,wingKey,2);
+      assert.deepEqual(beforeWing.spawned,[]);
+      const secondWing=await reachPlayerRound(page,wingKey,3);
+      assert.deepEqual([...secondWing.spawned].sort(),['M10-N-E01','M10-N-E02']);
+      assert.ok(secondWing.units.some(unit=>unit.id==='M10-N-E01'&&unit.model==='K15'));
+      assert.ok(secondWing.units.some(unit=>unit.id==='M10-N-E02'&&unit.model==='K14'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M10:normal"]').click();
+      await page.getByRole('button',{name:'ターン終了',exact:true}).waitFor();
+      assert.deepEqual((await inspect(page,wingKey)).payload.battle,secondWing);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M14:normal"]').click();
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const bombSortie=(await inspect(page,'monster-wars-v2-direct-normal-M14')).payload.battle;
-      assert.ok(bombSortie.units.some(unit=>unit.model==='K16'));
+      const bombKey='monster-wars-v2-direct-normal-M14';
+      const bombSortie=(await inspect(page,bombKey)).payload.battle;
+      assert.equal(bombSortie.campaignBalance,3);
+      assert.ok(!bombSortie.units.some(unit=>unit.model==='K16'));
+      const bomberWave=await reachPlayerRound(page,bombKey,4);
+      assert.ok(bomberWave.spawned.includes('M14-N-E01'));
+      assert.ok(bomberWave.units.some(unit=>unit.id==='M14-N-E01'&&unit.model==='K16'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M15:normal"]').click();
@@ -160,8 +191,20 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const thirdChapter=(await inspect(page,'monster-wars-v2-direct-normal-M23')).payload.battle;
-      assert.ok(thirdChapter.units.some(unit=>unit.model==='K30'));
+      const thirdKey='monster-wars-v2-direct-normal-M23';
+      const thirdChapter=(await inspect(page,thirdKey)).payload.battle;
+      assert.equal(thirdChapter.campaignBalance,3);
+      assert.ok(!thirdChapter.units.some(unit=>unit.id==='M23-N-E01'));
+      const beforeThirdWave=await reachPlayerRound(page,thirdKey,3);
+      assert.ok(!beforeThirdWave.spawned.includes('M23-N-E01'));
+      const thirdWave=await reachPlayerRound(page,thirdKey,4);
+      assert.ok(thirdWave.spawned.includes('M23-N-E01'));
+      assert.ok(thirdWave.units.some(unit=>unit.id==='M23-N-E01'&&unit.model==='K30'));
+      await page.reload();
+      await click(page,'内部試遊・直接出撃');
+      await page.locator('[data-value="M23:normal"]').click();
+      await page.getByRole('button',{name:'ターン終了',exact:true}).waitFor();
+      assert.deepEqual((await inspect(page,thirdKey)).payload.battle,thirdWave);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M22:inferno"]').click();
@@ -203,8 +246,11 @@ try {
       await click(page,'配置へ');
       await click(page,'出撃');
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
-      const airBattle=(await inspect(page,'monster-wars-v2-direct-inferno-M34')).payload.battle;
-      assert.ok(airBattle.units.some(unit=>unit.model==='cyberWyvern'));
+      const airDb='monster-wars-v2-direct-inferno-M34';
+      const airBattle=(await inspect(page,airDb)).payload.battle;
+      assert.equal(airBattle.campaignBalance,19);
+      assert.equal(airBattle.units.filter(unit=>unit.side==='enemy').length,6);
+      assert.ok(airBattle.units.some(unit=>unit.model==='K15'&&unit.flightLayer==='air'));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M35:hard"]').click();

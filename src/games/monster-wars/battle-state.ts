@@ -1,3 +1,4 @@
+import {campaignBalanceVersionFor,campaignBossScale,campaignEnemyStats,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -37,7 +38,7 @@ export type Unit = Pose & {
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   escortIndex?:number;
   carrierRound?:number; carrierSource?:string;
-  moved:number; scoutDistance?:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
+  moved:number; scoutDistance?:number; usedMovement?:boolean; turnedInPlace?:true; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string; strip?:'left'|'right' };
 export type Warning = { source:string; weapon:string; target:Target; cells:Cell[]; due:number; delays:number };
@@ -53,12 +54,12 @@ export type BattleEvent =
   | {kind:'spawn';entity:string};
 export type Battle = {
   id:number; mission:string; stage?:1|2; trialStage?:1|2; difficulty:Difficulty; size:number; terrain:Terrain[]; units:Unit[];
-  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
+  rules?:RulesVersion; growthCurve?:'B'; bossBalance?:1; campaignBalance?:CampaignBalanceVersion; automation?:'run'|'end'; round:number; side:Side; revision:number; spawned:string[]; warning?:Warning; result?:'win'|'loss'|'retreat';
   fortifications?:Record<string,Fortification>;
   events?:BattleEvent[]; newBestiary?:string[]; report?:BattleReport; reason?:string; log:string[]; stats:Record<string,Stats>;
 };
-export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1):
-  missionFor(b.mission,b.rules,b.difficulty);
+export const battleMission=(b:Battle)=>b.mission==='M40'?missionFortyStage(b.difficulty,b.stage??1,b.campaignBalance??false):
+  missionFor(b.mission,b.rules,b.difficulty,b.campaignBalance??false);
 export const controllableUnit=(u:Unit)=>u.model!=='facility'&&u.model!=='transport';
 export const playerUnits=(b:Battle)=>b.units.filter(u=>u.side==='player'&&u.hp>0&&controllableUnit(u));
 export const opposed=(b:Battle,u:Unit)=>b.units.filter(v=>v.hp>0&&v.side!==u.side);
@@ -122,12 +123,21 @@ export function genesionActions(b:Battle,u:Unit){
   if(phase==='mechanical-dominant')return b.difficulty==='hard'?2:1;
   return b.difficulty==='easy'||phase==='fusion-collapse'?1:2;
 }
-export function advanceGenesionForm(u:Unit){
+export function advanceGenesionForm(u:Unit,b?:Battle){
   if(u.model!=='B04'||!u.hp||u.genesionForm&&u.genesionForm!=='bio-dominant'&&u.genesionForm!=='mechanical-dominant')return;
   if(u.hp*100<=u.maxHp*35){
     u.genesionForm=u.parts.evolutionCore?
       (u.parts.adaptationCore?'complete-fusion':'bio-rampage'):
       (u.parts.adaptationCore?'mechanical-rampage':'fusion-collapse');
+    if(u.genesionForm==='complete-fusion'&&b?.mission==='M40'&&b.stage===2&&campaignEnemyStats(u,b.difficulty,b.campaignBalance)){
+      // Restore the original complete-fusion stats, keeping the remaining HP share.
+      const mission=battleMission(b);
+      const [lv,scale]=battleEnemyGrowth(mission,b.difficulty,b.rules);
+      const original=campaignEnemy(u,lv,b.difficulty,scale,2,b.growthCurve??'legacy');
+      u.hp=Math.ceil(u.hp*original.maxHp/u.maxHp);
+      u.maxHp=original.maxHp;
+      u.atk=original.atk;
+    }
   }else if(u.hp*100<=u.maxHp*70)u.genesionForm='mechanical-dominant';
 }
 export function updateGenesionAdaptation(b:Battle,u:Unit,attribute:Attribute){
@@ -186,7 +196,7 @@ export function record(b:Battle,u:Unit,metric:Metric,amount:number){
   if(u.side!=='player'||!amount||!modelFor(u.model).merits)return;
   const m=b.stats[u.model]??={};m[metric]=(m[metric]??0)+amount;
 }
-export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3,curve:GrowthCurve='B'):Unit {
+export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,index?:number,rules:RulesVersion=3,curve:GrowthCurve='B',partBaseHp?:Readonly<Partial<Record<string,number>>>):Unit {
   const m=modelFor(p.model),e=index===undefined?undefined:c?.roster[index],ranks=c&&side==='player'?meritRanks(c,p.model):[];
   const equipment=e?.equipment??[];
   const hpBonus=(m.merits?.[1]?.effect==='HP'?4*(ranks[1]??0):0)+(equipment.includes('P09')?15:0)
@@ -214,12 +224,21 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
     capacity[id]=w.uses+bindAmmo+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus
       +(p.model==='supply'&&id==='supply'?Math.floor((ranks[0]??0)/2)+(ranks[2]??0):0);
   }
-  for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(part.hp,30,0));
+  for(const part of m.parts??[])partMax[part.id]=Math.max(1,stat(partBaseHp?.[part.id]??part.hp,30,0));
   return {...p,...(side==='player'&&e?.magazine?{magazine:e.magazine}:{}),...(side==='player'&&p.model!=='facility'&&e?.automatic!==undefined?{automatic:e.automatic}:{}),...(e?.equipmentTargets?{equipmentTargets:{...e.equipmentTargets}}:{}),side,hp:maxHp,maxHp,atk,equipment,weapons:weaponIds,ranks,capacity,ammo:{...capacity},
     parts:{...partMax},partMax,cooldown:{},move:side==='player'&&p.model!=='facility',main:side==='player'&&p.model!=='facility',moved:0,discount:equipment.includes('P20'),guarding:false};
 }
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
   [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
+export function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B',rules:RulesVersion=3){
+  const u=unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,rules,curve,campaignPartBaseHp(p,d,version));
+  const tuning=campaignEnemyStats(p,d,version);
+  if(!tuning)return u;
+  // M40's verified stage-two route uses nearest-integer rounding.
+  const round=p.model==='B04'?Math.round:Math.floor;
+  const hp=Math.max(1,round(u.maxHp*tuning.hpFactor));
+  return {...u,hp,maxHp:hp,atk:Math.max(1,round(u.atk*tuning.atkFactor))};
+}
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
   if(direct||c.edition==='official'){
@@ -232,8 +251,9 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
   const [l,scale]=battleEnemyGrowth(m,difficulty);
   if([...m.enemies,...m.waves].some(entry=>!rosterEntryReady({model:entry.model,weapons:[],equipment:[]})))
     throw Error('未接続の敵モデル・武装が配置されています');
-  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(c.edition==='official'?{bossBalance:1 as const}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
-    units:m.enemies.map(p=>unit(p,'enemy',l,scale)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
+  const campaignBalance=c.edition==='official'?campaignBalanceVersionFor(mission,difficulty):undefined;
+  const b:Battle={id:c.nextBattle,rules:3,growthCurve:'B',...(campaignBalance?{bossBalance:1 as const,campaignBalance}:{}),mission,difficulty,...(mission==='M40'?{stage:trialStage??1}:{}),...(trialStage!==undefined?{trialStage}:{}),size:m.size,terrain:missionTerrain(m),
+    units:m.enemies.map(p=>campaignEnemy(p,l,difficulty,scale,campaignBalance)),round:1,side:'player',revision:0,spawned:[],log:[],stats:{}};
   if(m.goal==='defend'){
     if(m.facilities){
       for(const f of m.facilities){
@@ -255,10 +275,10 @@ export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,dir
 }
 export function advanceMissionForty(b:Battle){
   if(b.mission!=='M40'||b.stage===2||b.trialStage===1||b.result!=='win')return;
-  const mission=missionFortyStage(b.difficulty,2);
+  const mission=missionFortyStage(b.difficulty,2,b.campaignBalance??false);
   const survivors=playerUnits(b).sort((a,z)=>Number(modelFor(z.model).size!==1)-Number(modelFor(a.model).size!==1)||a.id.localeCompare(z.id));
   const [l,scale]=battleEnemyGrowth(mission,b.difficulty);
-  const units=mission.enemies.map(p=>unit(p,'enemy',l,scale,undefined,undefined,3,b.growthCurve??'legacy'));
+  const units=mission.enemies.map(p=>campaignEnemy(p,l,b.difficulty,scale,b.campaignBalance,b.growthCurve??'legacy'));
   const size=mission.size,terrain=missionTerrain(mission);
   const board={size,terrain,units};
   const [left,top,right,bottom]=mission.zone;
@@ -270,7 +290,7 @@ export function advanceMissionForty(b:Battle){
       if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
     }
     if(!pose)throw Error('第2段階の出撃区画に空きがありません');
-    const {suppression,scoutDistance,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    const {suppression,scoutDistance,turnedInPlace,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
     units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
       ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
       cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});

@@ -1,3 +1,4 @@
+import type {CampaignMapTuning} from './campaign-balance';
 import { isThreeDifficulty } from './three-difficulty';
 import { threeMission } from './three-difficulty-maps';
 import { z } from 'zod';
@@ -22,9 +23,9 @@ const mapSchema=z.object({
 
 const layouts=source.maps.filter(map=>map.m==='M40-1'||map.m==='M40-2').map(map=>mapSchema.parse(map));
 
-export function missionFortyStage(difficulty:Difficulty,stage:1|2):Mission {
+export function missionFortyStage(difficulty:Difficulty,stage:1|2,tuning:CampaignMapTuning=true):Mission {
   const id=stage===1?'M40-1':'M40-2';
-  if(isThreeDifficulty(difficulty))return threeMission(id,difficulty);
+  if(isThreeDifficulty(difficulty))return threeMission(id,difficulty,tuning);
   const map=layouts.find(layout=>layout.m===id);
   if(!map)throw Error('M40の戦場データがありません: '+id);
   const [[left,top,right,bottom]]=map.z;

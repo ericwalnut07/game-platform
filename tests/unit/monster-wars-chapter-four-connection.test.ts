@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { cellsOf } from '../../src/games/monster-wars/grid';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { applyElectronicStop, createBattle, unit } from '../../src/games/monster-wars/battle-state';
-import { enemyAction, movement } from '../../src/games/monster-wars/battle';
+import { act, command, enemyAction, movement } from '../../src/games/monster-wars/battle';
 import { directCampaign, rosterEntryReady, sortieError } from '../../src/games/monster-wars/campaign';
 import { threeDifficulties } from '../../src/games/monster-wars/three-difficulty';
 
@@ -134,4 +134,22 @@ it('keeps Nexa mechanical fire under EMP and disables the chest forecast when th
   expect(planAttack(b,nexa,'nexaFusion',line,{prepare:true})?.origin).toEqual([7,6]);
   nexa.parts.chest=0;
   expect(planAttack(b,nexa,'nexaFusion',line,{prepare:true})).toBeNull();
+});
+
+
+it.each(threeDifficulties)('uses the same Nexabeast regeneration rates on %s',difficulty=>{
+  const b=createBattle(directCampaign('M32',difficulty),'M32',difficulty,true);
+  const nexa=b.units.find(u=>u.model==='B03')!;
+  nexa.hp=Math.floor(nexa.maxHp/2);
+  const tank=unit({id:'tank',model:'tank',at:[2,2],facing:0},'player',1,100);
+  const restoredHp=(boss:typeof nexa)=>{
+    const state={...b,units:[tank,boss]};
+    return act(state,command(state,{type:'end'}))!.units.find(u=>u.id===boss.id)!.hp-boss.hp;
+  };
+  expect(restoredHp(nexa)).toBe(Math.floor(nexa.maxHp*4/100));
+  expect(restoredHp({...nexa,parts:{...nexa.parts,control:0}})).toBe(Math.floor(nexa.maxHp*2/100));
+  expect(restoredHp({...nexa,parts:{...nexa.parts,regeneration:0}})).toBe(0);
+  expect(restoredHp({...nexa,regenerationSuppressed:2,burn:{source:tank.id,remaining:2}}))
+    .toBe(Math.floor(nexa.maxHp*4*.25*.5/100));
+  expect(restoredHp({...nexa,hp:nexa.maxHp-1})).toBe(1);
 });

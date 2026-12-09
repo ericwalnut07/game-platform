@@ -1,0 +1,166 @@
+import infernoM21Data from '../../../docs/monster-wars/campaign-balance-v28.json';
+import regroupedM14M20Data from '../../../docs/monster-wars/campaign-balance-v27.json';
+import normalM12M16Data from '../../../docs/monster-wars/campaign-balance-v26.json';
+import regroupedM14InfernoData from '../../../docs/monster-wars/campaign-balance-v25.json';
+import regroupedM18M26M27Data from '../../../docs/monster-wars/campaign-balance-v24.json';
+import regroupedM28InfernoData from '../../../docs/monster-wars/campaign-balance-v23.json';
+import regroupedM30InfernoData from '../../../docs/monster-wars/campaign-balance-v22.json';
+import regroupedM31M32Data from '../../../docs/monster-wars/campaign-balance-v21.json';
+import regroupedM33Data from '../../../docs/monster-wars/campaign-balance-v20.json';
+import regroupedM34Data from '../../../docs/monster-wars/campaign-balance-v19.json';
+import regroupedM36Data from '../../../docs/monster-wars/campaign-balance-v18.json';
+import regroupedM38Data from '../../../docs/monster-wars/campaign-balance-v17.json';
+import confirmedM25Data from '../../../docs/monster-wars/campaign-balance-v12.json';
+import regroupedM30M34Data from '../../../docs/monster-wars/campaign-balance-v11.json';
+import regroupedM18Data from '../../../docs/monster-wars/campaign-balance-v10.json';
+import regroupedLateNormalData from '../../../docs/monster-wars/campaign-balance-v9.json';
+import regroupedM28Data from '../../../docs/monster-wars/campaign-balance-v8.json';
+import regroupedM27Data from '../../../docs/monster-wars/campaign-balance-v7.json';
+import expandedM21Data from '../../../docs/monster-wars/campaign-balance-v6.json';
+import regroupedM21Data from '../../../docs/monster-wars/campaign-balance-v5.json';
+import regroupedM10Data from '../../../docs/monster-wars/campaign-balance-v4.json';
+import groupCombatData from '../../../docs/monster-wars/campaign-balance-v3.json';
+import finalizedData from '../../../docs/monster-wars/campaign-balance-v2.json';
+import data from '../../../docs/monster-wars/campaign-balance-v1.json';
+import type {Cell, Mission, Placement} from './types';
+import type {ThreeDifficulty} from './three-difficulty';
+
+type Patch={
+  delay:Record<string,number>;retime:Record<string,number>;
+  repose:Record<string,number[]>;remove:string[];
+};
+const patches:Readonly<Record<string,Patch>>=data;
+const finalized:Readonly<Record<string,Patch>>=finalizedData;
+const groupCombat:Readonly<Record<string,Patch>>=groupCombatData;
+const regroupedM10:Readonly<Record<string,Patch>>=regroupedM10Data;
+const regroupedM21:Readonly<Record<string,Patch>>=regroupedM21Data;
+const expandedM21:Readonly<Record<string,Patch>>=expandedM21Data;
+const regroupedM27:Readonly<Record<string,Patch>>=regroupedM27Data;
+const regroupedM28:Readonly<Record<string,Patch>>=regroupedM28Data;
+const regroupedLateNormal:Readonly<Record<string,Patch>>=regroupedLateNormalData;
+const regroupedM18:Readonly<Record<string,Patch>>=regroupedM18Data;
+const regroupedM30M34:Readonly<Record<string,Patch>>=regroupedM30M34Data;
+const confirmedM25:Readonly<Record<string,Patch>>=confirmedM25Data;
+const regroupedM38:Readonly<Record<string,Patch>>=regroupedM38Data;
+const regroupedM36:Readonly<Record<string,Patch>>=regroupedM36Data;
+const regroupedM34:Readonly<Record<string,Patch>>=regroupedM34Data;
+const regroupedM33:Readonly<Record<string,Patch>>=regroupedM33Data;
+const regroupedM31M32:Readonly<Record<string,Patch>>=regroupedM31M32Data;
+const regroupedM30Inferno:Readonly<Record<string,Patch>>=regroupedM30InfernoData;
+const regroupedM28Inferno:Readonly<Record<string,Patch>>=regroupedM28InfernoData;
+const regroupedM18M26M27:Readonly<Record<string,Patch>>=regroupedM18M26M27Data;
+const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData;
+const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
+const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
+const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28;
+export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(Object.hasOwn(infernoM21,difficulty+'/'+id))return 28;
+  if(Object.hasOwn(regroupedM14M20,difficulty+'/'+id))return 27;
+  if(Object.hasOwn(normalM12M16,difficulty+'/'+id))return 26;
+  if(Object.hasOwn(regroupedM14Inferno,difficulty+'/'+id))return 25;
+  if(Object.hasOwn(regroupedM18M26M27,difficulty+'/'+id))return 24;
+  if(Object.hasOwn(regroupedM28Inferno,difficulty+'/'+id))return 23;
+  if(Object.hasOwn(regroupedM30Inferno,difficulty+'/'+id))return 22;
+  if(Object.hasOwn(regroupedM31M32,difficulty+'/'+id))return 21;
+  if(Object.hasOwn(regroupedM33,difficulty+'/'+id))return 20;
+  if(id==='M34'&&(difficulty==='hard'||difficulty==='inferno'))return 19;
+  if(id==='M36'&&(difficulty==='hard'||difficulty==='inferno'))return 18;
+  if(id==='M38'&&(difficulty==='hard'||difficulty==='inferno'))return 17;
+  if((id==='M39'||id==='M40')&&difficulty==='inferno')return 16;
+  if((id==='M39'||id==='M40')&&difficulty==='hard')return 15;
+  if((id==='M39'||id==='M40')&&difficulty==='normal')return 14;
+  if(id==='M26'&&difficulty==='normal')return 13;
+  const key=difficulty+'/'+id;
+  return Object.hasOwn(confirmedM25,key)?12:Object.hasOwn(regroupedM30M34,key)?11:Object.hasOwn(regroupedM18,key)?10:Object.hasOwn(regroupedLateNormal,key)?9:Object.hasOwn(regroupedM28,key)?8:Object.hasOwn(regroupedM27,key)?7:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
+}
+// false is the stock campaign; true previews the latest revision without a saved battle.
+export type CampaignMapTuning=boolean|CampaignBalanceVersion;
+const bossModels=new Set(['K22','K21','R18','R17','R19','B03','K23','K26','R20','B04']);
+const restoredInferno=new Set(['M15-I-E01','M16-I-E01','M16-I-E02','M35-I-E01','M37-I-E01']);
+
+export function campaignBossScale(p:Placement,d:string,defaultScale:number,enabled:boolean){
+  if(!enabled||!bossModels.has(p.model))return defaultScale;
+  if(d==='hard')return 90;
+  return d==='inferno'&&!restoredInferno.has(p.id)?100:defaultScale;
+}
+
+// Scope the adjustment to the one official boss slot, not to the shared model.
+const fortrexNormalTuning={hpFactor:0.8,atkFactor:0.8,defenseReduction:2} as const;
+const finalNormalTuning={
+  'M39-N-E01':{model:'K23',hpFactor:0.6,atkFactor:0.5,defenseReduction:10},
+  'M39-N-E02':{model:'R18',hpFactor:0.55,atkFactor:0.6,defenseReduction:10},
+  'M39-N-E03':{model:'B03',hpFactor:0.6,atkFactor:0.6,defenseReduction:10},
+  'M40-2-N-E01':{model:'B04',hpFactor:0.8,atkFactor:0.55,defenseReduction:15},
+} as const;
+const finalHardTuning={
+  'M39-H-E01':{model:'K26',hpFactor:0.75,atkFactor:0.7,defenseReduction:10},
+  'M39-H-E02':{model:'R17',hpFactor:0.65,atkFactor:0.8,defenseReduction:10},
+  'M39-H-E03':{model:'B03',hpFactor:1-33/100,atkFactor:0.8,defenseReduction:10},
+  'M40-2-H-E01':{model:'B04',hpFactor:0.9,atkFactor:0.65,defenseReduction:10},
+} as const;
+const finalInfernoTuning={
+  'M39-I-E01':{model:'K26',hpFactor:0.6,atkFactor:1-58/100,defenseReduction:12},
+  'M39-I-E02':{model:'R20',hpFactor:0.5,atkFactor:1-70/100,defenseReduction:15},
+  'M39-I-E03':{model:'B03',hpFactor:1-48/100,atkFactor:0.4,defenseReduction:14},
+  'M40-2-I-E01':{model:'B04',hpFactor:0.9,atkFactor:0.36,defenseReduction:10},
+} as const;
+export function campaignEnemyStats(p:Pick<Placement,'id'|'model'>,d:string,version?:CampaignBalanceVersion){
+  if(version===16&&d==='inferno'&&Object.hasOwn(finalInfernoTuning,p.id)){
+    const tuning=finalInfernoTuning[p.id as keyof typeof finalInfernoTuning];
+    return tuning.model===p.model?tuning:undefined;
+  }
+  if(version===15&&d==='hard'&&Object.hasOwn(finalHardTuning,p.id)){
+    const tuning=finalHardTuning[p.id as keyof typeof finalHardTuning];
+    return tuning.model===p.model?tuning:undefined;
+  }
+  if(d!=='normal')return;
+  if(version===13&&p.id==='M26-N-E01'&&p.model==='R17')return fortrexNormalTuning;
+  if(version!==14||!Object.hasOwn(finalNormalTuning,p.id))return;
+  const tuning=finalNormalTuning[p.id as keyof typeof finalNormalTuning];
+  return tuning.model===p.model?tuning:undefined;
+}
+
+// Stage 2 core HP is adjusted before growth and difficulty rounding.
+const genesionCoreHp={evolutionCore:1360,adaptationCore:1360} as const;
+export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalanceVersion){
+  if(!version||p.model!=='B04')return;
+  const suffix=d==='hard'?'H':d==='normal'?'N':d==='inferno'?'I':undefined;
+  if(suffix&&(version>=2||suffix==='H')&&p.id==='M40-2-'+suffix+'-E01')return genesionCoreHp;
+}
+
+export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
+  const key=d+'/'+id;
+  // v6 remains available for M21 battles already started in the superseded draft.
+  const patch=(version>=28?infernoM21[key]:undefined)??(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  if(!patch)return m;
+  const slots=[...m.enemies,...m.waves];
+  const known=new Set(slots.map(u=>u.id));
+  const removed=new Set(patch.remove);
+  const ids=[...Object.keys(patch.delay),...Object.keys(patch.retime),...Object.keys(patch.repose),...removed];
+  if(ids.some(id=>!known.has(id)))throw Error('未知の調整対象: '+d+'/'+id);
+  if(m.defeatTargets?.some(id=>removed.has(id))||m.defenseLine&&removed.has(m.defenseLine.target))
+    throw Error('必須目標は削除できません: '+d+'/'+id);
+  for(const at of Object.values(patch.repose))
+    if(at.length!==2||at.some(n=>!Number.isInteger(n)||n<0||n>=m.size))throw Error('マップ外の調整座標: '+d+'/'+id);
+  for(const round of [...Object.values(patch.delay),...Object.values(patch.retime)])
+    if(!Number.isInteger(round)||round<1||round>=m.limit)throw Error('制限外の増援ラウンド: '+d+'/'+id);
+  const relocate=<T extends Placement>(u:T):T=>patch.repose[u.id]?{...u,at:patch.repose[u.id]! as Cell}:u;
+  const independentlyRetimed=new Set(m.waves.filter(w=>patch.retime[w.id]!==undefined&&patch.retime[w.id]!==w.round).map(w=>w.id));
+  const waves=m.waves.filter(w=>!removed.has(w.id)).map(w=>{
+    const round=patch.retime[w.id]??w.round;
+    const trigger=independentlyRetimed.has(w.id)?{id:w.id+'-balance',type:'fixed' as const,earliest:round,latest:round,slots:[w.id]}:
+      w.trigger?{...w.trigger,slots:w.trigger.slots.filter(id=>!removed.has(id)&&!independentlyRetimed.has(id))}:undefined;
+    return {...relocate(w),round,...(trigger?{trigger}:{})};
+  });
+  const enemies:Placement[]=[];
+  for(const u of m.enemies){
+    if(removed.has(u.id))continue;
+    const round=patch.delay[u.id];
+    if(round===undefined){enemies.push(relocate(u));continue;}
+    waves.push({...relocate(u),round,alternatives:[],trigger:{id:u.id+'-balance',type:'fixed',earliest:round,latest:round,slots:[u.id]},required:m.goal==='clear'||!!m.defeatTargets?.includes(u.id),
+      ...(m.goal==='defend'?{requiredForEarlyWin:true}:{})});
+  }
+  if(!enemies.length)throw Error('初期敵がいません: '+d+'/'+id);
+  return {...m,enemies,waves:waves.sort((a,b)=>a.round-b.round)};
+}

@@ -11,7 +11,7 @@ import { encode, decode } from '../../src/games/monster-wars/save';
 import { effectiveAffinity, planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, enemyAction } from '../../src/games/monster-wars/battle';
 
-it('validates identities, placements, objectives, waves and counts across the 123 adopted battlefields',()=>{
+it('validates the 123 stock battlefields and their original coordinate and count table',()=>{
   const identities=new Set<string>(), errors:string[]=[];
   let fixed=0, waves=0, alternatives=0;
   const perDifficulty={normal:0,hard:0,inferno:0};
@@ -21,7 +21,7 @@ it('validates identities, placements, objectives, waves and counts across the 12
     const key=d+':'+map.m;
     expect(identities.has(key)).toBe(false);
     identities.add(key);
-    const m=threeMission(map.m,d);
+    const m=threeMission(map.m,d,false);
     const ids=new Set([...m.enemies,...m.waves].map(p=>p.id));
     if(ids.size!==m.enemies.length+m.waves.length)errors.push(key+' duplicate');
     if(m.defeatTargets?.some(id=>!ids.has(id)))errors.push(key+' objective');

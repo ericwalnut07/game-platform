@@ -1,3 +1,4 @@
+import { bossStopIsCenterOnly } from '../../src/games/monster-wars/boss-balance';
 import { compatibleMagazines, magazineForWeapon, magazineIds, magazines, magazineWeapon } from '../../src/games/monster-wars/magazines';
 import { omnicronBarrier, omnicronPhase } from '../../src/games/monster-wars/omnicron';
 import { battleEnemyGrowth, battleMission, effectiveAttack, genesionFormOf, name as unitName } from '../../src/games/monster-wars/battle-state';
@@ -41,15 +42,18 @@ const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shap
 const kindName:Record<NonNullable<Weapon['kind']>,string>={
   repair:'修理',medic:'救護',supply:'補給',flightBlock:'飛行阻害',analysis:'解析',barrier:'防護',command:'指揮',fortify:'陣地構築',
 };
-export function weaponInfo(model:string,id:string,u?:Unit){
+export function weaponInfo(model:string,id:string,u?:Unit,b?:Battle){
   const base=weaponFor(model,id), w=u?magazineWeapon(u,id,base):base;
   const magazine=u&&magazineForWeapon(u,id,base);
+  const emp=id==='genesionEmp'&&model==='B04'?(b&&u?
+    (bossStopIsCenterOnly(b,u,id)?'電子停止は着弾マスのみ':'電子停止は十字範囲'):
+    '電子停止は着弾マスのみ（完全融合・旧仕様を除く）'):undefined;
   return '<strong>'+esc(w.name)+'</strong> <small>'+[
     w.kind?kindName[w.kind]:w.attribute?attributes[w.attribute]:'支援','射程 '+w.range.join('–'),shapes[w.shape??'single'],
     w.layers.map(layerName).join('・'),weaponDirection(w),w.indirect?'間接':'直接',
     ...(w.uses===undefined?[]:['回数 '+(u?.capacity[id]??w.uses)+(id==='droneSupply'?'pt':'')]),...(w.power?[w.kind==='supply'?'補給 '+w.power:'威力 '+w.power+'%'+(w.hits?' ×'+w.hits:'')]:[]),
     ...(w.corePending?['実戦未接続']:[]),...(w.status?[statusNames[w.status]]:[]),...(w.suppressionRounds?['再生抑制 '+w.suppressionRounds+'手番']:[]),...(w.push?['押し出し '+w.push]:[]),...(w.telegraph?['予告攻撃']:[]),
-    ...(magazine?[magazines[magazine].name]:[]),
+    ...(magazine?[magazines[magazine].name]:[]),...(emp?[emp]:[]),
   ].join(' ／ ')+'</small>';
 }
 // The formation catalogue uses the same weapon parameters and saved capacity as the Core.
@@ -59,7 +63,7 @@ export function weaponDescription(model:string,id:string,u?:Unit){
   if(w.sourceLayer)conditions.push(layerName(w.sourceLayer)+'からのみ使用可');
   if(w.sameLayer)conditions.push('自機と同じ層のみ対象');
   if(w.directed||w.shape==='cone')conditions.push(weaponDirection(w));
-  if(w.stationary)conditions.push('移動後は使用不可');
+  if(w.stationary)conditions.push('移動後は使用不可（その場での向き変更のみなら使用可）');
   else if(w.afterMove!==undefined&&w.afterMove!==100){
     const power=u?.equipment.includes('P22')?(100+w.afterMove)/2:w.afterMove;
     conditions.push('移動後の威力は'+power+'%');
@@ -92,7 +96,8 @@ export function weaponDescription(model:string,id:string,u?:Unit){
   else if(w.status==='armorBreak')effects.push('装甲破壊で対象のDEFを低下（対象制限あり）');
   else if(w.status==='shellBreak')effects.push('外殻破損で対象のDEFを低下（対象制限あり）');
   if(w.suppressionRounds)effects.push('再生抑制：対象の自己再生と外部回復を弱める（基本'+w.suppressionRounds+'手番、耐性あり）');
-  if(w.electronicEffect==='stop')effects.push('機械系の対象に電子停止（耐性あり）');
+  if(w.electronicEffect==='stop')effects.push(id==='genesionEmp'&&model==='B04'?
+    '機械系に電子停止。完全融合・旧仕様を除き着弾マスのみ（ダメージは十字範囲）':'機械系の対象に電子停止（耐性あり）');
   if(w.electronicEffect==='disruption')effects.push('機械系の対象に電磁障害を付与し、ATKを低下');
   if(w.kind==='repair')effects.push('歩兵以外の味方のHPを回復'+(w.facility?'（施設も対象）':'（施設を除く）'));
   if(w.kind==='medic')effects.push('味方歩兵のHPを回復');
@@ -117,8 +122,8 @@ export const meritCondition=(m:{metric:string;threshold:number;effect:string;amo
 export function unitDetails(b:Battle,u:Unit){
   const m=modelFor(u.model);
   return '<section class="panel details" aria-label="戦闘詳細"><h3>戦闘詳細</h3><p>'+esc(roles[u.model]??m.group)+'</p>'+affinities(u.model,b,u)+
-    '<p>ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u,b.round):0)+'</p>'+
-    u.weapons.map(id=>'<p>'+weaponInfo(u.model,id,u)+'</p>').join('')+
+    '<p>ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u,b)+' ／ MOV '+(m.move?movement(u,b.round):0)+'</p>'+
+    u.weapons.map(id=>'<p>'+weaponInfo(u.model,id,u,b)+'</p>').join('')+
     (m.parts??[]).map(p=>'<div class="row"><span>'+esc(p.label)+'（'+layerName(p.layer)+'）</span><small>'+u.parts[p.id]+'/'+u.partMax[p.id]+' ／ '+partEffect(p)+'</small></div>').join('')+
     u.equipment.map(id=>'<p>'+esc(equipment[id]?.name)+' <small>'+esc(equipment[id]?.description)+'</small></p>').join('')+
     (u.burn?'<p>燃焼 残り'+u.burn.remaining+'R</p>':'')+(u.chill?'<p>冷却 R'+u.chill.through+'の対象手番終了まで</p>':'')+
@@ -191,7 +196,7 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
   const tabs=[
     ['能力・相性','<img class="unit-popup-portrait" src="'+esc(portrait(u.model)??'')+'" alt="">'+
       row('Lv '+levelNow+' ／ '+unitLayers+(m.facing?' ／ 向き '+directionMarks[u.facing]:''))+
-      row('HP '+u.hp+' / '+u.maxHp+' ／ ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u)+' ／ MOV '+(m.move?movement(u,b.round):0))+
+      row('HP '+u.hp+' / '+u.maxHp+' ／ ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u,b)+' ／ MOV '+(m.move?movement(u,b.round):0))+
       affinities(u.model,b,u)],
     ['武装',u.weapons.map(id=>{
       const w=weaponFor(u.model,id),cd=Math.max(0,(u.cooldown[id]??0)-b.round);

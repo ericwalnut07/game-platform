@@ -42,8 +42,9 @@ const tacticalNotes:Readonly<Record<string,string>>={
   M39:'最初に交戦する指定対象を一体に絞り、側面から接近しましょう。',
   M40:'第2段階では側面から接近し、再生抑制を持つ部隊を護衛しながら射程へ進めましょう。',
 };
-function tacticalNote(id:string,formal?:boolean){
-  const note=formal&&tacticalNotes[id];
+function tacticalNote(id:string,d:Difficulty,formal?:boolean){
+  const note=formal&&(id==='M32'&&d==='normal'?
+    '南西側で重火器と対空武装の射線を確保し、ネクサビーストを狙いましょう。予告範囲からは退避し、東側からの増援に注意してください。':tacticalNotes[id]);
   return note?'<p class="mission-tactical-note"><strong>攻略のヒント</strong> '+esc(note)+'</p>':'';
 }
 export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
@@ -64,7 +65,7 @@ export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const [first,replay]=m.formal&&isThreeDifficulty(d)?[officialExp(m.number,d,true),officialExp(m.number,d,false)]:[debrief(d,true),debrief(d,false)];
   const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
-    '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
+    '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,d,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
     '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>'+
     (m.formal&&d==='hard'?'<p>Hardは対応するNormalの勝利後に挑戦できます。育成はNormalを先に進めるのが基本です。</p>':'');
   return '<main class="command-screen compact-command-screen">'+head('作戦選択',actions)+
@@ -206,7 +207,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
     '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+(stage?' ・ 第'+stage+'段階のみ':'')+'</small></div>'+
     meter+'<nav>'+actions+'</nav></div>'+
-    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+tacticalNote(id,m.formal)+'<div class="command-grid formation-grid">'+panel('編成に追加',candidates)+
+    (gate?'<p class="error formation-gate">'+esc(gate)+'</p>':'')+tacticalNote(id,d,m.formal)+'<div class="command-grid formation-grid">'+panel('編成に追加',candidates)+
     panel('現在の編成',lines||'<p>編成が空です。</p>')+panel('装備・功績',inspection,'',gearActions)+'</div></main>';
 }
 export function trainingView(c:Campaign,selected:string){

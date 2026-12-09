@@ -4,7 +4,8 @@ import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
-import { bossWeaponPower } from './boss-balance';
+import { bossStopIsCenterOnly, bossWeaponPower } from './boss-balance';
+import { campaignEnemyStats } from './campaign-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
@@ -79,7 +80,7 @@ export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   const organ=genesionOrgan(u,id);
   if(organ&&(!reserved&&u.usedOrgans?.includes(organ)||
     organ==='chest'&&!reserved&&b.warning?.source===u.id&&b.warning.weapon==='genesionNova'))return false;
-  return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement&&!u.turnedInPlace)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
 function origins(u:Unit,w:Weapon){
@@ -216,9 +217,11 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
     kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
   return Math.max(25,Math.min(200,base+omni+25*Number(weakPart||!!chimeraWeakPart||!!carrierWeakPart)-reduction-adaptation-robotAdaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
-export function effectiveDefense(u:Unit){
+export function effectiveDefense(u:Unit,b?:Pick<Battle,'mission'|'difficulty'|'campaignBalance'>){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??(u.model==='R20'?omnicronDefense(u):undefined)??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  const statusDefense=Math.max(0,(u.facilityDef??(u.model==='R20'?omnicronDefense(u):undefined)??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  const tuning=b&&u.side==='enemy'&&u.id.startsWith(b.mission+'-')&&u.genesionForm!=='complete-fusion'?campaignEnemyStats(u,b.difficulty,b.campaignBalance):undefined;
+  return Math.max(0,statusDefense-(tuning?.defenseReduction??0));
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -232,7 +235,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
   const affinity=effectiveAffinity(b,v,attr,part);
   const pierce=(w.pierce??0)+(gear.includes('P02')&&['gun','shell','beam'].includes(attr)?15:0);
-  const def=effectiveDefense(v)*(100-Math.min(100,pierce))/100;
+  const def=effectiveDefense(v,b)*(100-Math.min(100,pierce))/100;
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
   const movementPenalty=u.usedMovement?100-(w.afterMove??100):0;
   const movementPower=100-movementPenalty*(gear.includes('P22')?0.5:1);
@@ -571,6 +574,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
 }
 export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   const w=plan.weapon;
+  const centerOnlyStop=w.electronicEffect==='stop'&&bossStopIsCenterOnly(b,u,id);
   if(stationaryFire(u,w,plan.reaction)||!plan.reaction&&['longRangeAAMissile','W15','W39'].includes(id))u.move=false;
   emit(b,{kind:'attack',source:u.id,weapon:id,origin:plan.origin,area:plan.area,aim:plan.aim.at,layer:plan.aim.layer,sourceLayer:plan.sourceLayer,strikes:w.kind?1:w.hits??1,reaction:plan.reaction});
   if(plan.construct){
@@ -728,8 +732,8 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     }
     advanceOmnicron(v);
     if(v.model==='R20'&&!v.parts.adaptation)delete v.omnicronAdaptation;
-    advanceGenesionForm(v);
-    if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
+    advanceGenesionForm(v,b);
+    if(tryForcedLanding(b,v)){delete v.turnedInPlace;addLog(b,name(v)+' 強制着地');}
     if(v.hp&&actual&&plan.suppression){
       const percent=plan.suppression===15||v.suppression?.percent===15?15:10;
       v.suppression={percent,through:b.round+Number(b.side===v.side||b.side==='enemy')};
@@ -774,7 +778,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
         }
       }
       if(usesFusionElectronics(v)||modelFor(v.model).group==='ロボット'||v.side==='player'&&v.model!=='facility'&&!isInfantry(v.model)){
-        if(w.electronicEffect==='stop'&&applyElectronicStop(b,v)){
+        if(w.electronicEffect==='stop'&&(!centerOnlyStop||cellsOf(v).some(c=>c.layer===h.layer&&same(c.at,plan.aim.at)))&&applyElectronicStop(b,v)){
           if(['jamDrone','emJamCar'].includes(u.model))record(b,u,'effectiveDisruption',1);
           const reduced=v.electronicStop?.reduced;
           emit(b,{kind:'status',target:v.id,status:reduced?'reducedStop':'electronicStop',at:h.at,layer:h.layer});

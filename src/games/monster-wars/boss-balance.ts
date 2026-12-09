@@ -21,3 +21,16 @@ export function bossWeaponPower(
   if(attacker.model==='B04'&&(battle.mission!=='M40'||battle.stage!==2||attacker.genesionForm==='complete-fusion'))return 1;
   return normalBossPower[attacker.model]?.[weapon]??1;
 }
+
+
+// Keep EMP splash damage, but reserve the disable for the impact cell.
+// Legacy campaign saves and Complete Fusion retain the original behavior.
+export function bossStopIsCenterOnly(
+  battle:Pick<Battle,'campaignBalance'|'mission'|'stage'>,
+  attacker:Pick<Unit,'side'|'model'|'genesionForm'>,
+  weapon:string,
+):boolean {
+  return !!battle.campaignBalance&&battle.mission==='M40'&&battle.stage===2&&
+    attacker.side==='enemy'&&attacker.model==='B04'&&weapon==='genesionEmp'&&
+    attacker.genesionForm!=='complete-fusion';
+}

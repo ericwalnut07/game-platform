@@ -4,7 +4,7 @@ import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicron
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
-import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -71,12 +71,14 @@ function reactions(b:Battle,u:Unit){
 }
 function move(b:Battle,u:Unit,path:Step[]){
   const budget=movement(u,b.round);
-  const origin=u.at;
-  u.move=false;u.usedMovement=true;u.moved=0;
+  const origin=u.at,startingFacing=u.facing,startingLayer=u.flightLayer??modelFor(u.model).layer;
+  let changedLayer=false;
+  u.move=false;u.usedMovement=true;u.moved=0;delete u.turnedInPlace;
   for(const s of path){
     if(s.cost>(modelFor(u.model).airMove?budget:movement(u,b.round))||s.flightLayer!==u.flightLayer&&flightDisabled(u))break;
     const from=u.at;
     applyStep(b,u,s);
+    changedLayer||=(u.flightLayer??modelFor(u.model).layer)!==startingLayer;
     u.moved+=distance(from,s.at);
     emit(b,{kind:'move',entity:u.id,from,to:u.at,facing:u.facing});
     for(const at of s.destroyed)emit(b,{kind:'terrain-break',at});
@@ -85,7 +87,9 @@ function move(b:Battle,u:Unit,path:Step[]){
     if(u.hp<=0)break;
   }
   if(u.model==='scoutCar')u.scoutDistance=distance(origin,u.at);
-  if(tryForcedLanding(b,u))addLog(b,name(u)+' 強制着地');
+  if(tryForcedLanding(b,u)){changedLayer=true;addLog(b,name(u)+' 強制着地');}
+  // A pivot spends the move action, without violating the stationary weapon restriction.
+  if(u.moved===0&&!changedLayer&&u.facing!==startingFacing)u.turnedInPlace=true;
 }
 export function predictMove(b:Battle,u:Unit,path:Step[]){
   const out=structuredClone(b),v=out.units.find(v=>v.id===u.id)!;
@@ -160,7 +164,7 @@ function placeReinforcements(b:Battle){
       cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)&&
         !routeCells.has(String(c.at))&&escortCells.every(f=>distance(c.at,f.at)>=(m.escort?.spawnMinDistance??0))));
     if(at){
-      b.units.push(unit({...wave,at},'enemy',l,scale,undefined,undefined,b.rules,b.growthCurve??'legacy'));
+      b.units.push(campaignEnemy({...wave,at},l,b.difficulty,scale,b.campaignBalance,b.growthCurve??'legacy',b.rules));
       b.spawned.push(wave.id);
       emit(b,{kind:'spawn',entity:wave.id});
       addLog(b,'増援 '+modelFor(wave.model).name);
@@ -208,7 +212,7 @@ function startSide(b:Battle,side:Side){
         }
       }
       const emp=reducedElectronicStop(u,b.round);
-      const rate=u.model==='B02'?(u.chimeraMode?.biological&&u.parts.regenOrgan?5:0):u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?6:3):0):
+      const rate=u.model==='B02'?(u.chimeraMode?.biological&&u.parts.regenOrgan?5:0):u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?4:2):0):
         u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
         (u.model==='B01'||u.model==='bioJaguar')&&emp?(modelFor(u.model).regeneration??0)/2:modelFor(u.model).regeneration??0;
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)*(u.regenerationSuppressed ? .25 : 1)/100));
@@ -218,7 +222,7 @@ function startSide(b:Battle,side:Side){
         addLog(b,name(u)+' 再生 ＋'+amount);
       }
     }
-    if(ready){u.moved=0;u.usedMovement=false;u.discount=u.equipment.includes('P20');u.guarding=false;delete u.overwatch;}
+    if(ready){u.moved=0;u.usedMovement=false;delete u.turnedInPlace;u.discount=u.equipment.includes('P20');u.guarding=false;delete u.overwatch;}
   }
   if(side==='enemy')for(const u of b.units){
     if(u.side!=='enemy'||!u.hp||!controllableUnit(u)||electronicallyStopped(b,u)||!u.bound||u.bound.frozen||u.bound.through<b.round)continue;
@@ -607,6 +611,9 @@ export function enemyAction(b:Battle):Action{
 function projectedPosition(b:Battle,u:Unit,path:Step[]):{board:Battle; moved:Unit}{
   const last=path.at(-1)!;
   const moved:Unit={...u,at:last.at,facing:last.facing,flightLayer:last.flightLayer,usedMovement:true,moved:path.reduce((total,step,index)=>total+distance(path[index-1]?.at??u.at,step.at),0)};
+  const layer=modelFor(u.model).layer,startingLayer=u.flightLayer??layer;
+  delete moved.turnedInPlace;
+  if(moved.moved===0&&moved.facing!==u.facing&&path.every(step=>(step.flightLayer??layer)===startingLayer))moved.turnedInPlace=true;
   if(u.model==='scoutCar')moved.scoutDistance=distance(u.at,last.at);
   const terrain=[...b.terrain];
   for(const step of path)for(const [x,y] of step.destroyed)terrain[y*b.size+x]='rubble';

@@ -72,6 +72,7 @@ function validateReport(b:Battle,c:Campaign){
 function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   const m=battleMission(b);
   if(b.growthCurve!==undefined&&b.growthCurve!=='B')return false;
+  if(b.campaignBalance!==undefined&&((b.campaignBalance!==1&&b.campaignBalance!==2&&b.campaignBalance!==3&&b.campaignBalance!==4&&b.campaignBalance!==5&&b.campaignBalance!==6&&b.campaignBalance!==7&&b.campaignBalance!==8&&b.campaignBalance!==9&&b.campaignBalance!==10&&b.campaignBalance!==11&&b.campaignBalance!==12&&b.campaignBalance!==13&&b.campaignBalance!==14&&b.campaignBalance!==15&&b.campaignBalance!==16&&b.campaignBalance!==17&&b.campaignBalance!==18&&b.campaignBalance!==19&&b.campaignBalance!==20&&b.campaignBalance!==21&&b.campaignBalance!==22&&b.campaignBalance!==23&&b.campaignBalance!==24&&b.campaignBalance!==25&&b.campaignBalance!==26&&b.campaignBalance!==27&&b.campaignBalance!==28)||c.edition!=='official'))return false;
   if(b.bossBalance!==undefined&&(b.bossBalance!==1||c.edition!=='official'))return false;
   if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
@@ -89,6 +90,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&
       (u.flightLayer===undefined||!!models[u.model]?.airMove&&['ground','air'].includes(u.flightLayer))&&
+      (u.turnedInPlace===undefined||u.turnedInPlace===true&&u.usedMovement===true&&u.moved===0&&u.move===false)&&
       ['player','enemy'].includes(u.side)&&cell(u.at)&&integer(u.facing,0,3)&&integer(u.hp,0,u.maxHp)&&integer(u.maxHp,1)&&integer(u.atk)&&
       (!u.bound||(u.bound.frozen===undefined||u.bound.frozen===true)&&integer(u.bound.through,0,b.round+1)&&u.bound.immuneThrough===u.bound.through+1&&b.units.some(source=>source.id===u.bound?.source))&&
       (u.armorBreak===undefined||integer(u.armorBreak,1,4))&&(u.regenerationSuppressed===undefined||integer(u.regenerationSuppressed,1,4))&&
