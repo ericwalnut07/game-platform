@@ -58,6 +58,8 @@ it.each([true,false])('spawns delayed reinforcements on the sortie curve (B=%s)'
   const c=directCampaign(trial.mission,trial.difficulty);
   const b=createBattle(c,trial.mission,trial.difficulty,true);
   if(!accelerated)delete b.growthCurve;
+  // Isolate growth-curve behavior from the separate Chapter 1 stat rule.
+  delete b.earlyEnemyBoost;
   const wave=battleMission(b).waves[0]!;
   b.round=wave.trigger?.latest??wave.round;
   b.side='enemy';
