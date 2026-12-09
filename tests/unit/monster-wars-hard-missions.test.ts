@@ -45,8 +45,9 @@ it.each(['M01','M02'])('uses the canonical Hard %s layout through sortie and sav
   expect(mission.limit).toBe(adopted.limit);
   expect(battle.units.filter(u=>u.side==='enemy').map(u=>[u.id,u.model,...u.at,u.facing]))
     .toEqual(adopted.initial.map(e=>[e.id,resolveThreeEnemy(e.k),e.x,e.y,e.d]));
-  expect(mission.waves.map(w=>[w.id,w.round,w.at,w.alternatives]))
+  expect(mission.waves.filter(w=>adopted.reinforcements.some(old=>old.id===w.id)).map(w=>[w.id,w.round,w.at,w.alternatives]))
     .toEqual(adopted.reinforcements.map(w=>[w.id,w.r,[w.x,w.y],w.alt]));
+  expect(mission.waves).toHaveLength(adopted.reinforcements.length+(id==='M01'?2:3));
   const envelope=encode({campaign:{...campaign,nextBattle:2},battle},'hard');
   expect(decode(envelope,'official').payload.battle).toEqual(battle);
 });

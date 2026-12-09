@@ -325,6 +325,7 @@ try {
       await page.getByRole('button',{name:'移動',exact:true}).waitFor();
       const trial=await inspect(page,'monster-wars-v2-direct-hard-M02');
       assert.equal(trial.payload.battle.difficulty,'hard');
+      assert.equal(trial.payload.battle.campaignBalance,29);
       await click(page,'ユニット詳細');
       const popup=page.getByRole('dialog');
       await popup.getByText(/HP .* ATK .* DEF .* MOV/).waitFor();
