@@ -3,6 +3,7 @@ import { effectiveAffinity, effectiveDefense, planAttack } from '../../src/games
 import { act, command, movement, paths } from '../../src/games/monster-wars/battle';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { directCampaign, sortieError } from '../../src/games/monster-wars/campaign';
+import { weaponFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf } from '../../src/games/monster-wars/grid';
 import { decode, encode } from '../../src/games/monster-wars/save';
 
@@ -27,6 +28,10 @@ it.each(['normal','hard','inferno'] as const)('starts the official M35 %s sortie
   expect(cellsOf(k).filter(u=>u.layer==='ground')).toHaveLength(9);
   expect(k.parts.shell).toBeGreaterThan(0);
   expect(k.weapons).toHaveLength(9);
+  expect(weaponFor(k.model,'K23Heat')).toMatchObject({power:160,status:'burn',range:[2,6]});
+  expect(weaponFor(k.model,'K23Cold')).toMatchObject({power:144,status:'chill',range:[2,6],effectRounds:2});
+  expect(weaponFor(k.model,'K23HeatArea')).toMatchObject({power:150,telegraph:true});
+  expect(weaponFor(k.model,'K23BeamLine')).toMatchObject({power:310,telegraph:true});
 });
 
 it('reserves the warning head, saves spent heads and preserves other head actions',()=>{
