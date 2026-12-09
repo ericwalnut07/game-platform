@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { act, command, enemyAction } from '../../src/games/monster-wars/battle';
-import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
+import { battleEnemyGrowth, createBattle, unit } from '../../src/games/monster-wars/battle-state';
+import { campaignBossScale } from '../../src/games/monster-wars/campaign-balance';
 import { directCampaign } from '../../src/games/monster-wars/campaign';
 import { decode, encode } from '../../src/games/monster-wars/save';
 import { threeMission } from '../../src/games/monster-wars/three-difficulty-maps';
@@ -15,7 +16,9 @@ it.each([
   ['M31','hard','M31-H-E08',6,false,undefined],
   ['M31','hard','M31-H-E15',6,false,undefined],
 ] as const)('moves %s %s %s to a dedicated fixed wave',(id,difficulty,slot,round,required,priority)=>{
-  const mission=threeMission(id,difficulty);
+  // The two original M31 Hard waves are a saved-layout compatibility check.
+  const oldHard=id==='M31'&&difficulty==='hard';
+  const mission=threeMission(id,difficulty,oldHard?20:true);
   expect(mission.enemies.some(u=>u.id===slot)).toBe(false);
   const wave=mission.waves.find(w=>w.id===slot)!;
   expect(wave).toMatchObject({round,required,trigger:{type:'fixed',earliest:round,latest:round}});
@@ -25,6 +28,12 @@ it.each([
   if(id==='M20')expect([...mission.enemies,...mission.waves].filter(u=>u.priorityFacility==='transport')).toHaveLength(6);
   if(id==='M31')expect([...mission.enemies,...mission.waves].filter(u=>u.priorityFacility)).toHaveLength(difficulty==='normal'?7:8);
   const current=createBattle(directCampaign(id,difficulty),id,difficulty,true);
+  if(oldHard){
+    current.campaignBalance=20;
+    const [lv,scale]=battleEnemyGrowth(mission,difficulty);
+    current.units=[...current.units.filter(u=>u.side==='player'),...mission.enemies.map(p=>
+      unit(p,'enemy',lv,campaignBossScale(p,difficulty,scale,true)))];
+  }
   current.round=round-1;
   current.side='enemy';
   const before=act(current,command(current,{type:'end'}))!;
