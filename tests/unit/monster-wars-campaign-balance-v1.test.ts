@@ -240,7 +240,7 @@ describe('mission-specific campaign balance',()=>{
     expect(campaignBossScale(slot('M39-H-E01','K26'),'hard',100,false)).toBe(100);
     expect(campaignBossScale(slot('M39-I-E04','crystalga'),'inferno',110,true)).toBe(110);
   });
-  it.each(['normal','hard','inferno'] as const)('changes only the two M40 phase 2 core HP values (%s)',d=>{
+  it.each(['normal','hard','inferno'] as const)('preserves the approved core HP and stage 2 setup (%s)',d=>{
     const c=directCampaign('M40',d);
     const direct=createBattle(c,'M40',d,true,2);
     const [slot]=battleMission(direct).enemies;
@@ -258,7 +258,9 @@ describe('mission-specific campaign balance',()=>{
       const boss=b.units.find(u=>u.model==='B04');
       expect(boss?.parts).toEqual(expected);
       expect(boss?.partMax).toEqual(expected);
-      expect(boss).toMatchObject({maxHp:baseline.maxHp,hp:baseline.hp,atk:baseline.atk,at:baseline.at,capacity:baseline.capacity});
+      const maxHp=d==='normal'?Math.round(baseline.maxHp*0.8):baseline.maxHp;
+      const atk=d==='normal'?Math.round(baseline.atk*0.55):baseline.atk;
+      expect(boss).toMatchObject({maxHp,hp:maxHp,atk,at:baseline.at,capacity:baseline.capacity});
     }
   });
   it('does not recalculate deployed core HP when resuming a previously saved Hard phase 2',()=>{

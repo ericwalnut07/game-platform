@@ -220,7 +220,7 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
 export function effectiveDefense(u:Unit,b?:Pick<Battle,'mission'|'difficulty'|'campaignBalance'>){
   const m=modelFor(u.model);
   const statusDefense=Math.max(0,(u.facilityDef??(u.model==='R20'?omnicronDefense(u):undefined)??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
-  const tuning=b?.mission==='M26'&&u.side==='enemy'?campaignEnemyStats(u,b.difficulty,b.campaignBalance):undefined;
+  const tuning=b&&u.side==='enemy'&&u.id.startsWith(b.mission+'-')&&u.genesionForm!=='complete-fusion'?campaignEnemyStats(u,b.difficulty,b.campaignBalance):undefined;
   return Math.max(0,statusDefense-(tuning?.defenseReduction??0));
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
@@ -732,7 +732,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     }
     advanceOmnicron(v);
     if(v.model==='R20'&&!v.parts.adaptation)delete v.omnicronAdaptation;
-    advanceGenesionForm(v);
+    advanceGenesionForm(v,b);
     if(tryForcedLanding(b,v)){delete v.turnedInPlace;addLog(b,name(v)+' 強制着地');}
     if(v.hp&&actual&&plan.suppression){
       const percent=plan.suppression===15||v.suppression?.percent===15?15:10;

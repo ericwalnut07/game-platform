@@ -123,12 +123,21 @@ export function genesionActions(b:Battle,u:Unit){
   if(phase==='mechanical-dominant')return b.difficulty==='hard'?2:1;
   return b.difficulty==='easy'||phase==='fusion-collapse'?1:2;
 }
-export function advanceGenesionForm(u:Unit){
+export function advanceGenesionForm(u:Unit,b?:Battle){
   if(u.model!=='B04'||!u.hp||u.genesionForm&&u.genesionForm!=='bio-dominant'&&u.genesionForm!=='mechanical-dominant')return;
   if(u.hp*100<=u.maxHp*35){
     u.genesionForm=u.parts.evolutionCore?
       (u.parts.adaptationCore?'complete-fusion':'bio-rampage'):
       (u.parts.adaptationCore?'mechanical-rampage':'fusion-collapse');
+    if(u.genesionForm==='complete-fusion'&&b?.mission==='M40'&&b.stage===2&&campaignEnemyStats(u,b.difficulty,b.campaignBalance)){
+      // Restore the original complete-fusion stats, keeping the remaining HP share.
+      const mission=battleMission(b);
+      const [lv,scale]=battleEnemyGrowth(mission,b.difficulty,b.rules);
+      const original=campaignEnemy(u,lv,b.difficulty,scale,2,b.growthCurve??'legacy');
+      u.hp=Math.ceil(u.hp*original.maxHp/u.maxHp);
+      u.maxHp=original.maxHp;
+      u.atk=original.atk;
+    }
   }else if(u.hp*100<=u.maxHp*70)u.genesionForm='mechanical-dominant';
 }
 export function updateGenesionAdaptation(b:Battle,u:Unit,attribute:Attribute){
@@ -221,12 +230,14 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
 }
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
   [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
-function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B'){
-  const u=unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,3,curve,campaignPartBaseHp(p,d,version));
+export function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B',rules:RulesVersion=3){
+  const u=unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,rules,curve,campaignPartBaseHp(p,d,version));
   const tuning=campaignEnemyStats(p,d,version);
   if(!tuning)return u;
-  const hp=Math.max(1,Math.floor(u.maxHp*tuning.hpFactor));
-  return {...u,hp,maxHp:hp,atk:Math.max(1,Math.floor(u.atk*tuning.atkFactor))};
+  // M40's verified stage-two route uses nearest-integer rounding.
+  const round=p.model==='B04'?Math.round:Math.floor;
+  const hp=Math.max(1,round(u.maxHp*tuning.hpFactor));
+  return {...u,hp,maxHp:hp,atk:Math.max(1,round(u.atk*tuning.atkFactor))};
 }
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');

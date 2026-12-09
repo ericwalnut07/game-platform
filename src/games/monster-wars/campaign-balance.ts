@@ -29,8 +29,9 @@ const regroupedLateNormal:Readonly<Record<string,Patch>>=regroupedLateNormalData
 const regroupedM18:Readonly<Record<string,Patch>>=regroupedM18Data;
 const regroupedM30M34:Readonly<Record<string,Patch>>=regroupedM30M34Data;
 const confirmedM25:Readonly<Record<string,Patch>>=confirmedM25Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if((id==='M39'||id==='M40')&&difficulty==='normal')return 14;
   if(id==='M26'&&difficulty==='normal')return 13;
   const key=difficulty+'/'+id;
   return Object.hasOwn(confirmedM25,key)?12:Object.hasOwn(regroupedM30M34,key)?11:Object.hasOwn(regroupedM18,key)?10:Object.hasOwn(regroupedLateNormal,key)?9:Object.hasOwn(regroupedM28,key)?8:Object.hasOwn(regroupedM27,key)?7:Object.hasOwn(regroupedM21,key)?5:Object.hasOwn(regroupedM10,key)?4:Object.hasOwn(groupCombat,key)?3:2;
@@ -48,8 +49,18 @@ export function campaignBossScale(p:Placement,d:string,defaultScale:number,enabl
 
 // Scope the adjustment to the one official boss slot, not to the shared model.
 const fortrexNormalTuning={hpFactor:0.8,atkFactor:0.8,defenseReduction:2} as const;
+const finalNormalTuning={
+  'M39-N-E01':{model:'K23',hpFactor:0.6,atkFactor:0.5,defenseReduction:10},
+  'M39-N-E02':{model:'R18',hpFactor:0.55,atkFactor:0.6,defenseReduction:10},
+  'M39-N-E03':{model:'B03',hpFactor:0.6,atkFactor:0.6,defenseReduction:10},
+  'M40-2-N-E01':{model:'B04',hpFactor:0.8,atkFactor:0.55,defenseReduction:15},
+} as const;
 export function campaignEnemyStats(p:Pick<Placement,'id'|'model'>,d:string,version?:CampaignBalanceVersion){
-  return version===13&&d==='normal'&&p.id==='M26-N-E01'&&p.model==='R17'?fortrexNormalTuning:undefined;
+  if(d!=='normal')return;
+  if(version===13&&p.id==='M26-N-E01'&&p.model==='R17')return fortrexNormalTuning;
+  if(version!==14||!Object.hasOwn(finalNormalTuning,p.id))return;
+  const tuning=finalNormalTuning[p.id as keyof typeof finalNormalTuning];
+  return tuning.model===p.model?tuning:undefined;
 }
 
 // Stage 2 core HP is adjusted before growth and difficulty rounding.

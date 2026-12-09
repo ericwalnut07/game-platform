@@ -1,11 +1,10 @@
-import {campaignBossScale} from './campaign-balance';
 import { magazineWeapon } from './magazines';
 import { launchCarrierUnits } from './carrier-generation';
 import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
-import { advanceMissionForty, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, unit, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
 import type { Cell, Pose, Side } from './types';
@@ -165,7 +164,7 @@ function placeReinforcements(b:Battle){
       cellsOf({...wave,at,hp:1}).every(c=>facilityCells.every(f=>distance(c.at,f.at)>=minDistance)&&
         !routeCells.has(String(c.at))&&escortCells.every(f=>distance(c.at,f.at)>=(m.escort?.spawnMinDistance??0))));
     if(at){
-      b.units.push(unit({...wave,at},'enemy',l,campaignBossScale(wave,b.difficulty,scale,!!b.campaignBalance),undefined,undefined,b.rules,b.growthCurve??'legacy'));
+      b.units.push(campaignEnemy({...wave,at},l,b.difficulty,scale,b.campaignBalance,b.growthCurve??'legacy',b.rules));
       b.spawned.push(wave.id);
       emit(b,{kind:'spawn',entity:wave.id});
       addLog(b,'増援 '+modelFor(wave.model).name);
