@@ -16,6 +16,7 @@ export type Campaign = {
   edition?: 'official';
   bestiary?: string[];
   favorites?: Favorite[];
+  lastLoadout?: Record<string,RosterEntry>;
   open: string[]; wins: Record<string,number>; xp: number; levels: Record<string,number>;
   merits: Record<string,Stats>; roster: RosterEntry[]; nextBattle: number;
   receipts: Record<number,number>;
@@ -85,6 +86,26 @@ export function validEntry(c:Campaign,e:RosterEntry){
     (c.edition!=='official'||(incompatibleEquipment(e).length===0&&
       e.equipment.filter(id=>['P23','P24','P25','P26'].includes(id)).length<=1));
 }
+// Keep one loadout per model, separate from the roster and its per-unit control mode.
+export function removeRosterEntry(c:Campaign,index:number):Campaign {
+  const entry=c.roster[index];
+  if(!entry)return c;
+  const {automatic:_,...loadout}=structuredClone(entry);
+  if(loadout.equipmentTargets){
+    for(const id of designatedEquipment){
+      const target=loadout.equipmentTargets[id];
+      if(target===undefined||!loadout.equipment.includes(id)||!designationTargets(id,loadout.model,loadout.weapons).includes(target))
+        delete loadout.equipmentTargets[id];
+    }
+    if(!Object.keys(loadout.equipmentTargets).length)delete loadout.equipmentTargets;
+  }
+  return {...c,roster:c.roster.filter((_,i)=>i!==index),lastLoadout:{...c.lastLoadout,[entry.model]:loadout}};
+}
+export function entryToAdd(c:Campaign,model:string):RosterEntry {
+  const last=c.lastLoadout?.[model];
+  return last?.model===model&&validEntry(c,last)?structuredClone(last):{model,weapons:[],equipment:[]};
+}
+
 export function needsAmmoBayTarget(e:RosterEntry):boolean {
   return e.equipment.includes('P24')&&!designationTargets('P24',e.model,e.weapons).includes(e.equipmentTargets?.P24??'');
 }

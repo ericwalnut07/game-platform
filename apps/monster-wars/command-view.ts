@@ -3,7 +3,7 @@ import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
-import { availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, campaignMaxLevel, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
+import { entryToAdd, availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, campaignMaxLevel, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
 import { designatedEquipment, designationTargetLabel, designationTargets, equipment, equipmentFor, models, modelFor, weaponFor, loadoutItemCost } from '../../src/games/monster-wars/catalog';
 import { unit } from '../../src/games/monster-wars/battle-state';
 import { movement } from '../../src/games/monster-wars/battle';
@@ -14,8 +14,6 @@ import { btn, controlModeClass, controlModeLabel, esc, icons, meritCondition, we
 
 const difficulties:readonly Difficulty[]=['easy','normal'];
 const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':d==='hard'?'Hard':'Inferno';
-const emptyEntry=(model:string):RosterEntry=>({model,weapons:[],equipment:[]});
-export { emptyEntry };
 const head=(title:string,actions:string,extra='')=>'<div class="command-head"><div><h1>'+title+'</h1>'+extra+'</div><nav>'+actions+'</nav></div>';
 const commandOptions=()=>'<details class="command-options"><summary>オプション</summary>'+
   '<div class="command-menu">'+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+'</div></details>';
@@ -154,12 +152,13 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   const m=(direct?directMission(id,d,stage):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct,stage),costs=rosterCosts(c.roster,c.edition);
   const sum=(field:'base'|'duplicate'|'weapon'|'gear')=>costs.reduce((n,line)=>n+line[field],0);
   const candidates=modelGroups(c.open.filter(model=>models[model]?.slots),model=>{
-    const entry=emptyEntry(model);
+    const entry=entryToAdd(c,model);
     return preview(c,entry,0,level(c.levels[modelFor(model).group]??0),[entry]);
   },model=>{
-    const def=modelFor(model),delta=rosterCost([...c.roster,emptyEntry(model)],c.edition)-cost;
+    const def=modelFor(model),entry=entryToAdd(c,model),delta=rosterCost([...c.roster,entry],c.edition)-cost;
     return '<article class="formation-row">'+image(model)+'<div><strong>'+esc(def.name)+'</strong><small>'+esc(def.group)+' Lv'+level(c.levels[def.group]??0)+
-      ' ／ 基本 '+def.cost+' ／ '+c.roster.filter(e=>e.model===model).length+'隊</small></div>'+
+      ' ／ 基本 '+def.cost+' ／ '+c.roster.filter(e=>e.model===model).length+'隊</small>'+
+      (c.lastLoadout?.[model]?'<small>前回装備：'+gearNames(entry)+'</small>':'')+'</div>'+
       btn('追加 ＋'+delta,'add',model)+'</article>';
   });
   const lines=c.roster.map((e,i)=>'<article class="formation-row '+(index===i?'chosen':'')+'">'+image(e.model)+'<div><button type="button" class="select-entry" data-a="edit" data-value="'+i+'" aria-pressed="'+(index===i)+'">'+
