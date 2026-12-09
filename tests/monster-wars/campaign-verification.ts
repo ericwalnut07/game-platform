@@ -33,6 +33,8 @@ const reserveLoadout=process.env.MW_CAMPAIGN_LOADOUT==='1';
 const useCounters=process.env.MW_CAMPAIGN_COUNTER==='1';
 const jointForty=process.env.MW_CAMPAIGN_COUNTER_JOINT==='1';
 const audit=process.env.MW_CAMPAIGN_COUNTER_AUDIT==='1';
+const strictEarned=process.env.MW_CAMPAIGN_STRICT_EARNED==='1';
+if(strictEarned&&mode!=='earned')throw Error('MW_CAMPAIGN_STRICT_EARNED requires earned mode');
 const forceWeapons=process.env.MW_CAMPAIGN_COUNTER_FIRE==='1';
 const fixedDirectory=process.env.MW_CAMPAIGN_COUNTER_MATCH_DIR;
 if(!Number.isSafeInteger(commandsMax)||commandsMax<1||!Number.isSafeInteger(wallMax)||wallMax<1)throw Error('command and wall budgets must be positive integers');
@@ -254,6 +256,12 @@ for(let n=lo;n<=hi;n++){
   const id=idOf(n), file=resolve(out,[mode,d,id].join('-')+'.json');
   if(existsSync(file))continue;
   const isEarned=mode==='earned'&&available(campaign,id,d);
+  if(strictEarned&&!isEarned){
+    const record={revision,id,difficulty:d,mode,route:'locked',verdict:'blocked',error:'previous campaign progress has not unlocked this mission',actions:[],phases:[]};
+    write(file,record);
+    console.log(JSON.stringify(record));
+    continue;
+  }
   const route=isEarned?'earned':trialStage?'stage2':'snapshot';
   const snapshot=directCampaign(id,d);
   const initial=isEarned?train(campaign):snapshot;
@@ -265,7 +273,7 @@ for(let n=lo;n<=hi;n++){
     roster=>!sortieError({...initial,roster},id,d,!isEarned,trialStage)):undefined;
   const fixedFile=fixedDirectory?resolve(fixedDirectory,[mode,d,id].join('-')+'.json'):undefined;
   const fixed=fixedFile?(JSON.parse(readFileSync(fixedFile,'utf8')).campaign.roster as RosterEntry[]):undefined;
-  const c=useCounters?{...initial,roster:fixed??counter?.roster??[]}:loadout(initial,id,snapshot,!isEarned);
+  const c=fixed?{...initial,roster:fixed}:useCounters?{...initial,roster:counter?.roster??[]}:loadout(initial,id,snapshot,!isEarned);
   const actions:Action[]=[];
   const elapsedStart=Date.now();
   const record={revision,policy,id,difficulty:d,mode,route,engine:'production-core',campaign:c,
