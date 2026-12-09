@@ -1,3 +1,4 @@
+import { ArtworkFacingMemory } from './art-facing';
 import { directMagazineRights, magazineForWeapon, magazineIds, magazines, magazineWeapon } from '../../src/games/monster-wars/magazines';
 import { changeModelGrouping, rememberModelGroups } from './model-groups';
 import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty';
@@ -77,7 +78,9 @@ function chooseAim(next:Target){
   if(layerView!=='both')layerView=layer;
   intelJump='choice';
 }
+const artworkFacing=new ArtworkFacingMemory();
 function resetBattleView(){
+  artworkFacing.clear();
   camera.start();listScroll.clear();logFollow=true;optionsOpen=false;conditionsOpen=false;
 }
 async function save(payload:Progress,replace=false,afterSave?:()=>void){
@@ -114,9 +117,10 @@ async function battleAction(action:Action){
   const progress=direct?{
     campaign:next.result==='win'?{...c,receipts:{...c.receipts,[next.id]:0}}:c,battle:next,
   }:settleBattle(c,next);
-  if(await save(progress)){
+  const artwork=artworkFacing.forBattle(b);
+  if(await save(progress,false,()=>artworkFacing.advance(b,next))){
     try{
-      const playback=effects.play(root,b,next,effectMode,layerView);
+      const playback=effects.play(root,b,next,effectMode,layerView,artwork);
       if(playback)await playback;
     }catch{
       // The saved battle remains authoritative if presentation cannot start.
@@ -201,7 +205,7 @@ function renderBattle(b:Battle,setup:boolean){
   const board=renderBoard(b,layerView,camera.cell||16,u?.id,setup,{
     moves:new Set([...reachable.keys()].map(k=>k.split(':')[0]!)),targets:new Set(legal.map(a=>String(a.target.at))),
     route,area:selectedAttack?.plan.area??[],...(selectedAttack?{origin:selectedAttack.plan.origin}:{}),
-  });
+  },undefined,artworkFacing.forBattle(b));
   const allies=b.units.filter(v=>v.side==='player'&&v.hp>0),enemies=b.units.filter(v=>v.side==='enemy'&&v.hp>0);
   const unitMeta=u?'<p class="muted">'+(own?'移動 '+(u.move?'可':'済')+' ／ 主行動 '+(u.main?'可':'済')+' ／ '+('<span class="unit-control-mode '+controlModeClass(u.automatic)+'">'+controlModeLabel(u.automatic)+'</span>'):(u.side==='enemy'?'敵軍':'防衛対象'))+
     (unitStatus(u,b.round)?' ／ '+unitStatus(u,b.round):'')+'</p><p class="unit-values">ATK '+effectiveAttack(b,u)+' ／ DEF '+effectiveDefense(u,b)+

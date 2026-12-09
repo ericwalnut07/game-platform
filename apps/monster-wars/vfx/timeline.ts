@@ -2,6 +2,7 @@ import type { Battle, BattleEvent, Unit } from '../../../src/games/monster-wars/
 import { modelFor, weaponFor } from '../../../src/games/monster-wars/catalog';
 import type { Layer } from '../../../src/games/monster-wars/types';
 import { weaponEffects, type Pattern } from './weapons';
+import { actionArtworkFacing, artworkFacings, type ArtworkFacings } from '../art-facing';
 import { hitPoint, launchPoint, projectedCell, unitCenter, type Point } from './anchors';
 
 export const modes=['normal','fast','simple','off'] as const;
@@ -19,19 +20,29 @@ export type Body={
   motion:'move'|'turn'|'recoil'|'lunge'|'glow'|'shake'|'brace'|'support'|'fall'|'appear';
   unit:Unit; facing?:Unit['facing'];
 };
+export type ArtTurn={unit:Unit;facing:Unit['facing'];start:number};
 type Attack=Extract<BattleEvent,{kind:'attack'}>;
 const zero:Point=[0,0];
 const delta=(a:Point,b:Point):Point=>[b[0]-a[0],b[1]-a[1]];
 const heading=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
 const statusStyle={freeze:['凍結','#91e9ff'],bound:['拘束','#dfb4ff'],armorBreak:['装甲破壊','#ffc88a'],regenerationSuppressed:['再生抑制','#ffc88a'],shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
 
-export function timeline(before:Battle,after:Battle,mode:Mode){
+export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFacings){
   const effects:Effect[]=[],bodies:Body[]=[],attacks:{weapon:string;pattern:Pattern}[]=[];
+  const artTurns:ArtTurn[]=[],headings=new Map(artwork);
+  const arrivals=artwork?artworkFacings(after.units):undefined;
+  function face(event:BattleEvent,u:Unit,start:number){
+    if(!artwork)return;
+    const current=headings.get(u.id)??u.facing,heading=actionArtworkFacing(event,current);
+    if(heading===undefined||heading===current)return;
+    headings.set(u.id,heading);
+    artTurns.push({unit:u,facing:heading,start});
+  }
   const units=new Map(before.units.map(u=>[u.id,u]));
   const originals=new Map(units);
   let clock=0, end=0;
   let attack:{event:Attack;pattern?:Pattern;from:Point;to:Point;impact:number;end:number}|undefined;
-  if(mode==='off')return {effects,bodies,attacks,duration:0};
+  if(mode==='off')return {effects,bodies,attacks,...(artwork?{artTurns}:{}),duration:0};
   const simple=mode==='simple',size=before.size;
   function fx(id:Effect['id'],kind:Effect['kind'],from:Point,layer:Layer,start:number,duration:number,extent:number,extra:Partial<Effect>={}){
     if(effects.length>=96)return;
@@ -59,7 +70,8 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       const rule=Object.hasOwn(weaponEffects,event.weapon)?weaponEffects[event.weapon]:undefined;
       const strength=rule?.strength??1;
       const start=Math.max(clock,attack?.end??0),w=weaponFor(u.model,event.weapon);
-      const from=launchPoint(u,size,event.origin,event.sourceLayer,event.weapon);
+      face(event,u,start);
+      const from=launchPoint(u,size,event.origin,event.sourceLayer,event.weapon,headings.get(u.id));
       const contacts=events.slice(index+1);
       const boundary=contacts.findIndex(e=>e.kind==='attack');
       const results=boundary<0?contacts:contacts.slice(0,boundary);
@@ -68,7 +80,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
         ?damage.find(e=>'part' in e&&e.part):undefined;
       const target=partContact??damage.find(e=>'at' in e&&e.at&&String(e.at)===String(event.aim));
       const targetUnit=target?.kind==='damage'?units.get(target.target):undefined;
-      const to=targetUnit?hitPoint(targetUnit,size,partContact?.at??event.aim,event.layer,partContact?.part):projectedCell(event.aim,size,event.layer);
+      const to=targetUnit?hitPoint(targetUnit,size,partContact?.at??event.aim,event.layer,partContact?.part,headings.get(targetUnit.id)):projectedCell(event.aim,size,event.layer);
       const duration=simple?175:rule?.duration??(w.kind?340:300);
       const impact=start+(simple?0:rule?.impact??(rule?.pattern==='P05'?310:rule?.pattern==='P11'?195:rule?.pattern==='P03'?160:rule?.pattern==='P09'?125:105));
       attack={event,from,to,impact,end:start+duration,...(rule?{pattern:rule.pattern}:{})};
@@ -195,11 +207,12 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       if(!u||!original)continue;
       const moved={...u,at:event.to,facing:event.facing??u.facing};
       const start=Math.max(clock,attack?(event.forced?attack.impact+95:attack.end):0);
+      face(event,u,start);
       const base=unitCenter(original,size);
       const to=delta(base,unitCenter(moved,size)),from=delta(base,unitCenter(u,size));
       const turned=moved.facing!==u.facing;
       const translated=String(event.from)!==String(event.to);
-      if(translated||turned)body(translated?'M01':'M02',translated?'move':'turn',moved,start,translated?92:105,from,to,moved.facing);
+      if(translated||turned)body(translated?'M01':'M02',translated?'move':'turn',moved,start,translated?92:105,from,to,artwork?undefined:moved.facing);
       units.set(u.id,moved);clock=start+(simple?65:translated?92:105);
       if(!event.forced)attack=undefined;
     }else if(event.kind==='terrain-break'){
@@ -209,7 +222,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
     }else if(event.kind==='warning'){
       const u=units.get(event.source);
       if(!u)continue;
-      const silhouette=launchPoint(u,size,u.at,event.layer,event.weapon);
+      const silhouette=launchPoint(u,size,u.at,event.layer,event.weapon,headings.get(u.id));
       body('M05','glow',u,clock,420);
       fx('EF03','particles',silhouette,event.layer,clock,320,.75,{color:'#faff8e'});
       for(const at of event.area)fx('EF17','tile',projectedCell(at,size),event.layer,clock,390,1,{color:'#fe754d'});
@@ -220,7 +233,12 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       const spawn=event.kind==='spawn';
       body(spawn?'M10':'M07',spawn?'appear':'brace',u,clock,spawn?400:235);
       fx(spawn?'EF14':'EF16','ring',point,layer,clock,250,1.2,{color:spawn?'#b1ffa9':'#f6df82'});
-      if(spawn)ground(point,layer,clock,1);
+      if(spawn){
+        if(artwork){units.set(u.id,u);originals.set(u.id,u);}
+        const heading=arrivals?.get(u.id);
+        if(heading!==undefined)headings.set(u.id,heading);
+        ground(point,layer,clock,1);
+      }
       else fx('EF16','text',point,layer,clock,220,.5,{text:event.stance==='watch'?'迎撃':'防御',color:'#ffe38a'});
     }else{
       const u=units.get(event.target);
@@ -228,7 +246,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       const layer=('layer' in event&&event.layer)||modelFor(u.model).layer;
       const start=attack?.impact??clock;
       const at=('at' in event&&event.at)||u.at;
-      const point=hitPoint(u,size,at,layer,'part' in event?event.part:undefined);
+      const point=hitPoint(u,size,at,layer,'part' in event?event.part:undefined,headings.get(u.id));
       if(event.kind==='damage'){
         if(!event.part)body('M06','shake',u,start,155);
         if(event.cause==='burn')fx('EF07','particles',point,layer,start,230,.75,{color:statusStyle.burn[1]});
@@ -255,5 +273,5 @@ export function timeline(before:Battle,after:Battle,mode:Mode){
       }
     }
   }
-  return {effects,bodies,attacks,duration:Math.max(clock,end)};
+  return {effects,bodies,attacks,...(artwork?{artTurns}:{}),duration:Math.max(clock,end)};
 }

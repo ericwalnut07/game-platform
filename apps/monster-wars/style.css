@@ -118,7 +118,8 @@ main{padding:12px;max-width:1400px;margin:auto}
   z-index:var(--depth);
   width:calc(var(--art-width) * var(--cell));aspect-ratio:var(--art-aspect);
   background-size:contain;background-repeat:no-repeat;
-  transform:translate(calc(0% - var(--anchor-x)),calc(0% - var(--anchor-y) + (var(--art-drop, 0) - var(--lift)) * var(--cell)));
+  transform:translate(calc(0% - var(--anchor-x)),calc(0% - var(--anchor-y) + (var(--art-drop, 0) - var(--lift)) * var(--cell))) scaleX(var(--art-flip,1));
+  transform-origin:var(--anchor-x) var(--anchor-y);
 }
 .battle-art.art-ghost{opacity:.38}
 .board-shadows .air-shadow{width:calc(var(--cell) * .9);height:calc(var(--cell) * .42);transform:translate(-50%,-50%)}
