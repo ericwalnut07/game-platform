@@ -2,7 +2,7 @@ import { compatibleMagazines, magazineIds } from './magazines';
 import { omnicronOrgan } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import { battleMission, genesionEvolutionGroups, stopResistance } from './battle-state';
-import { equipment, models, unlocks, weapons } from './catalog';
+import { designatedEquipment, designationTargets, equipment, models, unlocks, weapons } from './catalog';
 import { availableMagazines, available, directMission, campaignGroups, campaignMaxLevel, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
 import { cellsOf, inside, occupied } from './grid';
@@ -47,11 +47,20 @@ function validateFavorites(value:unknown){
         Array.isArray(entry.equipment)&&entry.equipment.every(x=>typeof x==='string');
     }));
 }
+function validateLastLoadouts(c:Campaign){
+  const memory=c.lastLoadout;
+  return memory===undefined||!!memory&&typeof memory==='object'&&!Array.isArray(memory)&&
+    Object.entries(memory).every(([model,entry])=>Object.hasOwn(models,model)&&entry?.model===model&&
+      entry.automatic===undefined&&Array.isArray(entry.weapons)&&Array.isArray(entry.equipment)&&validEntry(c,entry)&&
+      (entry.equipmentTargets===undefined||!!entry.equipmentTargets&&typeof entry.equipmentTargets==='object'&&!Array.isArray(entry.equipmentTargets)&&
+        Object.entries(entry.equipmentTargets).every(([id,target])=>designatedEquipment.some(key=>key===id&&entry.equipment.includes(key)&&
+          designationTargets(key,model,entry.weapons).includes(target)))));
+}
 function validateCampaign(c:Campaign,legacy:boolean,direct?:DirectSortie){
   return c&&(c.bestiary===undefined||Array.isArray(c.bestiary)&&new Set(c.bestiary).size===c.bestiary.length&&c.bestiary.every(id=>enemyModels.includes(id)))&&Array.isArray(c.open)&&freshCampaign().open.every(id=>legacy&&id==='W45'||c.open.includes(id))&&
     c.open.every(id=>direct&&magazineIds.some(m=>m===id)||Object.hasOwn(models,id)||Object.hasOwn(weapons,id)||Object.hasOwn(equipment,id))&&
     integer(c.xp)&&integer(c.nextBattle,1)&&numbers(c.levels,0,totalXp(campaignMaxLevel(c)))&&numbers(c.wins)&&numbers(c.receipts)&&
-    c.merits&&Object.values(c.merits).every(s=>numbers(s))&&Array.isArray(c.roster)&&c.roster.every(e=>
+    c.merits&&Object.values(c.merits).every(s=>numbers(s))&&validateLastLoadouts(c)&&Array.isArray(c.roster)&&c.roster.every(e=>
       e&&Array.isArray(e.weapons)&&Array.isArray(e.equipment)&&validEntry(c,e));
 }
 function knownIds(value:unknown,known:readonly string[]){

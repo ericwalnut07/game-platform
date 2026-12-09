@@ -6,7 +6,7 @@ import { isThreeDifficulty } from '../../src/games/monster-wars/three-difficulty
 import { effectiveAttack } from '../../src/games/monster-wars/battle-state';
 import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
-import { available, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
+import { available, entryToAdd, removeRosterEntry, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
 import { battleMission, controllableUnit, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
 import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
@@ -22,7 +22,7 @@ import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
 import { BattleCamera, hpGauge, roster, unitLayer, unitStatus } from './battle-view';
-import { directPickerView, emptyEntry, favoritesView, formationView, missionsView, trainingView } from './command-view';
+import { directPickerView, favoritesView, formationView, missionsView, trainingView } from './command-view';
 import { openStorage } from './storage';
 import type { Cell, Difficulty, Direction, Layer, Pose, RosterEntry } from '../../src/games/monster-wars/types';
 
@@ -702,19 +702,22 @@ root.addEventListener('click',async ev=>{
     case 'book-tab':bookTab=value==='enemy'||value==='magazine'?value:'ally';bookModel='';break;
     case 'book-model':bookModel=value;break;
     case 'remove':{
-      const index=Number(value);
-      if(index===gear){gear=-1;draftGear=undefined;}
-      else if(index<gear)gear--;
-      changeRoster(r=>r.splice(index,1));
-      return;
+      const current=campaign(),index=Number(value),next=removeRosterEntry(current,index);
+      if(next===current)return;
+      await save({campaign:next,battle:active()},false,()=>{
+        if(index===gear){gear=-1;draftGear=undefined;}
+        else if(index<gear)gear--;
+      });
+      break;
     }
     case 'add':{
-      const entry=emptyEntry(value);
-      if(validEntry(campaign(),entry)){
-        if(gear<0)gear=campaign().roster.length;
-        changeRoster(r=>r.push(entry));
+      const current=campaign(),entry=entryToAdd(current,value);
+      if(validEntry(current,entry)){
+        await save({campaign:{...current,roster:[...current.roster,entry]},battle:active()},false,()=>{
+          if(gear<0)gear=current.roster.length;
+        });
       }
-      return;
+      break;
     }
     case 'prepare':resetBattleView();
       {

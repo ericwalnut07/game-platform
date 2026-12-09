@@ -99,6 +99,25 @@ try {
           await slot.selectOption('MG01');
           await click(page,'装備変更を適用');
           assert.equal(await page.locator('[data-cost]').getAttribute('data-cost'),cost);
+          const weapons=page.locator('select[data-kind="weapons"]').first();
+          await weapons.selectOption('W01');
+          const gear=page.locator('select[data-kind="equipment"]').first();
+          await gear.selectOption('P09');
+          await click(page,'装備変更を適用');
+          const infantryIndex=await page.locator('.select-entry[aria-pressed="true"]').getAttribute('data-value');
+          const dbKey='monster-wars-v2-direct-normal-M40';
+          await page.locator('[data-a="remove"][data-value="'+infantryIndex+'"]').click();
+          await expect.poll(async()=> (await inspect(page,dbKey)).payload.campaign.lastLoadout?.infantry)
+            .toMatchObject({model:'infantry',weapons:['W01'],equipment:['P09'],magazine:'MG01'});
+          await page.reload();
+          await click(page,'内部試遊・直接出撃');
+          await page.locator('[data-value="M40:normal"]').click();
+          const add=page.locator('[data-a="add"][data-value="infantry"]');
+          const group=page.locator('details.model-group').filter({has:add});
+          if(await group.getAttribute('open')===null)await group.locator('summary').click();
+          await add.click();
+          await expect.poll(async()=> (await inspect(page,dbKey)).payload.campaign.roster.at(-1))
+            .toMatchObject({model:'infantry',weapons:['W01'],equipment:['P09'],magazine:'MG01'});
         }
         await click(page,'配置へ');
         await click(page,'出撃');
