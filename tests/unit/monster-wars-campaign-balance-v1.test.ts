@@ -1,4 +1,5 @@
 import {describe,expect,it} from 'vitest';
+import regroupedM38 from '../../docs/monster-wars/campaign-balance-v17.json';
 import confirmedM25 from '../../docs/monster-wars/campaign-balance-v12.json';
 import regroupedM30M34 from '../../docs/monster-wars/campaign-balance-v11.json';
 import regroupedM18 from '../../docs/monster-wars/campaign-balance-v10.json';
@@ -40,7 +41,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){

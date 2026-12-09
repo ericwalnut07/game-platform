@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { advanceMissionForty, createBattle, unit, type Battle, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
+import { act, command } from '../../src/games/monster-wars/battle';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { directCampaign, freshCampaign } from '../../src/games/monster-wars/campaign';
 import { decode, encode } from '../../src/games/monster-wars/save';
@@ -11,7 +12,8 @@ import { weaponInfo } from '../../apps/monster-wars/presentation';
 const trial={mission:'M40',difficulty:'inferno',stage:2} as const;
 const firstStage={mission:'M40',difficulty:'inferno'} as const;
 function board(mission:string,model:string):{b:Battle; boss:Unit} {
-  const b=createBattle(directCampaign(mission,'inferno'),mission,'inferno',true,mission==='M40'?2:undefined);
+  const start=createBattle(directCampaign(mission,'inferno'),mission,'inferno',true,mission==='M40'?2:undefined);
+  const b=mission==='M38'?act({...start,side:'enemy',round:6},command(start,{type:'end'}))!:start;
   const boss=b.units.find(u=>u.model===model)!;
   expect(boss,model).toBeDefined();
   boss.at=[11,11];boss.facing=0;boss.main=true;

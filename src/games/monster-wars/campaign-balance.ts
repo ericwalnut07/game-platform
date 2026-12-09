@@ -1,3 +1,4 @@
+import regroupedM38Data from '../../../docs/monster-wars/campaign-balance-v17.json';
 import confirmedM25Data from '../../../docs/monster-wars/campaign-balance-v12.json';
 import regroupedM30M34Data from '../../../docs/monster-wars/campaign-balance-v11.json';
 import regroupedM18Data from '../../../docs/monster-wars/campaign-balance-v10.json';
@@ -29,8 +30,10 @@ const regroupedLateNormal:Readonly<Record<string,Patch>>=regroupedLateNormalData
 const regroupedM18:Readonly<Record<string,Patch>>=regroupedM18Data;
 const regroupedM30M34:Readonly<Record<string,Patch>>=regroupedM30M34Data;
 const confirmedM25:Readonly<Record<string,Patch>>=confirmedM25Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16;
+const regroupedM38:Readonly<Record<string,Patch>>=regroupedM38Data;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17;
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(id==='M38'&&(difficulty==='hard'||difficulty==='inferno'))return 17;
   if((id==='M39'||id==='M40')&&difficulty==='inferno')return 16;
   if((id==='M39'||id==='M40')&&difficulty==='hard')return 15;
   if((id==='M39'||id==='M40')&&difficulty==='normal')return 14;
@@ -96,7 +99,7 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
   const key=d+'/'+id;
   // v6 remains available for M21 battles already started in the superseded draft.
-  const patch=(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
+  const patch=(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return m;
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));
