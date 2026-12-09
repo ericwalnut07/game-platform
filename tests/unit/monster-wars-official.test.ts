@@ -123,8 +123,8 @@ it('moves M40 survivors into the final stage without settling an intermediate vi
 
 it.each([
   ['normal',4050,1215],
-  ['hard',9200,3680],
-  ['inferno',26300,15780],
+  ['hard',8280,3312],
+  ['inferno',23670,14202],
 ] as const)('settles only the final M40 victory once on %s',(difficulty,first,repeat)=>{
   const c=freshCampaign('official');
   for(let i=1;i<=(difficulty==='normal'?39:40);i++)c.wins['normal:M'+String(i).padStart(2,'0')]=1;

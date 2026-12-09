@@ -74,7 +74,7 @@ try {
       assert.equal(await page.locator('.mission[data-value="M01"]').isDisabled(),false);
       await expect(page.locator('.mission-detail')).toContainText('推奨Lv 21');
       await expect(page.locator('.mission-detail')).toContainText('編成上限 163');
-      await expect(page.locator('.mission-detail')).toContainText('初回 4000 EXP ／ 再挑戦 1600 EXP');
+      await expect(page.locator('.mission-detail')).toContainText('初回 3600 EXP ／ 再挑戦 1440 EXP');
       await click(page,'兵種育成');
       const tanks=page.locator('.training-unit').filter({has:page.getByRole('heading',{name:/^戦車 ・ Lv/})});
       await expect(tanks).toContainText('Lv50 → Lv51');

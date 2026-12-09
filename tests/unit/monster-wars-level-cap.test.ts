@@ -7,7 +7,7 @@ import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { missionsView, trainingView } from '../../apps/monster-wars/command-view';
 
 it('keeps Normal and enemy progression fixed while applying the entire adopted EXP and COST schedule',()=>{
-  const first={normal:[750,1550,2450,3500,4050],hard:[4000,4800,5700,6800,9200],inferno:[13500,16000,18700,22000,26300]};
+  const first={normal:[750,1550,2450,3500,4050],hard:[3600,4320,5130,6120,8280],inferno:[12150,14400,16830,19800,23670]};
   for(const [i,d] of threeDifficulties.entries())for(let n=1;n<=40;n++){
     const lv=1+i*20+Math.floor((i===0?20:19)*(n-1)/39);
     const xp=first[d][Math.floor((n-1)/8)]!;
@@ -18,6 +18,8 @@ it('keeps Normal and enemy progression fixed while applying the entire adopted E
     expect(officialEnemyLevel(n,d)).toBe(1+i*5+5*Number(d==='inferno')+Math.floor(9*(n-1)/39));
     expect(officialEnemyScale(d)).toBe([80,100,110][i]);
   }
+  expect(threeDifficulties.map(d=>Array.from({length:40},(_,i)=>officialExp(i+1,d,true)).reduce((a,b)=>a+b,0)))
+    .toEqual([98400,219600,694800]);
   expect(battleEnemyGrowth(missionFortyStage('inferno',2),'inferno')).toEqual([25,110]);
 });
 
@@ -67,16 +69,26 @@ it('awards new EXP once per battle, retains immediate Hard access, and grants no
   expect(available(normal,'M01','hard')).toBe(true);
   expect(available(normal,'M02','normal')).toBe(true);
   expect(available(normal,'M02','hard')).toBe(false);
-  expect(missionsView(normal,'M01','hard')).toContain('初回 4000 EXP ／ 再挑戦 1600 EXP');
+  expect(missionsView(normal,'M01','hard')).toContain('初回 3600 EXP ／ 再挑戦 1440 EXP');
   const hard=award(normal,'M01','hard',2,{});
-  expect(hard.xp-normal.xp).toBe(4000);
+  expect(hard.xp-normal.xp).toBe(3600);
   expect(award(hard,'M01','hard',2,{})).toBe(hard);
-  expect(award(hard,'M01','hard',3,{}).xp-hard.xp).toBe(1600);
+  expect(award(hard,'M01','hard',3,{}).xp-hard.xp).toBe(1440);
 
   const wins=Object.fromEntries(Array.from({length:40},(_,i)=>['hard:M'+String(i+1).padStart(2,'0'),1]));
   const inferno={...hard,wins};
   expect(award(inferno,'M40','inferno',4,{},1)).toBe(inferno);
   const first=award(inferno,'M40','inferno',4,{},2);
-  expect(first.xp-inferno.xp).toBe(26300);
-  expect(award(first,'M40','inferno',5,{},2).xp-first.xp).toBe(15780);
+  expect(first.xp-inferno.xp).toBe(23670);
+  expect(award(first,'M40','inferno',5,{},2).xp-first.xp).toBe(14202);
+});
+
+it('loads previously credited Hard EXP unchanged and uses the new amount for the next clear only',()=>{
+  const initial=freshCampaign('official');
+  const previous={...initial,xp:4750,wins:{'normal:M01':1,'hard:M01':1},receipts:{1:750,2:4000},nextBattle:3};
+  const saved=encode({campaign:previous},'pre-exp-adjustment');
+  const loaded=decode(JSON.parse(JSON.stringify(saved)),'official').payload.campaign;
+  expect(loaded).toEqual(previous);
+  expect(award(loaded,'M01','hard',2,{})).toBe(loaded);
+  expect(award(loaded,'M01','hard',3,{})).toMatchObject({xp:6190,receipts:{1:750,2:4000,3:1440}});
 });
