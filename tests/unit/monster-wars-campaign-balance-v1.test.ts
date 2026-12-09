@@ -1,3 +1,4 @@
+import normalM12M16 from '../../docs/monster-wars/campaign-balance-v26.json';
 import regroupedM14Inferno from '../../docs/monster-wars/campaign-balance-v25.json';
 import regroupedM18M26M27 from '../../docs/monster-wars/campaign-balance-v24.json';
 import regroupedM28Inferno from '../../docs/monster-wars/campaign-balance-v23.json';
@@ -26,6 +27,34 @@ import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
 
 describe('mission-specific campaign balance',()=>{
+  it('moves only the M16 Normal boss toward the main engagement',()=>{
+    const original=threeMission('M16','normal',2),updated=threeMission('M16','normal');
+    const id='M16-N-E01';
+    expect(original.enemies.find(e=>e.id===id)?.at).toEqual([8,4]);
+    expect(updated.enemies.find(e=>e.id===id)?.at).toEqual([9,10]);
+    expect(updated.enemies.filter(e=>e.id!==id)).toEqual(original.enemies.filter(e=>e.id!==id));
+    expect(updated.waves).toEqual(original.waves);
+    expect([updated.goal,updated.limit,updated.defeatTargets]).toEqual([original.goal,original.limit,original.defeatTargets]);
+    expect(directCampaign('M16','normal').edition).toBe('official');
+  });
+  it('gives M12 Normal more time to defend the same enemy roster without changing existing saves',()=>{
+    const scenario={mission:'M12',difficulty:'normal'} as const;
+    const c=directCampaign(scenario.mission,scenario.difficulty);
+    const fresh=createBattle(c,scenario.mission,scenario.difficulty,true);
+    const original=threeMission('M12','normal',2), updated=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(26);
+    expect([original.enemies.length+original.waves.length,updated.enemies.length+updated.waves.length]).toEqual([18,18]);
+    expect([updated.goal,updated.limit,updated.facilities]).toEqual([original.goal,original.limit,original.facilities]);
+    expect(updated.waves.reduce<Record<number,number>>((total,w)=>{
+      total[w.round]=(total[w.round]??0)+1;
+      return total;
+    },{})).toEqual({2:2,4:3,5:1,8:6});
+    for(const state of [{...fresh,campaignBalance:2 as const},fresh]) {
+      const restored=decode(encode({campaign:{...c,nextBattle:2},battle:state},'m12-defense-group',undefined,scenario),'official',scenario).payload.battle!;
+      expect(restored.campaignBalance).toBe(state.campaignBalance);
+      expect(battleMission(restored)).toEqual(battleMission(state));
+    }
+  });
   it('stages M14 Inferno in groups without removing enemies or altering old battle saves',()=>{
     const scenario={mission:'M14',difficulty:'inferno'} as const;
     const c=directCampaign(scenario.mission,scenario.difficulty);
@@ -72,7 +101,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno,...normalM12M16} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
