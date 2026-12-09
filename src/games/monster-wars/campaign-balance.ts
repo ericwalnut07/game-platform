@@ -1,3 +1,4 @@
+import earlyReinforcementData from '../../../docs/monster-wars/campaign-balance-v29-early-reinforcements.json';
 import infernoM21Data from '../../../docs/monster-wars/campaign-balance-v28.json';
 import regroupedM14M20Data from '../../../docs/monster-wars/campaign-balance-v27.json';
 import normalM12M16Data from '../../../docs/monster-wars/campaign-balance-v26.json';
@@ -22,7 +23,7 @@ import regroupedM10Data from '../../../docs/monster-wars/campaign-balance-v4.jso
 import groupCombatData from '../../../docs/monster-wars/campaign-balance-v3.json';
 import finalizedData from '../../../docs/monster-wars/campaign-balance-v2.json';
 import data from '../../../docs/monster-wars/campaign-balance-v1.json';
-import type {Cell, Mission, Placement} from './types';
+import type {Cell, Mission, Placement, Spawn} from './types';
 import type {ThreeDifficulty} from './three-difficulty';
 
 type Patch={
@@ -53,8 +54,29 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29;
+type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
+const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
+export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
+function addEarlyReinforcements(m:Mission,key:string,version:CampaignBalanceVersion):Mission{
+  if(version<29||!Object.hasOwn(earlyReinforcements,key))return m;
+  const triggers=new Map<string,NonNullable<Spawn['trigger']>>(m.waves.flatMap(w=>w.trigger?[[w.trigger.id,{...w.trigger,slots:[...w.trigger.slots]}] as const]:[]));
+  const known=new Set([...m.enemies,...m.waves].map(w=>w.id));
+  const additions:Spawn[]=earlyReinforcements[key]!.map(s=>{
+    const trigger=triggers.get(s.wave);
+    const anchor=m.waves.find(w=>w.trigger?.id===s.wave);
+    if(!trigger||!anchor||known.has(s.id))throw Error('増援枠の定義が無効です: '+s.id);
+    known.add(s.id);
+    trigger.slots.push(s.id);
+    return {id:s.id,model:s.model,at:s.at as Cell,alternatives:s.alternatives as Cell[],facing:anchor.facing,
+      round:anchor.round,required:m.goal==='clear',trigger,...(m.goal==='defend'?{requiredForEarlyWin:true}:{})};
+  });
+  return {...m,waves:[...m.waves,...additions].sort((a,b)=>a.round-b.round)
+    .map(w=>w.trigger?{...w,trigger:triggers.get(w.trigger.id)!}:w)};
+}
+
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasEarlyReinforcements(id,difficulty))return 29;
   if(Object.hasOwn(infernoM21,difficulty+'/'+id))return 28;
   if(Object.hasOwn(regroupedM14M20,difficulty+'/'+id))return 27;
   if(Object.hasOwn(normalM12M16,difficulty+'/'+id))return 26;
@@ -139,7 +161,7 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   const key=d+'/'+id;
   // v6 remains available for M21 battles already started in the superseded draft.
   const patch=(version>=28?infernoM21[key]:undefined)??(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
-  if(!patch)return m;
+  if(!patch)return addEarlyReinforcements(m,key,version);
   const slots=[...m.enemies,...m.waves];
   const known=new Set(slots.map(u=>u.id));
   const removed=new Set(patch.remove);
@@ -168,5 +190,5 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
       ...(m.goal==='defend'?{requiredForEarlyWin:true}:{})});
   }
   if(!enemies.length)throw Error('初期敵がいません: '+d+'/'+id);
-  return {...m,enemies,waves:waves.sort((a,b)=>a.round-b.round)};
+  return addEarlyReinforcements({...m,enemies,waves:waves.sort((a,b)=>a.round-b.round)},key,version);
 }
