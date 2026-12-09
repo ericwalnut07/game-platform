@@ -63,7 +63,7 @@ export function weaponDescription(model:string,id:string,u?:Unit){
   if(w.sourceLayer)conditions.push(layerName(w.sourceLayer)+'からのみ使用可');
   if(w.sameLayer)conditions.push('自機と同じ層のみ対象');
   if(w.directed||w.shape==='cone')conditions.push(weaponDirection(w));
-  if(w.stationary)conditions.push('移動後は使用不可');
+  if(w.stationary)conditions.push('移動後は使用不可（その場での向き変更のみなら使用可）');
   else if(w.afterMove!==undefined&&w.afterMove!==100){
     const power=u?.equipment.includes('P22')?(100+w.afterMove)/2:w.afterMove;
     conditions.push('移動後の威力は'+power+'%');

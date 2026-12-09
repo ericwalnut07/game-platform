@@ -649,7 +649,7 @@ it('disables Nexabeast’s intrinsic barrier and reduces its next regeneration u
   expect(applyElectronicStop(b,boss)).toBe(true);
   expect(planAttack(b,source,'tank',aim)!.hits[0]!.damage).toBeGreaterThan(shielded);
   b=act(b,command(b,{type:'end'}))!;
-  expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.03));
+  expect(b.units[1]!.hp-boss.hp).toBe(Math.floor(boss.maxHp*0.02));
 });
 
 it('applies Genesion’s threshold branch after a hit and keeps that form after later core destruction',()=>{

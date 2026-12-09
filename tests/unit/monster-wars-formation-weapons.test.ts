@@ -25,7 +25,7 @@ it('keeps fixed and compatible unlocked optional weapons outside the merits disc
 it('explains use, effects, targeting and control restrictions using the same catalogue as combat',()=>{
   expect(weaponDescription('precisionBomber','precisionBomberBomb').conditions).toEqual(expect.arrayContaining(['地上のみ対象','空中からのみ使用可','使用上限 6回']));
   expect(weaponDescription('emTank','W29').effects).toContain('再生抑制：対象の自己再生と外部回復を弱める（基本3手番、耐性あり）');
-  expect(weaponDescription('emCannonCar','W39').conditions).toEqual(expect.arrayContaining(['移動後は使用不可','使用後は移動不可','射線が必要']));
+  expect(weaponDescription('emCannonCar','W39').conditions).toEqual(expect.arrayContaining(['移動後は使用不可（その場での向き変更のみなら使用可）','使用後は移動不可','射線が必要']));
   expect(weaponDescription('fireSupportCar','W33').effects).toContain('機械系の対象に電磁障害を付与し、ATKを低下');
   expect(weaponDescription('reconDrone','W48').conditions).toContain('未破壊の部位を指定');
   expect(weaponDescription('heavyFighter','W24').conditions).toContain('着弾点の左／右を指定');

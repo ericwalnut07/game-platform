@@ -90,6 +90,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&
       (u.flightLayer===undefined||!!models[u.model]?.airMove&&['ground','air'].includes(u.flightLayer))&&
+      (u.turnedInPlace===undefined||u.turnedInPlace===true&&u.usedMovement===true&&u.moved===0&&u.move===false)&&
       ['player','enemy'].includes(u.side)&&cell(u.at)&&integer(u.facing,0,3)&&integer(u.hp,0,u.maxHp)&&integer(u.maxHp,1)&&integer(u.atk)&&
       (!u.bound||(u.bound.frozen===undefined||u.bound.frozen===true)&&integer(u.bound.through,0,b.round+1)&&u.bound.immuneThrough===u.bound.through+1&&b.units.some(source=>source.id===u.bound?.source))&&
       (u.armorBreak===undefined||integer(u.armorBreak,1,4))&&(u.regenerationSuppressed===undefined||integer(u.regenerationSuppressed,1,4))&&

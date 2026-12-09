@@ -79,7 +79,7 @@ export function canArm(b:Battle,u:Unit,id:string,reserved=false){
   const organ=genesionOrgan(u,id);
   if(organ&&(!reserved&&u.usedOrgans?.includes(organ)||
     organ==='chest'&&!reserved&&b.warning?.source===u.id&&b.warning.weapon==='genesionNova'))return false;
-  return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
+  return !w.corePending&&genesionWeaponFactor(u,w)>0&&!(usesFusionElectronics(u)&&u.model!=='B03'&&u.model!=='B04'&&w.operation==='mechanical'&&reducedElectronicStop(u,b.round))&&(!w.sourceLayer||w.sourceLayer===(u.flightLayer??modelFor(u.model).layer))&&!(w.stationary&&u.usedMovement&&!u.turnedInPlace)&&(!w.parts||w.parts.every(p=>(u.parts[p]??0)>0))&&(!w.anyPart||w.anyPart.some(p=>(u.parts[p]??0)>0));
 }
 const partLayer=(u:Unit,p:NonNullable<ReturnType<typeof modelFor>['parts']>[number])=>p.followsFlight?(u.flightLayer??p.layer):p.layer;
 function origins(u:Unit,w:Weapon){
@@ -730,7 +730,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     advanceOmnicron(v);
     if(v.model==='R20'&&!v.parts.adaptation)delete v.omnicronAdaptation;
     advanceGenesionForm(v);
-    if(tryForcedLanding(b,v))addLog(b,name(v)+' 強制着地');
+    if(tryForcedLanding(b,v)){delete v.turnedInPlace;addLog(b,name(v)+' 強制着地');}
     if(v.hp&&actual&&plan.suppression){
       const percent=plan.suppression===15||v.suppression?.percent===15?15:10;
       v.suppression={percent,through:b.round+Number(b.side===v.side||b.side==='enemy')};

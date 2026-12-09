@@ -38,7 +38,7 @@ export type Unit = Pose & {
   genesionForm?:GenesionForm; equipmentTargets?:NonNullable<RosterEntry['equipmentTargets']>;
   escortIndex?:number;
   carrierRound?:number; carrierSource?:string;
-  moved:number; scoutDistance?:number; usedMovement?:boolean; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
+  moved:number; scoutDistance?:number; usedMovement?:boolean; turnedInPlace?:true; discount:boolean; guarding:boolean; overwatch?:string; priority?:boolean; priorityFacility?:string; facilityName?:string; facilityDef?:number;
 };
 export type Target = { at:Cell; layer:Layer; origin?:Cell; ammo?:string; part?:string; strip?:'left'|'right' };
 export type Warning = { source:string; weapon:string; target:Target; cells:Cell[]; due:number; delays:number };
@@ -275,7 +275,7 @@ export function advanceMissionForty(b:Battle){
       if(cellsInZone({...candidate,model:survivor.model},mission.zone)&&placement(board,survivor.model,candidate,used))pose=candidate;
     }
     if(!pose)throw Error('第2段階の出撃区画に空きがありません');
-    const {suppression,scoutDistance,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
+    const {suppression,scoutDistance,turnedInPlace,burn,chill,shellBreak,armorBreak,bound,regenerationSuppressed,flightBlock,flightLayer,disruptionThrough,electronicStop,overwatch,barriers,commands,commandCredits,analysis,creditedSupport,attacksLeft,...persistent}=survivor;
     units.push({...persistent,...pose,hp:Math.min(survivor.maxHp,survivor.hp+Math.ceil(survivor.maxHp/2)),
       ammo:Object.fromEntries(Object.entries(survivor.capacity).map(([id,max])=>[id,Math.min(max,(survivor.ammo[id]??0)+Math.ceil(max/2))])),
       cooldown:{},move:true,main:true,moved:0,usedMovement:false,discount:survivor.equipment.includes('P20'),guarding:false});
