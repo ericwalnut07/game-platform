@@ -31,7 +31,7 @@ it.each([['hard',3,6],['inferno',2,8]] as const)('sorties in %s and generates bo
     ['R10',[9,6],false,false], ['R11',[9,11],false,false],
   ]);
   // Scheduled escorts use spawned; carrier-generated units are tracked separately by carrierSource.
-  const escorts=difficulty==='hard'?['M28-H-E05','M28-H-E10','M28-H-E06','M28-H-E12']:[];
+  const escorts=difficulty==='hard'?['M28-H-E05','M28-H-E10','M28-H-E06','M28-H-E12']:['M28-I-E09','M28-I-E12','M28-I-E15','M28-I-E17'];
   expect(next.spawned).toEqual(escorts);
   expect(launched.every(v=>!next.spawned.includes(v.id))).toBe(true);
   expect(next.units.find(v=>v.id===carrier.id)?.carrierRound).toBe(interval);

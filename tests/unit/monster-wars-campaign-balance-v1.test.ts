@@ -1,3 +1,4 @@
+import regroupedM28Inferno from '../../docs/monster-wars/campaign-balance-v23.json';
 import regroupedM30Inferno from '../../docs/monster-wars/campaign-balance-v22.json';
 import regroupedM31M32 from '../../docs/monster-wars/campaign-balance-v21.json';
 import regroupedM33 from '../../docs/monster-wars/campaign-balance-v20.json';
@@ -46,7 +47,7 @@ describe('mission-specific campaign balance',()=>{
     for(const d of ['normal','hard','inferno'] as const){
       for(const id of [...Array.from({length:39},(_,i)=>'M'+String(i+1).padStart(2,'0')),'M40-1','M40-2']){
         const a=threeMission(id,d,false),b=threeMission(id,d);
-        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
+        const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
@@ -159,7 +160,8 @@ describe('mission-specific campaign balance',()=>{
       expect(restored).toEqual(state);
       expect(battleMission(restored)).toEqual(layout);
     }
-    for(const diff of ['hard','inferno'] as const)expect(threeMission(mission,diff)).toEqual(threeMission(mission,diff,2));
+    expect(threeMission(mission,'hard')).toEqual(threeMission(mission,'hard',2));
+    expect(threeMission(mission,'inferno',22)).toEqual(threeMission(mission,'inferno',2));
   });
   it.each([
     {mission:'M31',oldCount:19,newCount:21,round:9,group:4,restored:['E03','E04']},
