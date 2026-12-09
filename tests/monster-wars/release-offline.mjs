@@ -27,7 +27,9 @@ try{
       await page.keyboard.press('v');
       await expect(page.locator('dialog.unit-popup h2')).toHaveText(await ally.locator('.roster-name').textContent());
       await page.keyboard.press('Backspace');
-      await expect(page.locator('dialog.unit-popup[open]')).toHaveCount(0);
+      // Wait for the close handler to remove the dialog and restore map focus before pressing P.
+      await expect(page.locator('dialog.unit-popup')).toHaveCount(0);
+      await expect(page.locator('.battle-field')).toBeFocused();
       await expect(page.locator('.battle-art[data-entity][data-art-facing]').first()).toBeVisible();
       await page.keyboard.press('p');
       await expect(page.locator('.battle-field')).not.toBeFocused();
