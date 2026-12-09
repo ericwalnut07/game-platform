@@ -159,7 +159,7 @@ function makeIncoming(figures:Element,u:Unit,size:number,facing?:Unit['facing'])
   const el=document.createElement('span');
   const [x,y]=unitCenter(u,size);
   el.className='battle-art art-'+art.key;
-  if(art.mirrored)el.style.setProperty('--art-flip','-1');
+  el.toggleAttribute('data-art-flip',art.mirrored);
   if(facing!==undefined)el.dataset.artFacing=screenFacing(facing);
   el.style.setProperty('--x',String(x));
   el.style.setProperty('--y',String(y));
@@ -246,7 +246,7 @@ export class EffectsPlayer {
             for(const name of [...el.classList])if(name.startsWith('art-')&&name!=='art-ghost')el.classList.remove(name);
             el.classList.add('art-'+art.key);
             el.dataset.artFacing=screenFacing(facing);
-            if(art.mirrored)el.style.setProperty('--art-flip','-1');else el.style.removeProperty('--art-flip');
+            el.toggleAttribute('data-art-flip',art.mirrored);
             watchSprite(art.key,art.sprite);
           }
           for(const [id,list] of clips){

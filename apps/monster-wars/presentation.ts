@@ -250,7 +250,10 @@ export function showUnitPopup(b:Battle,u:Unit,campaign:Campaign,trigger:HTMLElem
     for(const panel of dialog.querySelectorAll<HTMLElement>('[data-unit-panel]'))panel.hidden=panel.dataset.unitPanel!==tab.dataset.unitTab;
     dialog.querySelector('.unit-popup-body')?.scrollTo(0,0);
   });
-  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+    (trigger.isConnected?trigger:document.querySelector<HTMLElement>('.battle-field'))?.focus({preventScroll:true});
+  },{once:true});
   document.body.append(dialog);
   dialog.showModal();
 }

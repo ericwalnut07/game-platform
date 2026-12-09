@@ -231,7 +231,13 @@ try {
       await page.getByText(/輸送車HP 600\/600/).waitFor();
       assert.ok(await page.locator('.board-outline.escort-route').count()>1);
       const convoySortie=(await inspect(page,'monster-wars-v2-direct-normal-M20')).payload.battle;
-      assert.ok(convoySortie.units.some(unit=>unit.model==='transport'));
+      const transport=convoySortie.units.find(unit=>unit.model==='transport');
+      assert.ok(transport);
+      const transportArt=page.locator('.battle-art[data-model="transport"]');
+      await expect(transportArt).toBeVisible();
+      await expect(transportArt).toHaveAttribute('data-entity',transport.id);
+      await expect(transportArt).toHaveCSS('background-image',/^url\("data:image\/webp;base64,/);
+      await expect(page.locator('html')).toHaveClass(/art-ready-transport-(?:SE|NE|SW|NW)/);
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M29:normal"]').click();

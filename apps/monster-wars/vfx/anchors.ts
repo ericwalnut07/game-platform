@@ -30,14 +30,14 @@ export function spritePoint(u:Unit,size:number,point:Point,facing?:Direction):Po
   const art=image?.sprite??(u.model==='facility'?objectArt.facility:undefined);
   if(!art)return;
   const [x,y]=unitCenter(u,size);
-  return [x+(point[0]-art.anchor[0])*art.width*(image?.mirrored?-1:1),
+  return [x+((art.mirrored?1-point[0]:point[0])-art.anchor[0])*art.width*(image?.mirrored?-1:1),
     y+(point[1]-art.anchor[1])*art.width/art.aspect+artDrop(art.elevation)-(art.elevation??0)];
 }
 export function launchPoint(u:Unit,size:number,origin:Cell,layer:Layer,weapon:string,facing?:Direction):Point{
   const wOrigin=modelFor(u.model).weapons.includes(weapon)||u.weapons.includes(weapon);
   const mapped=origins[u.model];
-  const direction=facing===undefined?screenFacing(u.facing):
-    battleSprite(u.model,facing,u.genesionForm,true)?.artDirection??screenFacing(facing);
+  const art=battleSprite(u.model,facing??u.facing,u.genesionForm,facing!==undefined);
+  const direction=(facing!==undefined||art?.sprite.mirrored)?art?.artDirection??screenFacing(facing??u.facing):screenFacing(u.facing);
   const part=u.model==='K21'?({stomp:u.parts.legR?'legR':'legL',sweepL:'armL',sweepR:'armR',headRay:'head',warningRay:'head'} as Record<string,string>)[weapon]:undefined;
   const attached:Point|undefined=weapon==='W18'?[.62,.45]:
     ['repair','supply','W45','W46','W47'].includes(weapon)?[.57,.55]:undefined;

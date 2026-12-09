@@ -45,7 +45,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       const depth=front*2+(airborne?layerDepth:0);
       figures.push('<span class="battle-art art-'+art+(model.airCells&&view==='air'?' art-ghost':'')+'"'+entity+
         ' data-model="'+esc(u.model)+'" data-facing="'+screenFacing(u.facing)+'" data-art-facing="'+screenFacing(artFacing)+
-        '" style="'+anchor(x,y)+';--depth:'+depth+(image?.mirrored?';--art-flip:-1':'')+'"></span>');
+        '"'+(image?.mirrored?' data-art-flip':'')+' style="'+anchor(x,y)+';--depth:'+depth+'"></span>');
       if(airborne)shadows.push('<span class="air-shadow board-anchor"'+entity+' style="'+anchor(x,y)+'"></span>');
     }
 
