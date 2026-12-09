@@ -5,6 +5,7 @@ import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation,
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
 import { bossStopIsCenterOnly, bossWeaponPower } from './boss-balance';
+import { campaignEnemyStats } from './campaign-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
@@ -216,9 +217,11 @@ export function effectiveAffinity(b:Battle,u:Unit,attr:Attribute,part?:string){
     kind==='mechanical'?(attr==='shell'||attr==='electric'):kind==='fusion'&&attr==='beam';
   return Math.max(25,Math.min(200,base+omni+25*Number(weakPart||!!chimeraWeakPart||!!carrierWeakPart)-reduction-adaptation-robotAdaptation+(u.shellBreak&&attr==='gun'?50:u.armorBreak&&!u.shellBreak&&(attr==='gun'||attr==='blast')?25:0)+(u.chill&&attr==='heat'?25:0)));
 }
-export function effectiveDefense(u:Unit){
+export function effectiveDefense(u:Unit,b?:Pick<Battle,'mission'|'difficulty'|'campaignBalance'>){
   const m=modelFor(u.model);
-  return Math.max(0,(u.facilityDef??(u.model==='R20'?omnicronDefense(u):undefined)??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  const statusDefense=Math.max(0,(u.facilityDef??(u.model==='R20'?omnicronDefense(u):undefined)??genesionFormOf(u)?.defense??(u.model==='B02'?(u.chimeraMode?.biological?30:50):u.model==='R18'?(u.titanMode?.melee?35:55):m.def))+genesionEvolutionBonus(u,'armor',10,15)-(m.parts??[]).reduce((total,p)=>total+(u.parts[p.id]===0?(p.defense??0):0),0))*(u.shellBreak?0.5:u.armorBreak?0.75:1);
+  const tuning=b?.mission==='M26'&&u.side==='enemy'?campaignEnemyStats(u,b.difficulty,b.campaignBalance):undefined;
+  return Math.max(0,statusDefense-(tuning?.defenseReduction??0));
 }
 function stationaryFire(u:Unit,w:Weapon,reaction:boolean){
   return !reaction&&!w.kind&&!u.usedMovement&&u.equipment.includes('P32');
@@ -232,7 +235,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   const m=modelFor(v.model),attr=w.attribute!,gear=u.equipment,rank=u.ranks[2]??0;
   const affinity=effectiveAffinity(b,v,attr,part);
   const pierce=(w.pierce??0)+(gear.includes('P02')&&['gun','shell','beam'].includes(attr)?15:0);
-  const def=effectiveDefense(v)*(100-Math.min(100,pierce))/100;
+  const def=effectiveDefense(v,b)*(100-Math.min(100,pierce))/100;
   const group=u.model==='K01'&&b.units.some(v=>v.id!==u.id&&v.model==='K01'&&v.hp>0&&distance(u.at,v.at)<=2)?110:100;
   const movementPenalty=u.usedMovement?100-(w.afterMove??100):0;
   const movementPower=100-movementPenalty*(gear.includes('P22')?0.5:1);

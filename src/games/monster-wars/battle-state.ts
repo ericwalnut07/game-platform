@@ -1,4 +1,4 @@
-import {campaignBalanceVersionFor,campaignBossScale,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
+import {campaignBalanceVersionFor,campaignBossScale,campaignEnemyStats,campaignPartBaseHp,type CampaignBalanceVersion} from './campaign-balance';
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
@@ -222,7 +222,11 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
 export const battleEnemyGrowth=(m:Mission,d:Difficulty,rules?:RulesVersion)=>m.formal&&isThreeDifficulty(d)?
   [officialEnemyLevel(m.number,d),officialEnemyScale(d)] as const:[recommended(m,d,rules),enemyScale(d)] as const;
 function campaignEnemy(p:Placement,l:number,d:Difficulty,scale:number,version?:CampaignBalanceVersion,curve:GrowthCurve='B'){
-  return unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,3,curve,campaignPartBaseHp(p,d,version));
+  const u=unit(p,'enemy',l,campaignBossScale(p,d,scale,!!version),undefined,undefined,3,curve,campaignPartBaseHp(p,d,version));
+  const tuning=campaignEnemyStats(p,d,version);
+  if(!tuning)return u;
+  const hp=Math.max(1,Math.floor(u.maxHp*tuning.hpFactor));
+  return {...u,hp,maxHp:hp,atk:Math.max(1,Math.floor(u.atk*tuning.atkFactor))};
 }
 export function createBattle(c:Campaign,mission:string,difficulty:Difficulty,direct=false,trialStage?:1|2){
   if(trialStage!==undefined&&(!direct||mission!=='M40'))throw Error('内部試遊の段階指定が無効です');
