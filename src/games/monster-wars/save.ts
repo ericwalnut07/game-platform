@@ -72,7 +72,7 @@ function validateReport(b:Battle,c:Campaign){
 function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   const m=battleMission(b);
   if(b.growthCurve!==undefined&&b.growthCurve!=='B')return false;
-  if(b.campaignBalance!==undefined&&((b.campaignBalance!==1&&b.campaignBalance!==2&&b.campaignBalance!==3&&b.campaignBalance!==4&&b.campaignBalance!==5&&b.campaignBalance!==6&&b.campaignBalance!==7&&b.campaignBalance!==8&&b.campaignBalance!==9&&b.campaignBalance!==10&&b.campaignBalance!==11&&b.campaignBalance!==12&&b.campaignBalance!==13&&b.campaignBalance!==14&&b.campaignBalance!==15)||c.edition!=='official'))return false;
+  if(b.campaignBalance!==undefined&&((b.campaignBalance!==1&&b.campaignBalance!==2&&b.campaignBalance!==3&&b.campaignBalance!==4&&b.campaignBalance!==5&&b.campaignBalance!==6&&b.campaignBalance!==7&&b.campaignBalance!==8&&b.campaignBalance!==9&&b.campaignBalance!==10&&b.campaignBalance!==11&&b.campaignBalance!==12&&b.campaignBalance!==13&&b.campaignBalance!==14&&b.campaignBalance!==15&&b.campaignBalance!==16)||c.edition!=='official'))return false;
   if(b.bossBalance!==undefined&&(b.bossBalance!==1||c.edition!=='official'))return false;
   if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);

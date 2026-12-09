@@ -27,7 +27,7 @@ it('matches the formation preview and spawned stats in an Inferno M40 stage-2 di
   const b=createBattle(c,trial.mission,trial.difficulty,true,trial.stage);
   expect(stats(b.units.find(u=>u.model==='heavyFighter')!)).toEqual([703,365]);
   const boss=b.units.find(u=>u.model==='B04')!;
-  expect(stats(boss)).toEqual([13006,364]);
+  expect(stats(boss)).toEqual([11705,131]);
   expect(boss.partMax.wingL).toBe(1858);
   expect(boss.hp).toBe(boss.maxHp);
   expect(boss.parts.wingL).toBe(boss.partMax.wingL);
