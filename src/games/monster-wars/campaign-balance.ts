@@ -1,3 +1,4 @@
+import m09M12Data from '../../../docs/monster-wars/campaign-balance-v35-m09-m12.json';
 import m05M08Data from '../../../docs/monster-wars/campaign-balance-v34-m05-m08.json';
 import m04LineupData from '../../../docs/monster-wars/campaign-balance-v33-m04.json';
 import infernoEscortData from '../../../docs/monster-wars/campaign-balance-v32-inferno-escorts.json';
@@ -58,7 +59,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -99,7 +100,11 @@ function m16InfernoFormation(m:Mission):Mission{
   })};
 }
 type LineupPatch={models:Record<string,string>;additions:(EarlyReinforcement & {priority?:boolean})[];
-  repose?:Record<string,{at:number[];alternatives:number[][]}>};
+  repose?:Record<string,{at:number[];alternatives:number[][]}>;
+  initialAdditions?:{id:string;model:string;at:number[];facing:number}[];
+  fixedWaveRounds?:Record<string,number>};
+const m09M12Lineups:Readonly<Record<string,LineupPatch>>=m09M12Data;
+export const hasM09M12Lineup=(id:string,difficulty:string)=>Object.hasOwn(m09M12Lineups,difficulty+'/'+id);
 const m05M08Lineups:Readonly<Record<string,LineupPatch>>=m05M08Data;
 export const hasM05M08Lineup=(id:string,difficulty:string)=>Object.hasOwn(m05M08Lineups,difficulty+'/'+id);
 const m04Lineups:Readonly<Record<string,LineupPatch>>=m04LineupData;
@@ -115,16 +120,27 @@ function applyLineup(m:Mission,p:LineupPatch):Mission{
     return pose?{...slot,model,at:pose.at as Cell,...('alternatives' in slot?{alternatives:pose.alternatives as Cell[]}:{})}:{...slot,model};
   };
   const triggers=new Map<string,NonNullable<Spawn['trigger']>>(m.waves.flatMap(w=>w.trigger?[[w.trigger.id,{...w.trigger,slots:[...w.trigger.slots]}] as const]:[]));
+  for(const [id,round] of Object.entries(p.fixedWaveRounds??{})){
+    const trigger=triggers.get(id);
+    if(trigger?.type!=='fixed'||!Number.isInteger(round)||round<1||round>=m.limit)throw Error('固定増援のラウンドが無効です: '+id);
+    trigger.earliest=round;
+    trigger.latest=round;
+  }
+  const initial=(p.initialAdditions??[]).map(e=>{
+    if(known.has(e.id)||e.facing!==2)throw Error('初期配置枠の定義が無効です: '+e.id);
+    known.add(e.id);
+    return {...e,at:e.at as Cell,facing:2 as const};
+  });
   const extras=p.additions.map(w=>{
     const anchor=m.waves.find(s=>s.trigger?.id===w.wave), trigger=triggers.get(w.wave);
     if(!anchor||!trigger||known.has(w.id))throw Error('増援枠の定義が無効です: '+w.id);
     known.add(w.id);
     trigger.slots.push(w.id);
     return {id:w.id,model:w.model,at:w.at as Cell,alternatives:w.alternatives as Cell[],
-      facing:2 as const,round:anchor.round,required:m.goal==='clear',trigger,
+      facing:2 as const,round:p.fixedWaveRounds?.[w.wave]??anchor.round,required:m.goal==='clear',trigger,
       ...(m.goal==='defend'?{requiredForEarlyWin:true}:{}),...(w.priority?{priority:true}:{})};
   });
-  return {...m,enemies:m.enemies.map(swap),waves:[...m.waves.map(w=>w.trigger?{...swap(w),trigger:triggers.get(w.trigger.id)!}:swap(w)),...extras]};
+  return {...m,enemies:[...m.enemies.map(swap),...initial],waves:[...m.waves.map(w=>w.trigger?{...swap(w),round:p.fixedWaveRounds?.[w.trigger.id]??w.round,trigger:triggers.get(w.trigger.id)!}:swap(w)),...extras]};
 }
 export const hasInfernoEscortRevision=(id:string,difficulty:string)=>difficulty==='inferno'&&(id==='M16'||id==='M37');
 const infernoEscorts=infernoEscortData as unknown as {initialM16:Placement[];m37:{target:Cell;waves:Spawn[]}};
@@ -137,6 +153,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
     waves:infernoEscorts.m37.waves};
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM09M12Lineup(id,difficulty))return 35;
   if(hasM05M08Lineup(id,difficulty))return 34;
   if(hasM04Lineup(id,difficulty))return 33;
   if(hasInfernoEscortRevision(id,difficulty))return 32;
@@ -229,6 +246,10 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
+  if(version===35&&hasM09M12Lineup(id,d)){
+    const p=m09M12Lineups[key]!;
+    return applyLineup(campaignBattleLayout(m,id,d,2),p);
+  }
   if(version===34&&hasM05M08Lineup(id,d))return applyLineup(m,m05M08Lineups[key]!);
   if(version===33&&hasM04Lineup(id,d))return applyLineup(m,m04Lineups[key]!);
   if(version===31&&hasInfernoLineup(id,d))return applyLineup(m,infernoLineups[key]!);
