@@ -11,7 +11,10 @@ it('applies only the adopted M16 Inferno formation and preserves the earlier sav
   const mission='M16',difficulty='inferno',scenario={mission,difficulty} as const;
   const c=directCampaign(mission,difficulty), b=createBattle(c,mission,difficulty,true);
   const m=battleMission(b), old=missionFor(mission,undefined,difficulty,2);
-  expect(b.campaignBalance).toBe(30);
+  expect(b.campaignBalance).toBe(32);
+  const previous=missionFor(mission,undefined,difficulty,30);
+  expect(m.enemies.filter(e=>e.id.includes('-extra')).map(e=>[e.model,e.at])).toEqual([['K31',[7,14]],['K11',[12,13]]]);
+  expect({...m,enemies:m.enemies.filter(e=>!e.id.includes('-extra'))}).toEqual(previous);
   expect(m.enemies.filter(e=>e.model==='K06').map(e=>[e.id,e.at])).toEqual([
     ['M16-I-E05',[7,10]],['M16-I-E06',[11,10]],
   ]);
@@ -20,7 +23,7 @@ it('applies only the adopted M16 Inferno formation and preserves the earlier sav
     ['K06',[10,12],2,2,['M16-I-W01','M16-I-W02']],
   ]);
   expect([m.enemies.length,m.waves.length,m.limit,m.defeatTargets,m.terrain,m.deployment]).toEqual([
-    old.enemies.length,old.waves.length,old.limit,old.defeatTargets,old.terrain,old.deployment,
+    old.enemies.length+2,old.waves.length,old.limit,old.defeatTargets,old.terrain,old.deployment,
   ]);
   const board={size:m.size,terrain:missionTerrain(m),units:[]};
   const reserved=new Set<string>();
@@ -30,13 +33,15 @@ it('applies only the adopted M16 Inferno formation and preserves the earlier sav
   }
   const bosses=b.units.filter(u=>m.defeatTargets?.includes(u.id));
   expect(bosses.map(u=>u.maxHp)).toEqual([11557,10401]);
-  expect(bosses.every(u=>campaignEnemyStats(u,difficulty,30)?.atkFactor===1.1)).toBe(true);
-  expect(campaignBalanceVersionFor(mission,'hard')).not.toBe(30);
-  expect(campaignBalanceVersionFor(mission,'normal')).not.toBe(30);
+  expect(bosses.every(u=>campaignEnemyStats(u,difficulty,32)?.atkFactor===1.1)).toBe(true);
+  expect(campaignBalanceVersionFor(mission,'hard')).not.toBe(32);
+  expect(campaignBalanceVersionFor(mission,'normal')).not.toBe(32);
   const saved=(battle:typeof b)=>decode(encode({campaign:{...c,nextBattle:b.id+1},battle},'M16',undefined,scenario),'official',scenario).payload.battle!;
   const [enemyLevel,scale]=battleEnemyGrowth(old,difficulty);
   const oldMap={...b,campaignBalance:2 as const,units:[...old.enemies.map(e=>campaignEnemy(e,enemyLevel,difficulty,scale,2)),...b.units.filter(u=>u.side==='player')]};
   expect(battleMission(saved(oldMap))).toEqual(old);
+  const revision30={...b,campaignBalance:30 as const,units:b.units.filter(u=>!u.id.includes('-extra'))};
+  expect(battleMission(saved(revision30))).toEqual(previous);
   let active=saved(b);
   for(let i=0;i<6&&!active.result&&active.round<3;i++)active=act(active,command(active,{type:'end'}))!;
   expect(active.spawned).toEqual(['M16-I-W01','M16-I-W02']);
