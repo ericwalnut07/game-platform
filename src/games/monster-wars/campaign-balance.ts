@@ -1,3 +1,4 @@
+import m04LineupData from '../../../docs/monster-wars/campaign-balance-v33-m04.json';
 import infernoEscortData from '../../../docs/monster-wars/campaign-balance-v32-inferno-escorts.json';
 import infernoLineupData from '../../../docs/monster-wars/campaign-balance-v31-inferno-lineups.json';
 import earlyReinforcementData from '../../../docs/monster-wars/campaign-balance-v29-early-reinforcements.json';
@@ -56,7 +57,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -96,13 +97,20 @@ function m16InfernoFormation(m:Mission):Mission{
       trigger:{...slot.trigger,earliest:2,latest:2}};
   })};
 }
-type LineupPatch={models:Record<string,string>;additions:EarlyReinforcement[]};
+type LineupPatch={models:Record<string,string>;additions:EarlyReinforcement[];
+  repose?:Record<string,{at:number[];alternatives:number[][]}>};
+const m04Lineups:Readonly<Record<string,LineupPatch>>=m04LineupData;
+export const hasM04Lineup=(id:string,difficulty:string)=>Object.hasOwn(m04Lineups,difficulty+'/'+id);
 const infernoLineups:Readonly<Record<string,LineupPatch>>=infernoLineupData;
 export const hasInfernoLineup=(id:string,difficulty:string)=>Object.hasOwn(infernoLineups,difficulty+'/'+id);
-function applyInfernoLineup(m:Mission,p:LineupPatch):Mission{
+function applyLineup(m:Mission,p:LineupPatch):Mission{
   const known=new Set([...m.enemies,...m.waves].map(e=>e.id));
-  if(Object.keys(p.models).some(id=>!known.has(id)))throw Error('敵編成の変更枠がありません');
-  const swap=<T extends Placement>(slot:T):T=>Object.hasOwn(p.models,slot.id)?{...slot,model:p.models[slot.id]!}:slot;
+  if([...Object.keys(p.models),...Object.keys(p.repose??{})].some(id=>!known.has(id)))throw Error('敵編成の変更枠がありません');
+  const swap=<T extends Placement>(slot:T):T=>{
+    const model=Object.hasOwn(p.models,slot.id)?p.models[slot.id]!:slot.model;
+    const pose=p.repose&&Object.hasOwn(p.repose,slot.id)?p.repose[slot.id]:undefined;
+    return pose?{...slot,model,at:pose.at as Cell,...('alternatives' in slot?{alternatives:pose.alternatives as Cell[]}:{})}:{...slot,model};
+  };
   const triggers=new Map<string,NonNullable<Spawn['trigger']>>(m.waves.flatMap(w=>w.trigger?[[w.trigger.id,{...w.trigger,slots:[...w.trigger.slots]}] as const]:[]));
   const extras=p.additions.map(w=>{
     const anchor=m.waves.find(s=>s.trigger?.id===w.wave), trigger=triggers.get(w.wave);
@@ -125,6 +133,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
     waves:infernoEscorts.m37.waves};
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM04Lineup(id,difficulty))return 33;
   if(hasInfernoEscortRevision(id,difficulty))return 32;
   if(hasInfernoLineup(id,difficulty))return 31;
   if(hasM16InfernoFormation(id,difficulty))return 30;
@@ -215,7 +224,8 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
-  if(version===31&&hasInfernoLineup(id,d))return applyInfernoLineup(m,infernoLineups[key]!);
+  if(version===33&&hasM04Lineup(id,d))return applyLineup(m,m04Lineups[key]!);
+  if(version===31&&hasInfernoLineup(id,d))return applyLineup(m,infernoLineups[key]!);
   // v6 remains available for M21 battles already started in the superseded draft.
   const patch=(version>=28?infernoM21[key]:undefined)??(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
   if(!patch)return addEarlyReinforcements(m,key,version);
