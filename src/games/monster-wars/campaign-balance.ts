@@ -1,3 +1,4 @@
+import m15InfernoData from '../../../docs/monster-wars/campaign-balance-v36-m15-inferno.json';
 import m09M12Data from '../../../docs/monster-wars/campaign-balance-v35-m09-m12.json';
 import m05M08Data from '../../../docs/monster-wars/campaign-balance-v34-m05-m08.json';
 import m04LineupData from '../../../docs/monster-wars/campaign-balance-v33-m04.json';
@@ -59,7 +60,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -103,6 +104,8 @@ type LineupPatch={models:Record<string,string>;additions:(EarlyReinforcement & {
   repose?:Record<string,{at:number[];alternatives:number[][]}>;
   initialAdditions?:{id:string;model:string;at:number[];facing:number}[];
   fixedWaveRounds?:Record<string,number>};
+const m15InfernoLineup:LineupPatch=m15InfernoData;
+export const hasM15InfernoLineup=(id:string,difficulty:string)=>id==='M15'&&difficulty==='inferno';
 const m09M12Lineups:Readonly<Record<string,LineupPatch>>=m09M12Data;
 export const hasM09M12Lineup=(id:string,difficulty:string)=>Object.hasOwn(m09M12Lineups,difficulty+'/'+id);
 const m05M08Lineups:Readonly<Record<string,LineupPatch>>=m05M08Data;
@@ -153,6 +156,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
     waves:infernoEscorts.m37.waves};
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM15InfernoLineup(id,difficulty))return 36;
   if(hasM09M12Lineup(id,difficulty))return 35;
   if(hasM05M08Lineup(id,difficulty))return 34;
   if(hasM04Lineup(id,difficulty))return 33;
@@ -246,6 +250,7 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
+  if(version===36&&hasM15InfernoLineup(id,d))return applyLineup(campaignBattleLayout(m,id,d,2),m15InfernoLineup);
   if(version===35&&hasM09M12Lineup(id,d)){
     const p=m09M12Lineups[key]!;
     return applyLineup(campaignBattleLayout(m,id,d,2),p);
