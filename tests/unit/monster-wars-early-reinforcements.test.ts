@@ -49,9 +49,9 @@ for(const {mission,difficulty,total,byRound,models} of scenarios)it(mission+' '+
   expect(active.spawned).toEqual(expect.arrayContaining(added.map(w=>w.id)));
   expect(saved(active).spawned).toEqual(active.spawned);
 });
-it('does not introduce reinforcement revisions for Normal, M02 Inferno or M03 onward',()=>{
+it('rev29 does not change Normal, M02 Inferno or M03; later revisions are independent',()=>{
   for(const [id,d] of [['M01','normal'],['M02','normal'],['M02','inferno'],['M03','hard'],['M03','inferno']] as const){
     expect(campaignBalanceVersionFor(id,d)).not.toBe(29);
-    expect(missionFor(id,undefined,d,29)).toEqual(missionFor(id,undefined,d));
+    expect(missionFor(id,undefined,d,29)).toEqual(missionFor(id,undefined,d,28));
   }
 });
