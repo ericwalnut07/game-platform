@@ -1,3 +1,4 @@
+import infernoLineups from '../../docs/monster-wars/campaign-balance-v31-inferno-lineups.json';
 import earlyReinforcements from '../../docs/monster-wars/campaign-balance-v29-early-reinforcements.json';
 import infernoM21 from '../../docs/monster-wars/campaign-balance-v28.json';
 import regroupedM14M20 from '../../docs/monster-wars/campaign-balance-v27.json';
@@ -177,7 +178,7 @@ describe('mission-specific campaign balance',()=>{
         const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno,...normalM12M16,...regroupedM14M20,...infernoM21} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         const added=(earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[];
-        expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves,...added].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
+        expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves,...added,...((infernoLineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
           expect(w.trigger?.slots).toContain(w.id);
           expect(w.trigger?.latest??Infinity).toBeLessThanOrEqual(b.limit);
