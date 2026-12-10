@@ -54,7 +54,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -75,7 +75,27 @@ function addEarlyReinforcements(m:Mission,key:string,version:CampaignBalanceVers
     .map(w=>w.trigger?{...w,trigger:triggers.get(w.trigger.id)!}:w)};
 }
 
+export const hasM16InfernoFormation=(id:string,difficulty:string)=>id==='M16'&&difficulty==='inferno';
+const m16InfernoGuard={
+  'M16-I-E05':[7,10], 'M16-I-E06':[11,10],
+  'M16-I-W01':[8,12], 'M16-I-W02':[10,12],
+} satisfies Record<string,Cell>;
+const m16GuardAt=(id:string)=>(m16InfernoGuard as Record<string,Cell>)[id];
+function m16InfernoFormation(m:Mission):Mission{
+  const guard=<T extends Placement>(slot:T):T=>{
+    const at=m16GuardAt(slot.id);
+    return at?{...slot,model:'K06',at:[...at]}:slot;
+  };
+  return {...m,enemies:m.enemies.map(guard),waves:m.waves.map(slot=>{
+    const at=m16GuardAt(slot.id);
+    if(!at||!slot.trigger)throw Error('M16 Inferno 増援枠の定義が無効です: '+slot.id);
+    const [x,y]=at;
+    return {...guard(slot),alternatives:[[x+1,y],[x-1,y],[x,y-1]],round:2,
+      trigger:{...slot.trigger,earliest:2,latest:2}};
+  })};
+}
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM16InfernoFormation(id,difficulty))return 30;
   if(hasEarlyReinforcements(id,difficulty))return 29;
   if(Object.hasOwn(infernoM21,difficulty+'/'+id))return 28;
   if(Object.hasOwn(regroupedM14M20,difficulty+'/'+id))return 27;
@@ -134,6 +154,8 @@ const finalInfernoTuning={
   'M40-2-I-E01':{model:'B04',hpFactor:0.9,atkFactor:0.36,defenseReduction:10},
 } as const;
 export function campaignEnemyStats(p:Pick<Placement,'id'|'model'>,d:string,version?:CampaignBalanceVersion){
+  if(version===30&&d==='inferno'&&((p.id==='M16-I-E01'&&p.model==='K21')||(p.id==='M16-I-E02'&&p.model==='K22')))
+    return {model:p.model,hpFactor:1.3,atkFactor:1.1,defenseReduction:0};
   if(version===16&&d==='inferno'&&Object.hasOwn(finalInfernoTuning,p.id)){
     const tuning=finalInfernoTuning[p.id as keyof typeof finalInfernoTuning];
     return tuning.model===p.model?tuning:undefined;
@@ -158,6 +180,7 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
 }
 
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
+  if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
   // v6 remains available for M21 battles already started in the superseded draft.
   const patch=(version>=28?infernoM21[key]:undefined)??(version>=27?regroupedM14M20[key]:undefined)??(version>=26?normalM12M16[key]:undefined)??(version>=25?regroupedM14Inferno[key]:undefined)??(version>=24?regroupedM18M26M27[key]:undefined)??(version>=23?regroupedM28Inferno[key]:undefined)??(version>=22?regroupedM30Inferno[key]:undefined)??(version>=21?regroupedM31M32[key]:undefined)??(version>=20?regroupedM33[key]:undefined)??(version>=19?regroupedM34[key]:undefined)??(version>=18?regroupedM36[key]:undefined)??(version>=17?regroupedM38[key]:undefined)??(version>=12?confirmedM25[key]:undefined)??(version>=11?regroupedM30M34[key]:undefined)??(version>=10?regroupedM18[key]:undefined)??(version>=9?regroupedLateNormal[key]:undefined)??(version>=8?regroupedM28[key]:undefined)??(version>=7?regroupedM27[key]:undefined)??(version===6?expandedM21[key]:undefined)??(version>=5?regroupedM21[key]:undefined)??(version>=4?regroupedM10[key]:undefined)??(version>=3?groupCombat[key]:undefined)??(version>=2?finalized[key]:undefined)??patches[key];
