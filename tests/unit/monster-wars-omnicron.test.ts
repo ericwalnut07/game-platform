@@ -28,7 +28,9 @@ it('spawns the Inferno M38 boss at the end of round six with 28 occupied cells a
   const b=act({...prev,side:'enemy'},command(prev,{type:'end'}))!;
   const u=b.units.find(u=>u.model==='R20')!;
   expect(b.round).toBe(7);
-  expect(u.at).toEqual([13,14]);
+  // The revision 51 flank wave reserves the nominal anchor in this fixture.
+  // Keep the actual fallback distinct from the authored slot.
+  expect(u.at).toEqual([15,15]);
   expect(b.spawned).toContain(u.id);
   expect(cellsOf(u).filter(c=>c.layer==='ground')).toHaveLength(16);
   expect(cellsOf(u).filter(c=>c.layer==='air')).toHaveLength(12);
