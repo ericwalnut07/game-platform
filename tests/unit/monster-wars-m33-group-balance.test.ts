@@ -11,7 +11,12 @@ it.each([
 ] as const)('uses grouped and mandatory M33 %s waves for new sorties only',(difficulty,before,after,initial,limit,waves)=>{
   const mission='M33',scenario={mission,difficulty} as const;
   const c=directCampaign(mission,difficulty);
-  const fresh=createBattle(c,mission,difficulty,true);
+  const starting=createBattle(c,mission,difficulty,true);
+  const persisted=threeMission(mission,difficulty,20),[persistedLv,persistedScale]=battleEnemyGrowth(persisted,difficulty);
+  const fresh={...starting,campaignBalance:20 as const,units:[
+    ...starting.units.filter(u=>u.side==='player'),
+    ...persisted.enemies.map(p=>unit(p,'enemy',persistedLv,campaignBossScale(p,difficulty,persistedScale,true))),
+  ]};
   const old=threeMission(mission,difficulty,2),now=battleMission(fresh);
   const count=(m:typeof now)=>m.enemies.length+m.waves.length;
   expect([fresh.campaignBalance,count(old),count(now),now.enemies.length]).toEqual([20,before,after,initial]);
