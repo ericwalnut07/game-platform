@@ -7,7 +7,7 @@ const url=pathToFileURL(resolve('dist/monster-wars-official-internal/index.html'
 const browser=await chromium.launch(process.env.MONSTER_WARS_CHROMIUM?{executablePath:process.env.MONSTER_WARS_CHROMIUM}:undefined);
 const click=(page,name)=>page.getByRole('button',{name,exact:true}).click();
 const cases=[
-  ['M26','normal','R17'], ['M28','hard','R19'], ['M35','hard','K23'], ['M37','hard','K26'], ['M38','inferno','R06'], ['M39','inferno','R20'],
+  ['M26','normal','R17'], ['M28','hard','R19'], ['M35','hard','K23'], ['M37','hard','K26'], ['M38','inferno','R10'], ['M39','inferno','R20'],
   ['M40','inferno','resistStriker'],
 ];
 try{
@@ -74,7 +74,9 @@ try{
         assert.equal(battle.difficulty,difficulty);
         assert.ok(battle.units.some(unit=>unit.side==='enemy'&&unit.model===model&&unit.weapons.length>0));
         if(mission==='M38'){
-          assert.equal(battle.campaignBalance,17);
+          // Inferno rev51 keeps R10 as an armed initial unit; R06 and R20 are reinforcements.
+          assert.equal(battle.campaignBalance,51);
+          assert.ok(!battle.units.some(unit=>unit.model==='R06'));
           assert.ok(!battle.units.some(unit=>unit.model==='R20'));
         }
         if(mission==='M35')assert.ok(battle.units.some(unit=>unit.side==='player'&&unit.model==='heavyInfantry'&&unit.weapons.includes('heavyRifle')));
