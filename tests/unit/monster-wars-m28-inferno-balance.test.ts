@@ -9,8 +9,16 @@ it('groups M28 Inferno escorts without changing the carrier or existing saves',(
   const mission='M28',difficulty='inferno',scenario={mission,difficulty} as const;
   const campaign=directCampaign(mission,difficulty);
   const fresh=createBattle(campaign,mission,difficulty,true);
-  const old=threeMission(mission,difficulty,2),now=battleMission(fresh);
-  expect([fresh.campaignBalance,now.enemies.length,now.waves.length]).toEqual([23,7,10]);
+  const old=threeMission(mission,difficulty,2),now=threeMission(mission,difficulty,23),current=battleMission(fresh);
+  expect([now.enemies.length,now.waves.length]).toEqual([7,10]);
+  expect([fresh.campaignBalance,current.enemies.length,current.waves.length]).toEqual([44,7,12]);
+  expect(current.enemies.find(u=>u.model==='R19')?.at).toEqual([12,3]);
+  expect(current.waves.reduce<Record<number,number>>((n,w)=>{
+    expect(w.required).toBe(false);
+    n[w.round]=(n[w.round]??0)+1;
+    return n;
+  },{})).toEqual({1:6,3:3,5:3});
+  expect(current).toEqual({...now,enemies:current.enemies,waves:current.waves});
   expect([now.goal,now.limit,now.defeatTargets,now.terrain,now.deployment,now.carrierGeneration])
     .toEqual(['boss',24,old.defeatTargets,old.terrain,old.deployment,old.carrierGeneration]);
   const initialCarrier=old.enemies.find(u=>u.model==='R19')!;
@@ -27,7 +35,11 @@ it('groups M28 Inferno escorts without changing the carrier or existing saves',(
     ...old.enemies.map(p=>unit(p,'enemy',lv,campaignBossScale(p,difficulty,scale,true))),
     ...fresh.units.filter(u=>u.side==='player'),
   ]};
-  for(const [state,layout] of [[previous,old],[fresh,now]] as const){
+  const intervening={...fresh,campaignBalance:23 as const,units:[
+    ...now.enemies.map(p=>unit(p,'enemy',lv,campaignBossScale(p,difficulty,scale,true))),
+    ...fresh.units.filter(u=>u.side==='player'),
+  ]};
+  for(const [state,layout] of [[previous,old],[intervening,now],[fresh,current]] as const){
     const resumed=decode(encode({campaign:{...campaign,nextBattle:2},battle:state},'m28-group-revision',undefined,scenario),'official',scenario).payload.battle!;
     expect(resumed).toEqual(state);
     expect(battleMission(resumed)).toEqual(layout);
