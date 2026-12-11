@@ -1,3 +1,4 @@
+import lateEscapeDefense from '../../../docs/monster-wars/campaign-balance-v55-inferno.json';
 import bossSupport from '../../../docs/monster-wars/campaign-balance-v53-inferno.json';
 import lateDefenders from '../../../docs/monster-wars/campaign-balance-v52-inferno.json';
 import lateRecoveryInfernoData from '../../../docs/monster-wars/campaign-balance-v51-inferno.json';
@@ -77,7 +78,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -231,8 +232,11 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
   return {...m,enemies:m.enemies.map(slot=>slot.id===m.defenseLine?.target?{...slot,at:[...infernoEscorts.m37.target]}:slot),
     waves:infernoEscorts.m37.waves};
 }
+const revisedM37=lateEscapeDefense.m37 as unknown as {enemies:Placement[];waves:Spawn[];hpFactor:number};
+export const hasInfernoM37Review=(id:string,difficulty:string)=>id==='M37'&&difficulty==='inferno';
 export const hasInfernoFusionReview=(id:string,difficulty:string)=>id==='M40'&&difficulty==='inferno';
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasInfernoM37Review(id,difficulty))return 55;
   if(hasInfernoFusionReview(id,difficulty))return 54;
   if(hasM17M19InfernoReview(id,difficulty))return 41;
   if(hasEndgameInfernoReview(id,difficulty))return 50;
@@ -316,6 +320,8 @@ const finalInfernoTuning={
   'M40-2-I-E01':{model:'B04',hpFactor:0.9,atkFactor:0.36,defenseReduction:10},
 } as const;
 export function campaignEnemyStats(p:Pick<Placement,'id'|'model'>,d:string,version?:CampaignBalanceVersion){
+  if(version===55&&d==='inferno'&&p.id==='M37-I-E01'&&p.model==='K26')
+    return {model:p.model,hpFactor:revisedM37.hpFactor,atkFactor:1,defenseReduction:0};
   if((version===30||version===32||version===38)&&d==='inferno'&&((p.id==='M16-I-E01'&&p.model==='K21')||(p.id==='M16-I-E02'&&p.model==='K22')))
     return {model:p.model,hpFactor:1.3,atkFactor:1.1,defenseReduction:0};
   if((version===16||(version===54&&p.id==='M40-2-I-E01'))&&d==='inferno'&&Object.hasOwn(finalInfernoTuning,p.id)){
@@ -342,6 +348,10 @@ export function campaignPartBaseHp(p:Placement,d:string,version?:CampaignBalance
 }
 
 export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,version:CampaignBalanceVersion=campaignBalanceVersionFor(id,d)):Mission{
+  if(version===55&&hasInfernoM37Review(id,d)){
+    const base=campaignBattleLayout(m,id,d,32);
+    return {...base,enemies:revisedM37.enemies,waves:revisedM37.waves};
+  }
   if(version===54&&d==='inferno'&&(id==='M40-1'||id==='M40-2'))return campaignBattleLayout(m,id,d,16);
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);

@@ -127,6 +127,29 @@ describe('mission-specific campaign balance',()=>{
     }
     for(const d of ['normal','hard'] as const)expect(createBattle(directCampaign(mission,d),mission,d,true).campaignBalance).not.toBe(52);
   });
+  it('applies revision 55 to new M37 Inferno sorties only',()=>{
+    const scenario={mission:'M37',difficulty:'inferno'} as const;
+    const c=directCampaign(scenario.mission,scenario.difficulty);
+    const fresh=createBattle(c,scenario.mission,scenario.difficulty,true);
+    const past=threeMission(scenario.mission,scenario.difficulty,32), current=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(55);
+    expect(current).toEqual({...past,enemies:current.enemies,waves:current.waves});
+    expect(current.enemies).toHaveLength(past.enemies.length);
+    expect(current.waves).toHaveLength(past.waves.length+2);
+    const [lv,scale]=battleEnemyGrowth(past,scenario.difficulty);
+    const oldUnits=past.enemies.map(p=>unit(p,'enemy',lv,campaignBossScale(p,scenario.difficulty,scale,true)));
+    const old={...fresh,campaignBalance:32 as const,units:[...fresh.units.filter(u=>u.side==='player'),...oldUnits]};
+    const prev=oldUnits.find(u=>u.id===past.defenseLine!.target)!;
+    const boss=fresh.units.find(u=>u.id===prev.id)!;
+    expect(boss).toEqual({...prev,hp:Math.floor(prev.hp*1.2),maxHp:Math.floor(prev.maxHp*1.2)});
+    for(const battle of [fresh,old]){
+      const data=encode({campaign:{...c,nextBattle:2},battle},'m37-check',undefined,scenario);
+      expect(decode(data,'official',scenario).payload.battle).toEqual(battle);
+    }
+    for(const d of ['normal','hard'] as const)
+      expect(createBattle(directCampaign('M37',d),'M37',d,true).campaignBalance).not.toBe(55);
+  });
+
   it('applies revision 51 only to new M38 Inferno sorties',()=>{
     const [mission,base,initial,waves,limit,counts]=['M38', 17, 3, 23, 28, [1, 1, 1, 7, 1, 1, 1, 1, 1, 1, 1, 1, 5]] as const;
     const difficulty='inferno',scenario={mission,difficulty} as const;
@@ -579,7 +602,7 @@ describe('mission-specific campaign balance',()=>{
         const a=threeMission(id,d,false),b=threeMission(id,d);
         const p=({...manifest,...finalized,...grouped,...regrouped,...regroupedM21,...regroupedM27,...regroupedM28,...regroupedLateNormal,...regroupedM18,...regroupedM30M34,...confirmedM25,...regroupedM38,...regroupedM36,...regroupedM34,...regroupedM33,...regroupedM31M32,...regroupedM30Inferno,...regroupedM28Inferno,...regroupedM18M26M27,...regroupedM14Inferno,...normalM12M16,...regroupedM14M20,...infernoM21} as Record<string,{remove:string[];delay:Record<string,number>;retime:Record<string,number>;repose:Record<string,number[]>}>)[d+'/'+id];
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
-        const escorts=d==='inferno'?(id==='M16'?infernoEscorts.initialM16:id==='M37'?infernoEscorts.m37.waves.filter(w=>w.id.includes('-extra')):[]):[];
+        const escorts=d==='inferno'?(id==='M16'?infernoEscorts.initialM16:id==='M37'?[...infernoEscorts.m37.waves.filter(w=>w.id.includes('-extra')),{id:'M37-I-extra11'},{id:'M37-I-extra12'}]:[]):[];
         const next=(m09M12Lineups as Record<string,{additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}>)[d+'/'+id]??(d==='inferno'&&id==='M15'?m15InfernoLineup as {additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}:undefined);
         const m16=d==='inferno'&&id==='M16'?m16Review:undefined;
         const m18=d==='inferno'&&id==='M18'?m18Review:undefined;
