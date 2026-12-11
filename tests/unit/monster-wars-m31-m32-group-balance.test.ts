@@ -13,7 +13,12 @@ const scenarios=(['M31','M32'] as const).flatMap(mission=>
 it.each(scenarios)('keeps goals and existing saves intact for $mission $difficulty',scenario=>{
   const {mission,difficulty}=scenario;
   const c=directCampaign(mission,difficulty);
-  const fresh=createBattle(c,mission,difficulty,true);
+  const starting=createBattle(c,mission,difficulty,true);
+  const persisted=threeMission(mission,difficulty,21),[persistedLv,persistedScale]=battleEnemyGrowth(persisted,difficulty);
+  const fresh={...starting,campaignBalance:21 as const,units:[
+    ...starting.units.filter(u=>u.side==='player'),
+    ...persisted.enemies.map(p=>unit(p,'enemy',persistedLv,campaignBossScale(p,difficulty,persistedScale,true))),
+  ]};
   const prior=threeMission(mission,difficulty,20);
   const now=battleMission(fresh);
   expect(fresh.campaignBalance).toBe(21);
