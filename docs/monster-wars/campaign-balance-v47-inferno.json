@@ -1,0 +1,365 @@
+{
+  "M27": {
+    "base": 24,
+    "placements": {
+      "M27-I-E01": {
+        "at": [
+          17,
+          6
+        ]
+      },
+      "M27-I-E05": {
+        "model": "R10",
+        "at": [
+          5,
+          19
+        ]
+      },
+      "M27-I-E11": {
+        "at": [
+          17,
+          17
+        ]
+      },
+      "M27-I-E14": {
+        "model": "R04",
+        "at": [
+          6,
+          18
+        ]
+      },
+      "M27-I-W01": {
+        "at": [
+          6,
+          11
+        ],
+        "alternatives": [
+          [
+            7,
+            11
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            10
+          ]
+        ]
+      },
+      "M27-I-W02": {
+        "at": [
+          19,
+          11
+        ],
+        "alternatives": [
+          [
+            20,
+            11
+          ],
+          [
+            18,
+            11
+          ],
+          [
+            19,
+            10
+          ]
+        ]
+      },
+      "M27-I-W04": {
+        "model": "R04"
+      },
+      "M27-I-E07": {
+        "at": [
+          6,
+          2
+        ],
+        "alternatives": [
+          [
+            7,
+            2
+          ],
+          [
+            5,
+            2
+          ],
+          [
+            6,
+            1
+          ]
+        ]
+      },
+      "M27-I-W07": {
+        "at": [
+          5,
+          8
+        ],
+        "alternatives": [
+          [
+            6,
+            8
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            5,
+            7
+          ]
+        ]
+      },
+      "M27-I-W08": {
+        "at": [
+          19,
+          12
+        ],
+        "alternatives": [
+          [
+            20,
+            12
+          ],
+          [
+            18,
+            12
+          ],
+          [
+            19,
+            11
+          ]
+        ]
+      },
+      "M27-I-E10": {
+        "at": [
+          3,
+          22
+        ],
+        "alternatives": [
+          [
+            4,
+            22
+          ],
+          [
+            2,
+            22
+          ],
+          [
+            3,
+            21
+          ]
+        ]
+      },
+      "M27-I-E13": {
+        "at": [
+          22,
+          6
+        ],
+        "alternatives": [
+          [
+            23,
+            6
+          ],
+          [
+            21,
+            6
+          ],
+          [
+            22,
+            5
+          ]
+        ]
+      },
+      "M27-I-E17": {
+        "model": "R06"
+      },
+      "M27-I-W09": {
+        "at": [
+          5,
+          12
+        ],
+        "alternatives": [
+          [
+            6,
+            12
+          ],
+          [
+            4,
+            12
+          ],
+          [
+            5,
+            11
+          ]
+        ]
+      },
+      "M27-I-W12": {
+        "at": [
+          5,
+          13
+        ],
+        "alternatives": [
+          [
+            6,
+            13
+          ],
+          [
+            4,
+            13
+          ],
+          [
+            5,
+            12
+          ]
+        ]
+      },
+      "M27-I-E15": {
+        "at": [
+          18,
+          20
+        ],
+        "alternatives": [
+          [
+            19,
+            20
+          ],
+          [
+            17,
+            20
+          ],
+          [
+            18,
+            19
+          ]
+        ]
+      }
+    },
+    "windows": {
+      "M27-I-wave01": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 4
+      },
+      "M27-I-E04-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M27-I-E07-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M27-I-E09-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M27-I-E12-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M27-I-wave02": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 6
+      },
+      "M27-I-E08-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M27-I-E10-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M27-I-E13-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M27-I-E17-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M27-I-wave03": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 9
+      },
+      "M27-I-E02-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M27-I-E03-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M27-I-E06-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M27-I-E15-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      }
+    },
+    "additions": [
+      {
+        "id": "M27-I-extra25",
+        "model": "R10",
+        "at": [
+          17,
+          12
+        ],
+        "alternatives": [
+          [
+            18,
+            13
+          ],
+          [
+            16,
+            12
+          ],
+          [
+            19,
+            13
+          ]
+        ],
+        "wave": "M27-I-wave01"
+      },
+      {
+        "id": "M27-I-extra26",
+        "model": "R04",
+        "at": [
+          17,
+          10
+        ],
+        "alternatives": [
+          [
+            18,
+            10
+          ],
+          [
+            16,
+            10
+          ],
+          [
+            17,
+            9
+          ]
+        ],
+        "wave": "M27-I-wave02"
+      }
+    ],
+    "initialAdditions": []
+  }
+}
