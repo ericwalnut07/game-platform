@@ -1,0 +1,372 @@
+{
+  "M30": {
+    "base": 22,
+    "placements": {
+      "M30-I-E02": {
+        "at": [
+          11,
+          4
+        ]
+      },
+      "M30-I-E05": {
+        "at": [
+          13,
+          5
+        ]
+      },
+      "M30-I-E12": {
+        "model": "R04",
+        "at": [
+          8,
+          10
+        ]
+      },
+      "M30-I-E14": {
+        "at": [
+          10,
+          9
+        ]
+      },
+      "M30-I-E13": {
+        "model": "R06",
+        "at": [
+          9,
+          12
+        ],
+        "alternatives": [
+          [
+            10,
+            12
+          ],
+          [
+            8,
+            12
+          ],
+          [
+            9,
+            11
+          ]
+        ]
+      },
+      "M30-I-W01": {
+        "at": [
+          8,
+          11
+        ],
+        "alternatives": [
+          [
+            9,
+            11
+          ],
+          [
+            7,
+            11
+          ],
+          [
+            8,
+            10
+          ]
+        ]
+      },
+      "M30-I-W05": {
+        "at": [
+          10,
+          12
+        ],
+        "alternatives": [
+          [
+            11,
+            12
+          ],
+          [
+            9,
+            12
+          ],
+          [
+            10,
+            11
+          ]
+        ]
+      },
+      "M30-I-W08": {
+        "at": [
+          14,
+          14
+        ],
+        "alternatives": [
+          [
+            15,
+            14
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            13
+          ]
+        ]
+      },
+      "M30-I-W09": {
+        "at": [
+          8,
+          14
+        ],
+        "alternatives": [
+          [
+            9,
+            14
+          ],
+          [
+            7,
+            14
+          ],
+          [
+            8,
+            13
+          ]
+        ]
+      },
+      "M30-I-W10": {
+        "model": "R10",
+        "at": [
+          8,
+          12
+        ],
+        "alternatives": [
+          [
+            9,
+            12
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            8,
+            11
+          ]
+        ]
+      },
+      "M30-I-W11": {
+        "model": "R04",
+        "at": [
+          10,
+          12
+        ],
+        "alternatives": [
+          [
+            11,
+            12
+          ],
+          [
+            9,
+            12
+          ],
+          [
+            10,
+            11
+          ]
+        ]
+      }
+    },
+    "windows": {
+      "M30-I-W01-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-W02-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-W03-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-W04-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-E01-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-E04-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-E08-balance": {
+        "round": 4,
+        "earliest": 4,
+        "latest": 4
+      },
+      "M30-I-E06-balance": {
+        "round": 6,
+        "earliest": 6,
+        "latest": 6
+      },
+      "M30-I-E10-balance": {
+        "round": 6,
+        "earliest": 6,
+        "latest": 6
+      },
+      "M30-I-E15-balance": {
+        "round": 6,
+        "earliest": 6,
+        "latest": 6
+      },
+      "M30-I-W05-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M30-I-W06-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M30-I-W07-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M30-I-W08-balance": {
+        "round": 7,
+        "earliest": 7,
+        "latest": 7
+      },
+      "M30-I-W09-balance": {
+        "round": 10,
+        "earliest": 10,
+        "latest": 10
+      },
+      "M30-I-W10-balance": {
+        "round": 10,
+        "earliest": 10,
+        "latest": 10
+      },
+      "M30-I-W11-balance": {
+        "round": 10,
+        "earliest": 10,
+        "latest": 10
+      },
+      "M30-I-W12-balance": {
+        "round": 10,
+        "earliest": 10,
+        "latest": 10
+      }
+    },
+    "additions": [
+      {
+        "id": "M30-I-extra23",
+        "model": "R10",
+        "at": [
+          12,
+          16
+        ],
+        "alternatives": [
+          [
+            13,
+            16
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            12,
+            15
+          ]
+        ],
+        "wave": "M30-I-W01-balance"
+      },
+      {
+        "id": "M30-I-extra24",
+        "model": "R04",
+        "at": [
+          12,
+          13
+        ],
+        "alternatives": [
+          [
+            13,
+            13
+          ],
+          [
+            11,
+            13
+          ],
+          [
+            12,
+            12
+          ]
+        ],
+        "wave": "M30-I-W01-balance"
+      },
+      {
+        "id": "M30-I-extra25",
+        "model": "R12",
+        "at": [
+          12,
+          16
+        ],
+        "alternatives": [
+          [
+            13,
+            16
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            12,
+            15
+          ]
+        ],
+        "wave": "M30-I-W01-balance"
+      },
+      {
+        "id": "M30-I-extra26",
+        "model": "R10",
+        "at": [
+          11,
+          15
+        ],
+        "alternatives": [
+          [
+            12,
+            15
+          ],
+          [
+            10,
+            15
+          ],
+          [
+            11,
+            14
+          ]
+        ],
+        "wave": "M30-I-E06-balance"
+      }
+    ],
+    "initialAdditions": [
+      {
+        "id": "M30-I-extraE6",
+        "model": "R10",
+        "at": [
+          10,
+          14
+        ],
+        "facing": 2
+      }
+    ]
+  }
+}
