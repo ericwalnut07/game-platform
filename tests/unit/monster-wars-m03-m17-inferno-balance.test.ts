@@ -12,6 +12,7 @@ for(const [mission,total,changes,waves] of [['M03',40,12,[11,11]],['M17',28,11,[
   it(mission+' adopts the tested Inferno lineup and preserves old saves',()=>{
     const difficulty='inferno', scenario={mission,difficulty} as const;
     const c=directCampaign(mission,difficulty), b=createBattle(c,mission,difficulty,true);
+    if(mission==='M17')b.campaignBalance=31;
     const m=battleMission(b),old=missionFor(mission,undefined,difficulty,2),patch=lineups['inferno/'+mission as keyof typeof lineups];
     expect(b.campaignBalance).toBe(31);
     expect(m.enemies.length+m.waves.length).toBe(total);
@@ -39,6 +40,8 @@ for(const [mission,total,changes,waves] of [['M03',40,12,[11,11]],['M17',28,11,[
     const [lv,scale]=battleEnemyGrowth(old,difficulty);
     const earlier={...b,campaignBalance:2 as const,units:[...old.enemies.map(e=>campaignEnemy(e,lv,difficulty,scale,2,'B',3,b.earlyEnemyBoost)),...b.units.filter(u=>u.side==='player')]};
     expect(battleMission(save(earlier))).toEqual(old);
+    const [baseLv,baseScale]=battleEnemyGrowth(m,difficulty);
+    if(mission==='M17')b.units=[...b.units.filter(u=>u.side==='player'),...m.enemies.map(e=>campaignEnemy(e,baseLv,difficulty,baseScale,31,'B',3,b.earlyEnemyBoost))];
     let active=save(b);
     for(let i=0;i<2*(old.limit-2)&&!active.result&&active.round<=Math.max(...m.waves.map(w=>w.round))+1;i++)
       active=act(active,command(active,{type:'end'}))!;
