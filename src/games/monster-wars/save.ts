@@ -1,4 +1,4 @@
-import { earlyEnemyBoostFor, hasEarlyReinforcements, hasM16InfernoFormation, hasInfernoLineup, hasInfernoEscortRevision, hasM04Lineup, hasM05M08Lineup, hasM09M12Lineup, hasM15InfernoLineup, hasM13M14InfernoReview, hasM18InfernoReview, hasM20InfernoReview, hasM24InfernoReview, hasM17M19InfernoReview, hasM16InfernoReview } from './campaign-balance';
+import { earlyEnemyBoostFor, hasEarlyReinforcements, hasM16InfernoFormation, hasInfernoLineup, hasInfernoEscortRevision, hasM04Lineup, hasM05M08Lineup, hasM09M12Lineup, hasM15InfernoLineup, hasM13M14InfernoReview, hasM18InfernoReview, hasM20InfernoReview, hasM24InfernoReview, hasM22M23InfernoReview, hasM17M19InfernoReview, hasM16InfernoReview } from './campaign-balance';
 import { compatibleMagazines, magazineIds } from './magazines';
 import { omnicronOrgan } from './omnicron';
 import { genesionForms } from './genesion-forms';
@@ -83,13 +83,14 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   const m=battleMission(b);
   if(b.earlyEnemyBoost!==undefined&&(c.edition!=='official'||!m.formal||b.earlyEnemyBoost!==1||earlyEnemyBoostFor(m.number,b.difficulty)!==1))return false;
   if(b.growthCurve!==undefined&&b.growthCurve!=='B')return false;
-  if(b.campaignBalance!==undefined&&((b.campaignBalance!==1&&b.campaignBalance!==2&&b.campaignBalance!==3&&b.campaignBalance!==4&&b.campaignBalance!==5&&b.campaignBalance!==6&&b.campaignBalance!==7&&b.campaignBalance!==8&&b.campaignBalance!==9&&b.campaignBalance!==10&&b.campaignBalance!==11&&b.campaignBalance!==12&&b.campaignBalance!==13&&b.campaignBalance!==14&&b.campaignBalance!==15&&b.campaignBalance!==16&&b.campaignBalance!==17&&b.campaignBalance!==18&&b.campaignBalance!==19&&b.campaignBalance!==20&&b.campaignBalance!==21&&b.campaignBalance!==22&&b.campaignBalance!==23&&b.campaignBalance!==24&&b.campaignBalance!==25&&b.campaignBalance!==26&&b.campaignBalance!==27&&b.campaignBalance!==28&&b.campaignBalance!==29&&b.campaignBalance!==30&&b.campaignBalance!==31&&b.campaignBalance!==32&&b.campaignBalance!==33&&b.campaignBalance!==34&&b.campaignBalance!==35&&b.campaignBalance!==36&&b.campaignBalance!==37&&b.campaignBalance!==38&&b.campaignBalance!==39&&b.campaignBalance!==40&&b.campaignBalance!==41&&b.campaignBalance!==42)||c.edition!=='official'))return false;
+  if(b.campaignBalance!==undefined&&((b.campaignBalance!==1&&b.campaignBalance!==2&&b.campaignBalance!==3&&b.campaignBalance!==4&&b.campaignBalance!==5&&b.campaignBalance!==6&&b.campaignBalance!==7&&b.campaignBalance!==8&&b.campaignBalance!==9&&b.campaignBalance!==10&&b.campaignBalance!==11&&b.campaignBalance!==12&&b.campaignBalance!==13&&b.campaignBalance!==14&&b.campaignBalance!==15&&b.campaignBalance!==16&&b.campaignBalance!==17&&b.campaignBalance!==18&&b.campaignBalance!==19&&b.campaignBalance!==20&&b.campaignBalance!==21&&b.campaignBalance!==22&&b.campaignBalance!==23&&b.campaignBalance!==24&&b.campaignBalance!==25&&b.campaignBalance!==26&&b.campaignBalance!==27&&b.campaignBalance!==28&&b.campaignBalance!==29&&b.campaignBalance!==30&&b.campaignBalance!==31&&b.campaignBalance!==32&&b.campaignBalance!==33&&b.campaignBalance!==34&&b.campaignBalance!==35&&b.campaignBalance!==36&&b.campaignBalance!==37&&b.campaignBalance!==38&&b.campaignBalance!==39&&b.campaignBalance!==40&&b.campaignBalance!==41&&b.campaignBalance!==42&&b.campaignBalance!==43)||c.edition!=='official'))return false;
   if(b.campaignBalance===29&&!hasEarlyReinforcements(b.mission,b.difficulty))return false;
   if(b.campaignBalance===30&&!hasM16InfernoFormation(b.mission,b.difficulty))return false;
   if(b.campaignBalance===31&&!hasInfernoLineup(b.mission,b.difficulty))return false;
   if(b.campaignBalance===32&&!hasInfernoEscortRevision(b.mission,b.difficulty))return false;
   if(b.campaignBalance===33&&!hasM04Lineup(b.mission,b.difficulty))return false;
   if(b.campaignBalance===41&&!hasM17M19InfernoReview(b.mission,b.difficulty))return false;
+  if(b.campaignBalance===43&&!hasM22M23InfernoReview(b.mission,b.difficulty))return false;
   if(b.campaignBalance===42&&!hasM24InfernoReview(b.mission,b.difficulty))return false;
   if(b.campaignBalance===40&&!hasM20InfernoReview(b.mission,b.difficulty))return false;
   if(b.campaignBalance===39&&!hasM18InfernoReview(b.mission,b.difficulty))return false;
