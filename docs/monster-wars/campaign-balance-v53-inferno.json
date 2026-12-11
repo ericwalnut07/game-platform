@@ -1,0 +1,344 @@
+{
+  "M32": {
+    "base": 21,
+    "placements": {
+      "M32-I-E01": {
+        "at": [
+          17,
+          10
+        ]
+      },
+      "M32-I-E03": {
+        "at": [
+          7,
+          15
+        ]
+      },
+      "M32-I-E06": {
+        "at": [
+          20,
+          13
+        ]
+      },
+      "M32-I-E09": {
+        "model": "R04",
+        "at": [
+          15,
+          12
+        ]
+      },
+      "M32-I-E10": {
+        "at": [
+          17,
+          13
+        ]
+      },
+      "M32-I-E02": {
+        "at": [
+          14,
+          12
+        ],
+        "alternatives": [
+          [
+            15,
+            12
+          ],
+          [
+            13,
+            12
+          ],
+          [
+            14,
+            11
+          ]
+        ]
+      },
+      "M32-I-E04": {
+        "at": [
+          9,
+          15
+        ],
+        "alternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            8,
+            15
+          ],
+          [
+            9,
+            14
+          ]
+        ]
+      },
+      "M32-I-W01": {
+        "at": [
+          12,
+          14
+        ],
+        "alternatives": [
+          [
+            13,
+            14
+          ],
+          [
+            11,
+            14
+          ],
+          [
+            12,
+            13
+          ]
+        ]
+      },
+      "M32-I-W02": {
+        "model": "R06",
+        "at": [
+          7,
+          19
+        ],
+        "alternatives": [
+          [
+            8,
+            19
+          ],
+          [
+            6,
+            19
+          ],
+          [
+            7,
+            18
+          ]
+        ]
+      },
+      "M32-I-W03": {
+        "at": [
+          16,
+          14
+        ],
+        "alternatives": [
+          [
+            17,
+            14
+          ],
+          [
+            15,
+            14
+          ],
+          [
+            16,
+            13
+          ]
+        ]
+      },
+      "M32-I-W04": {
+        "at": [
+          19,
+          16
+        ],
+        "alternatives": [
+          [
+            20,
+            16
+          ],
+          [
+            18,
+            16
+          ],
+          [
+            19,
+            15
+          ]
+        ]
+      },
+      "M32-I-W05": {
+        "model": "R10",
+        "at": [
+          4,
+          19
+        ],
+        "alternatives": [
+          [
+            5,
+            19
+          ],
+          [
+            3,
+            19
+          ],
+          [
+            4,
+            18
+          ]
+        ]
+      },
+      "M32-I-W06": {
+        "at": [
+          22,
+          17
+        ],
+        "alternatives": [
+          [
+            23,
+            17
+          ],
+          [
+            21,
+            17
+          ],
+          [
+            22,
+            16
+          ]
+        ]
+      },
+      "M32-I-E05": {
+        "model": "R06",
+        "at": [
+          8,
+          15
+        ],
+        "alternatives": [
+          [
+            9,
+            15
+          ],
+          [
+            7,
+            15
+          ],
+          [
+            8,
+            14
+          ]
+        ]
+      },
+      "M32-I-E07": {
+        "at": [
+          10,
+          17
+        ],
+        "alternatives": [
+          [
+            11,
+            17
+          ],
+          [
+            9,
+            17
+          ],
+          [
+            10,
+            16
+          ]
+        ]
+      },
+      "M32-I-E08": {
+        "at": [
+          22,
+          12
+        ],
+        "alternatives": [
+          [
+            23,
+            12
+          ],
+          [
+            21,
+            12
+          ],
+          [
+            22,
+            11
+          ]
+        ]
+      }
+    },
+    "windows": {
+      "M32-I-E02-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M32-I-E04-balance": {
+        "round": 2,
+        "earliest": 2,
+        "latest": 2
+      },
+      "M32-I-W01-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-W02-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-W03-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-W04-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-W05-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-W06-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M32-I-E05-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      },
+      "M32-I-E07-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      },
+      "M32-I-E08-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      }
+    },
+    "additions": [
+      {
+        "id": "M32-I-extra12",
+        "model": "R04",
+        "at": [
+          20,
+          16
+        ],
+        "alternatives": [
+          [
+            21,
+            16
+          ],
+          [
+            19,
+            16
+          ],
+          [
+            20,
+            15
+          ]
+        ],
+        "wave": "M32-I-E02-balance"
+      }
+    ],
+    "initialAdditions": []
+  }
+}
