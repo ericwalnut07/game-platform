@@ -1,3 +1,5 @@
+import m20Review from '../../docs/monster-wars/campaign-balance-v40-m20-inferno.json';
+import m18Review from '../../docs/monster-wars/campaign-balance-v39-m18-inferno.json';
 import m16Review from '../../docs/monster-wars/campaign-balance-v38-m16-inferno.json';
 import reviewData from '../../docs/monster-wars/campaign-balance-v37-m13-m14-inferno.json';
 import m15InfernoLineup from '../../docs/monster-wars/campaign-balance-v36-m15-inferno.json';
@@ -38,6 +40,23 @@ import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
 
 describe('mission-specific campaign balance',()=>{
+  it('regroups M18 Inferno with four required reinforcements and preserves existing sorties',()=>{
+    const mission='M18',difficulty='inferno',scenario={mission,difficulty} as const;
+    const c=directCampaign(mission,difficulty), fresh=createBattle(c,mission,difficulty,true);
+    const baseline=threeMission(mission,difficulty,24), updated=battleMission(fresh);
+    expect(fresh.campaignBalance).toBe(39);
+    expect(updated.enemies).toEqual(baseline.enemies);
+    expect([updated.goal,updated.limit,updated.waves.length]).toEqual(['clear',18,31]);
+    expect(updated.waves.filter(slot=>slot.id.includes('-extra')).map(slot=>slot.round)).toEqual([2,2,4,4]);
+    expect(updated.waves.filter(slot=>slot.id.includes('-extra')).every(slot=>slot.required&&slot.trigger?.slots.includes(slot.id))).toBe(true);
+    expect(updated.waves.filter(slot=>/E0[123]$/.test(slot.id)).map(slot=>slot.round)).toEqual([7,7,7]);
+    const legacy={...fresh,campaignBalance:24 as const};
+    for(const b of [fresh,legacy]){
+      const saved=encode({campaign:{...c,nextBattle:2},battle:b},'m18-inferno',undefined,scenario);
+      expect(battleMission(decode(saved,'official',scenario).payload.battle!)).toEqual(b===fresh?updated:baseline);
+    }
+    for(const d of ['normal','hard'] as const)expect(createBattle(directCampaign(mission,d),mission,d,true).campaignBalance).not.toBe(39);
+  });
   it('stages newly opened M21 Inferno in groups and retains active save layouts',()=>{
     const scenario={mission:'M21',difficulty:'inferno'} as const;
     const c=directCampaign(scenario.mission,scenario.difficulty);
@@ -67,19 +86,23 @@ describe('mission-specific campaign balance',()=>{
     const c=directCampaign(scenario.mission,scenario.difficulty);
     const fresh=createBattle(c,scenario.mission,scenario.difficulty,true);
     const original=threeMission('M20','inferno',2), updated=battleMission(fresh);
-    expect(fresh.campaignBalance).toBe(27);
+    expect(fresh.campaignBalance).toBe(40);
+    const old27={...fresh,campaignBalance:27 as const};
+    expect(battleMission(old27)).toEqual(threeMission('M20','inferno',27));
+    expect(updated.waves.find(w=>w.id==='M20-I-W16')?.model).toBe('R05');
+    expect(updated.waves.find(w=>w.id==='M20-I-W10')?.priorityFacility).toBe('transport');
     expect([original.enemies.length,original.waves.length,updated.enemies.length,updated.waves.length]).toEqual([15,17,10,22]);
     expect([updated.goal,updated.limit,updated.escort,updated.deployment]).toEqual([original.goal,original.limit,original.escort,original.deployment]);
     expect(updated.waves.reduce<Record<number,number>>((total,w)=>{
       total[w.round]=(total[w.round]??0)+1;
       return total;
-    },{})).toEqual({3:4,4:2,5:2,6:5,8:1,9:3,10:1,12:4});
+    },{})).toEqual({3:4,4:2,5:2,6:5,7:1,9:4,10:4});
     const [lv,scale]=battleEnemyGrowth(original,'inferno');
     const previous={...fresh,campaignBalance:2 as const,units:[
       ...fresh.units.filter(u=>u.side==='player'),
       ...original.enemies.map(slot=>unit(slot,'enemy',lv,campaignBossScale(slot,'inferno',scale,true))),
     ]};
-    for(const state of [previous,fresh]){
+    for(const state of [previous,old27,fresh]){
       const restored=decode(encode({campaign:{...c,nextBattle:2},battle:state},'m20-inferno-group',undefined,scenario),'official',scenario).payload.battle!;
       expect(restored.campaignBalance).toBe(state.campaignBalance);
       expect(battleMission(restored)).toEqual(battleMission(state));
@@ -188,7 +211,9 @@ describe('mission-specific campaign balance',()=>{
         const escorts=d==='inferno'?(id==='M16'?infernoEscorts.initialM16:id==='M37'?infernoEscorts.m37.waves.filter(w=>w.id.includes('-extra')):[]):[];
         const next=(m09M12Lineups as Record<string,{additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}>)[d+'/'+id]??(d==='inferno'&&id==='M15'?m15InfernoLineup as {additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}:undefined);
         const m16=d==='inferno'&&id==='M16'?m16Review:undefined;
-        const added=[...(m16?.additions??[]),...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
+        const m18=d==='inferno'&&id==='M18'?m18Review:undefined;
+        const m20=d==='inferno'&&id==='M20'?m20Review:undefined;
+        const added=[...(m18?.additions??[]),...(m16?.additions??[]),...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves,...added,...escorts,...((infernoLineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
           expect(w.trigger?.slots).toContain(w.id);
@@ -197,9 +222,9 @@ describe('mission-specific campaign balance',()=>{
         const review=d==='inferno'?(reviewData as Record<string,{windows:Record<string,{round:number}>;placements:Record<string,{at?:number[]}>}>)[id]:undefined;
         for(const [slot,round] of Object.entries({...p?.delay,...p?.retime})){
           const w=b.waves.find(w=>w.id===slot), wave=w?.trigger?.id??'';
-          expect(w?.round, d+'/'+id+' '+slot).toBe(review?.windows[wave]?.round??next?.fixedWaveRounds?.[wave]??round);
+          expect(w?.round, d+'/'+id+' '+slot).toBe((m18?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??(m20?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??review?.windows[wave]?.round??next?.fixedWaveRounds?.[wave]??round);
         }
-        for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual(review?.placements[slot]?.at??at);
+        for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual((m20?.placements as Record<string,{at?:number[]}>|undefined)?.[slot]?.at??review?.placements[slot]?.at??at);
 
         for(const id of b.defeatTargets??[])expect([...b.enemies,...b.waves].some(u=>u.id===id)).toBe(true);
       }
