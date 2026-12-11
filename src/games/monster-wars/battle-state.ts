@@ -2,6 +2,7 @@ import {campaignBalanceVersionFor,campaignBossScale,campaignEnemyStats,campaignP
 import { isThreeDifficulty, officialEnemyLevel, officialEnemyScale } from './three-difficulty';
 import type { Fortification } from './fortifications';
 import { missionFortyStage } from './mission-forty';
+import { fusionEntryHpFloor } from './boss-balance';
 import { omnicronAttack } from './omnicron';
 import { genesionForms } from './genesion-forms';
 import type { BattleReport } from './battle-report';
@@ -130,11 +131,11 @@ export function advanceGenesionForm(u:Unit,b?:Battle){
       (u.parts.adaptationCore?'complete-fusion':'bio-rampage'):
       (u.parts.adaptationCore?'mechanical-rampage':'fusion-collapse');
     if(u.genesionForm==='complete-fusion'&&b?.mission==='M40'&&b.stage===2&&campaignEnemyStats(u,b.difficulty,b.campaignBalance)){
-      // Restore the original complete-fusion stats, keeping the remaining HP share.
+      // Restore the original stats; the new Inferno form also has a minimum entry HP.
       const mission=battleMission(b);
       const [lv,scale]=battleEnemyGrowth(mission,b.difficulty,b.rules);
       const original=campaignEnemy(u,lv,b.difficulty,scale,2,b.growthCurve??'legacy');
-      u.hp=Math.ceil(u.hp*original.maxHp/u.maxHp);
+      u.hp=Math.max(Math.ceil(u.hp*original.maxHp/u.maxHp),fusionEntryHpFloor(b,u,original.maxHp));
       u.maxHp=original.maxHp;
       u.atk=original.atk;
     }

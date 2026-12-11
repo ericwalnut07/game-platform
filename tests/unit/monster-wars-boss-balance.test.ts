@@ -117,7 +117,7 @@ it('starts new official battles on the tuned rules and preserves pre-existing of
     advanceMissionForty(resumed);
     expect(resumed.stage).toBe(2);
     expect(resumed.bossBalance).toBe(keepNew?1:undefined);
-    expect(resumed.campaignBalance).toBe(keepNew?16:undefined);
+    expect(resumed.campaignBalance).toBe(keepNew?54:undefined);
     expect(resumed.units.find(u=>u.model==='B04')).toMatchObject(keepNew?{hp:11705,maxHp:11705,atk:131}:{hp:14306,maxHp:14306,atk:401});
   }
 });
