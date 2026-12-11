@@ -2,7 +2,7 @@ import {expect,it} from 'vitest';
 import {fusionBodyDamageFactor} from '../../src/games/monster-wars/boss-balance';
 import {effectiveDefense} from '../../src/games/monster-wars/attack';
 import {campaignBalanceVersionFor,campaignBossScale} from '../../src/games/monster-wars/campaign-balance';
-import {advanceGenesionForm,advanceMissionForty,battleEnemyGrowth,battleMission,createBattle,unit} from '../../src/games/monster-wars/battle-state';
+import {advanceGenesionForm,advanceMissionForty,battleEnemyGrowth,battleMission,campaignEnemy,createBattle,unit} from '../../src/games/monster-wars/battle-state';
 import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {decode,encode} from '../../src/games/monster-wars/save';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
@@ -12,12 +12,12 @@ it('applies the Inferno tuning only to the three M39 boss slots in a new sortie'
   const {mission,difficulty}=scenario;
   const c=directCampaign(mission,difficulty),b=createBattle(c,mission,difficulty,true);
   const layout=threeMission(mission,difficulty,2);
-  expect(b.campaignBalance).toBe(16);
+  expect(b.campaignBalance).toBe(56);
   expect(battleMission(b)).toEqual(layout);
   const [lv,scale]=battleEnemyGrowth(layout,difficulty);
   const base=layout.enemies.map(p=>unit(p,'enemy',lv,campaignBossScale(p,difficulty,scale,true)));
   const factors=new Map([
-    ['M39-I-E01',[0.6,1-58/100,12]],['M39-I-E02',[0.5,1-70/100,15]],['M39-I-E03',[1-48/100,0.4,14]],
+    ['M39-I-E01',[.87,.6133,5]],['M39-I-E02',[.6667,.5333,10]],['M39-I-E03',[.68,.60,9]],
   ]);
   expect(base.filter(u=>factors.has(u.id))).toHaveLength(3);
   const old={...b,campaignBalance:2 as const,units:[...base,...b.units.filter(u=>u.side==='player')]};
@@ -30,7 +30,12 @@ it('applies the Inferno tuning only to the three M39 boss slots in a new sortie'
     expect(effectiveDefense(tuned,b)).toBe(Math.max(0,effectiveDefense(u)-conf[2]!));
     expect(effectiveDefense(tuned,old)).toBe(effectiveDefense(u));
   }
-  for(const battle of [b,old])
+  const previous={...b,campaignBalance:16 as const,units:[
+    ...layout.enemies.map(slot=>campaignEnemy(slot,lv,difficulty,scale,16)),...b.units.filter(u=>u.side==='player'),
+  ]};
+  expect(previous.units.find(u=>u.id==='M39-I-E01')?.hp).toBe(Math.floor(base[0]!.maxHp*.6));
+  expect(battleMission(previous)).toEqual(battleMission(b));
+  for(const battle of [b,old,previous])
     expect(decode(encode({campaign:{...c,nextBattle:2},battle},'m39-inferno',undefined,scenario),'official',scenario).payload.battle).toEqual(battle);
   expect(campaignBalanceVersionFor(mission,'normal')).toBe(14);
   expect(campaignBalanceVersionFor(mission,'hard')).toBe(15);
