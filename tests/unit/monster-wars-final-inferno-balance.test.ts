@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {fusionBodyDamageFactor} from '../../src/games/monster-wars/boss-balance';
 import {effectiveDefense} from '../../src/games/monster-wars/attack';
 import {campaignBalanceVersionFor,campaignBossScale} from '../../src/games/monster-wars/campaign-balance';
 import {advanceGenesionForm,advanceMissionForty,battleEnemyGrowth,battleMission,createBattle,unit} from '../../src/games/monster-wars/battle-state';
@@ -40,10 +41,11 @@ it('inherits M40 Inferno stage 2 tuning only on a new sortie and restores Comple
   const scenario={mission:'M40',difficulty:'inferno'} as const;
   const c=directCampaign(scenario.mission,scenario.difficulty),b=createBattle(c,scenario.mission,scenario.difficulty,true);
   const old={...structuredClone(b),campaignBalance:2 as const};
-  expect(b.campaignBalance).toBe(16);
+  const previous={...structuredClone(b),campaignBalance:16 as const};
+  expect(b.campaignBalance).toBe(54);
   expect(b.units).toEqual(old.units);
   expect(battleMission(b)).toEqual(battleMission(old));
-  for(const battle of [b,old]){
+  for(const battle of [b,old,previous]){
     battle.result='win';advanceMissionForty(battle);
     expect(decode(encode({campaign:{...c,nextBattle:2},battle},'m40-inferno',undefined,scenario),'official',scenario).payload.battle).toEqual(battle);
   }
@@ -62,6 +64,23 @@ it('inherits M40 Inferno stage 2 tuning only on a new sortie and restores Comple
   boss.hp=100;advanceGenesionForm(boss,b);
   expect(boss.genesionForm).toBe('complete-fusion');
   expect(boss.maxHp).toBe(base.maxHp);
+  expect(boss.hp).toBe(Math.ceil(boss.maxHp*.55));
+  const previousBoss=previous.units.find(u=>u.model==='B04')!;
+  previousBoss.hp=100;advanceGenesionForm(previousBoss,previous);
+  expect(previousBoss.hp).toBe(Math.ceil(100*previousBoss.maxHp/(Math.round(base.maxHp*.9))));
+  expect(fusionBodyDamageFactor(b,boss)).toBe(.55);
+  expect(fusionBodyDamageFactor(b,boss,'adaptationCore')).toBe(1);
+  expect(fusionBodyDamageFactor(b,weakened)).toBe(1);
+  expect(fusionBodyDamageFactor(previous,previousBoss)).toBe(1);
+  for(const difficulty of ['normal','hard'] as const)
+    expect(fusionBodyDamageFactor({...b,difficulty},boss)).toBe(1);
+  for(const core of ['evolutionCore','adaptationCore']){
+    const partial={...structuredClone(weakened),genesionForm:'bio-dominant' as const};
+    partial.parts[core]=1;partial.hp=100;advanceGenesionForm(partial,b);
+    expect(partial.genesionForm).toBe(core==='evolutionCore'?'bio-rampage':'mechanical-rampage');
+    expect(partial.hp).toBe(100);
+    expect(fusionBodyDamageFactor(b,partial)).toBe(1);
+  }
   expect(boss.atk).toBe(base.atk);
   expect(effectiveDefense(boss,b)).toBe(effectiveDefense(boss));
 });

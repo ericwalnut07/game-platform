@@ -34,3 +34,16 @@ export function bossStopIsCenterOnly(
     attacker.side==='enemy'&&attacker.model==='B04'&&weapon==='genesionEmp'&&
     attacker.genesionForm!=='complete-fusion';
 }
+
+// Complete Fusion is deliberately harder in new Inferno M40 sorties only.
+function hasFullFusionArmor(b:Pick<Battle,'mission'|'stage'|'difficulty'|'campaignBalance'>, u:Pick<Unit,'side'|'model'|'genesionForm'>){
+  return b.mission==='M40'&&b.stage===2&&b.difficulty==='inferno'&&b.campaignBalance===54&&
+    u.side==='enemy'&&u.model==='B04'&&u.genesionForm==='complete-fusion';
+}
+const fullFusionRatio=55/100;
+export function fusionEntryHpFloor(b:Parameters<typeof hasFullFusionArmor>[0],u:Parameters<typeof hasFullFusionArmor>[1],maxHp:number){
+  return hasFullFusionArmor(b,u)?Math.ceil(maxHp*fullFusionRatio):0;
+}
+export function fusionBodyDamageFactor(b:Parameters<typeof hasFullFusionArmor>[0],u:Parameters<typeof hasFullFusionArmor>[1],part?:string){
+  return !part&&hasFullFusionArmor(b,u)?fullFusionRatio:1;
+}

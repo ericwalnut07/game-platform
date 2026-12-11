@@ -4,7 +4,7 @@ import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
 import { canConstructFortification, fortificationAt } from './fortifications';
-import { bossStopIsCenterOnly, bossWeaponPower } from './boss-balance';
+import { bossStopIsCenterOnly, bossWeaponPower, fusionBodyDamageFactor } from './boss-balance';
 import { campaignEnemyStats } from './campaign-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
@@ -317,7 +317,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   const armorMultiplier=((attr==='impact'&&v.equipment.includes('P14'))||(attr==='blast'&&v.equipment.includes('P15')))?0.8:1;
   const evolutionReduction=area&&!w.indirect?genesionEvolutionBonus(v,'area',20,30):0;
   const fort=fortificationAt(b,v,at,layer);
-  return (analysis:number,barrier:number,command=true,p38=true,covered:ReadonlySet<string>|undefined=undefined,strike=0)=>(100-(fort&&(covered===undefined||covered.has(fort.source))?fort.percent:0))/100*(100-evolutionReduction)/100*(100-barrier)/100*armorMultiplier*(strike?attackAfterDefense(Math.max(0.2,1-0.15*strike)):base)*(100+bonus+analysis+Math.max(command?activeCommand:0,intrinsicCommand)+(p38?communication:0))/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100*damageMerit/100*suppression;
+  return (analysis:number,barrier:number,command=true,p38=true,covered:ReadonlySet<string>|undefined=undefined,strike=0)=>(100-(fort&&(covered===undefined||covered.has(fort.source))?fort.percent:0))/100*(100-evolutionReduction)/100*(100-barrier)/100*armorMultiplier*(strike?attackAfterDefense(Math.max(0.2,1-0.15*strike)):base)*(100+bonus+analysis+Math.max(command?activeCommand:0,intrinsicCommand)+(p38?communication:0))/100*affinity/100*arc/100*(100-guard)/100*(forest?0.8:1)*frontMerit/100*damageMerit/100*suppression*fusionBodyDamageFactor(b,v,part);
 }
 function aggregate(values:number[],hits:number){
   const sorted=values.sort((a,b)=>b-a);
