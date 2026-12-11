@@ -9,7 +9,11 @@ import {decode,encode} from '../../src/games/monster-wars/save';
 
 it('applies only the adopted M16 Inferno formation and preserves the earlier save map',()=>{
   const mission='M16',difficulty='inferno',scenario={mission,difficulty} as const;
-  const c=directCampaign(mission,difficulty), b=createBattle(c,mission,difficulty,true);
+  const c=directCampaign(mission,difficulty), fresh=createBattle(c,mission,difficulty,true);
+  const accepted=missionFor(mission,undefined,difficulty,32);
+  const [legacyLv,legacyScale]=battleEnemyGrowth(accepted,difficulty);
+  const b={...fresh,campaignBalance:32 as const,units:[...fresh.units.filter(u=>u.side==='player'),
+    ...accepted.enemies.map(e=>campaignEnemy(e,legacyLv,difficulty,legacyScale,32,'B',3,fresh.earlyEnemyBoost))]};
   const m=battleMission(b), old=missionFor(mission,undefined,difficulty,2);
   expect(b.campaignBalance).toBe(32);
   const previous=missionFor(mission,undefined,difficulty,30);
@@ -46,4 +50,35 @@ it('applies only the adopted M16 Inferno formation and preserves the earlier sav
   for(let i=0;i<6&&!active.result&&active.round<3;i++)active=act(active,command(active,{type:'end'}))!;
   expect(active.spawned).toEqual(['M16-I-W01','M16-I-W02']);
   expect(saved(active).spawned).toEqual(active.spawned);
+});
+
+it('deploys the revised seven-enemy wave and retains the same boss stats and victory target',()=>{
+  const mission='M16',difficulty='inferno',scenario={mission,difficulty} as const;
+  const c=directCampaign(mission,difficulty), b=createBattle(c,mission,difficulty,true);
+  const old=missionFor(mission,undefined,difficulty,32), m=battleMission(b);
+  expect(b.campaignBalance).toBe(38);
+  expect(m).toEqual({...old,enemies:m.enemies,waves:m.waves});
+  expect(m.enemies).toHaveLength(10);
+  expect(m.waves.map(e=>e.model)).toEqual(['K06','K06','K16','K16','K31','K31','K11']);
+  expect(m.waves.every(w=>w.round===2&&w.trigger?.earliest===2&&w.trigger?.latest===2)).toBe(true);
+  expect(m.waves.every(w=>w.trigger?.slots.join()===m.waves.map(w=>w.id).join())).toBe(true);
+  expect(m.waves.find(w=>w.id==='M16-I-extra4')?.at).toEqual([16,16]);
+  const board={size:m.size,terrain:missionTerrain(m),units:[]};
+  for(const group of [m.enemies,m.waves]){
+    const used=new Set<string>();
+    for(const u of group){
+      expect(placement(board,u.model,u,used),u.id).toBe(true);
+      cellsOf({...u,hp:1}).forEach(cell=>used.add(cell.layer+':'+cell.at));
+    }
+  }
+  for(const u of b.units.filter(u=>m.defeatTargets?.includes(u.id))){
+    expect(campaignEnemyStats(u,difficulty,38)).toEqual(campaignEnemyStats(u,difficulty,32));
+  }
+  let active=b;
+  for(let i=0;i<6&&!active.result&&active.round<3;i++)active=act(active,command(active,{type:'end'}))!;
+  expect([...active.spawned].sort()).toEqual(m.waves.map(w=>w.id).sort());
+  const saved=decode(encode({campaign:{...c,nextBattle:b.id+1},battle:active},mission,undefined,scenario),'official',scenario).payload.battle!;
+  expect(battleMission(saved)).toEqual(m);
+  expect(saved.spawned).toEqual(active.spawned);
+  for(const d of ['normal','hard'] as const)expect(campaignBalanceVersionFor(mission,d)).not.toBe(38);
 });

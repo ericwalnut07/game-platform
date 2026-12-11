@@ -1,3 +1,4 @@
+import m16InfernoData from '../../../docs/monster-wars/campaign-balance-v38-m16-inferno.json';
 import m13M14InfernoData from '../../../docs/monster-wars/campaign-balance-v37-m13-m14-inferno.json';
 import m15InfernoData from '../../../docs/monster-wars/campaign-balance-v36-m15-inferno.json';
 import m09M12Data from '../../../docs/monster-wars/campaign-balance-v35-m09-m12.json';
@@ -61,7 +62,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -131,6 +132,8 @@ function applyWaveReview(m:Mission,p:WaveReview):Mission{
     return t&&w.trigger?{...pose(w),round:t.round,trigger:{...w.trigger,earliest:t.earliest,latest:t.latest}}:pose(w);
   })};
 }
+const m16InfernoReview:LineupPatch=m16InfernoData;
+export const hasM16InfernoReview=(id:string,difficulty:string)=>id==='M16'&&difficulty==='inferno';
 const m15InfernoLineup:LineupPatch=m15InfernoData;
 export const hasM15InfernoLineup=(id:string,difficulty:string)=>id==='M15'&&difficulty==='inferno';
 const m09M12Lineups:Readonly<Record<string,LineupPatch>>=m09M12Data;
@@ -183,6 +186,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
     waves:infernoEscorts.m37.waves};
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM16InfernoReview(id,difficulty))return 38;
   if(hasM13M14InfernoReview(id,difficulty))return 37;
   if(hasM15InfernoLineup(id,difficulty))return 36;
   if(hasM09M12Lineup(id,difficulty))return 35;
@@ -249,7 +253,7 @@ const finalInfernoTuning={
   'M40-2-I-E01':{model:'B04',hpFactor:0.9,atkFactor:0.36,defenseReduction:10},
 } as const;
 export function campaignEnemyStats(p:Pick<Placement,'id'|'model'>,d:string,version?:CampaignBalanceVersion){
-  if((version===30||version===32)&&d==='inferno'&&((p.id==='M16-I-E01'&&p.model==='K21')||(p.id==='M16-I-E02'&&p.model==='K22')))
+  if((version===30||version===32||version===38)&&d==='inferno'&&((p.id==='M16-I-E01'&&p.model==='K21')||(p.id==='M16-I-E02'&&p.model==='K22')))
     return {model:p.model,hpFactor:1.3,atkFactor:1.1,defenseReduction:0};
   if(version===16&&d==='inferno'&&Object.hasOwn(finalInfernoTuning,p.id)){
     const tuning=finalInfernoTuning[p.id as keyof typeof finalInfernoTuning];
@@ -278,6 +282,7 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
+  if(version===38&&hasM16InfernoReview(id,d))return applyLineup(campaignBattleLayout(m,id,d,32),m16InfernoReview);
   if(version===37&&hasM13M14InfernoReview(id,d)){
     const p=m13M14Inferno[id]!;
     if(p.base!==2&&p.base!==25)throw Error('増援調整の基準版が無効です');

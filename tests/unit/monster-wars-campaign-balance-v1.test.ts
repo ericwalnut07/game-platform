@@ -1,3 +1,4 @@
+import m16Review from '../../docs/monster-wars/campaign-balance-v38-m16-inferno.json';
 import reviewData from '../../docs/monster-wars/campaign-balance-v37-m13-m14-inferno.json';
 import m15InfernoLineup from '../../docs/monster-wars/campaign-balance-v36-m15-inferno.json';
 import m09M12Lineups from '../../docs/monster-wars/campaign-balance-v35-m09-m12.json';
@@ -186,7 +187,8 @@ describe('mission-specific campaign balance',()=>{
         expect([b.goal,b.limit,b.defeatTargets,b.deployment,b.terrain,b.escort,b.facilities]).toEqual([a.goal,a.limit,a.defeatTargets,a.deployment,a.terrain,a.escort,a.facilities]);
         const escorts=d==='inferno'?(id==='M16'?infernoEscorts.initialM16:id==='M37'?infernoEscorts.m37.waves.filter(w=>w.id.includes('-extra')):[]):[];
         const next=(m09M12Lineups as Record<string,{additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}>)[d+'/'+id]??(d==='inferno'&&id==='M15'?m15InfernoLineup as {additions:{id:string}[];initialAdditions?:{id:string}[];fixedWaveRounds?:Record<string,number>}:undefined);
-        const added=[...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
+        const m16=d==='inferno'&&id==='M16'?m16Review:undefined;
+        const added=[...(m16?.additions??[]),...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves,...added,...escorts,...((infernoLineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
           expect(w.trigger?.slots).toContain(w.id);
