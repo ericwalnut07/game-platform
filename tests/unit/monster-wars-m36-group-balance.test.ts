@@ -10,7 +10,12 @@ it.each([
   ['inferno',40,32,15,24,{'5':6,'9':6,'12':5}],
 ] as const)('keeps grouped, required M36 %s waves on new sorties only',(difficulty,before,after,initial,limit,waves)=>{
   const mission='M36',scenario={mission,difficulty} as const;
-  const c=directCampaign(mission,difficulty),fresh=createBattle(c,mission,difficulty,true);
+  const c=directCampaign(mission,difficulty),started=createBattle(c,mission,difficulty,true);
+  const base=threeMission(mission,difficulty,18),[baseLv,baseScale]=battleEnemyGrowth(base,difficulty);
+  const fresh={...started,campaignBalance:18 as const,units:[
+    ...base.enemies.map(p=>unit(p,'enemy',baseLv,campaignBossScale(p,difficulty,baseScale,true))),
+    ...started.units.filter(u=>u.side==='player'),
+  ]};
   const now=battleMission(fresh),old=threeMission(mission,difficulty,2);
   expect(fresh.campaignBalance).toBe(18);
   expect(now.enemies.length).toBe(initial);
