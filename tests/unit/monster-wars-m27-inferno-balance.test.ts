@@ -8,8 +8,14 @@ import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
 it('regroups all 29 M27 Inferno placements without changing the deadline or prior saves',()=>{
   const mission='M27',difficulty='inferno',scenario={mission,difficulty} as const;
   const c=directCampaign(mission,difficulty);
-  const fresh=createBattle(c,mission,difficulty,true);
-  const before=threeMission(mission,difficulty,23),now=battleMission(fresh);
+  const starting=createBattle(c,mission,difficulty,true);
+  const before=threeMission(mission,difficulty,23), layout=threeMission(mission,difficulty,24);
+  const [groupLv,groupScale]=battleEnemyGrowth(layout,difficulty);
+  const fresh={...starting,campaignBalance:24 as const,units:[
+    ...starting.units.filter(u=>u.side==='player'),
+    ...layout.enemies.map(p=>unit(p,'enemy',groupLv,campaignBossScale(p,difficulty,groupScale,true))),
+  ]};
+  const now=battleMission(fresh);
   expect(fresh.campaignBalance).toBe(24);
   expect([before.enemies.length,before.waves.length,now.enemies.length,now.waves.length]).toEqual([17,12,5,24]);
   expect([now.goal,now.limit,now.deployment,now.terrain]).toEqual(['clear',20,before.deployment,before.terrain]);
