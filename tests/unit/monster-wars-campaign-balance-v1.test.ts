@@ -39,8 +39,21 @@ import {advanceMissionForty,battleEnemyGrowth,battleMission,createBattle,unit} f
 import {encode,decode} from '../../src/games/monster-wars/save';
 import {directCampaign} from '../../src/games/monster-wars/campaign';
 import {threeMission} from '../../src/games/monster-wars/three-difficulty-maps';
+import {cellsOf,placement} from '../../src/games/monster-wars/grid';
+import {missionTerrain} from '../../src/games/monster-wars/missions';
 
 describe('mission-specific campaign balance',()=>{
+  it('keeps the M19 Inferno east-side Balest fallback usable if its primary position is occupied',()=>{
+    const mission=threeMission('M19','inferno'), wave=mission.waves.find(w=>w.id==='M19-I-W05')!;
+    const used=new Set(cellsOf({...wave,hp:1}).map(c=>c.layer+':'+c.at));
+    const board={size:mission.size,terrain:missionTerrain(mission),units:[]};
+    expect(wave.model).toBe('R05');
+    expect(wave.at).toEqual([20,16]);
+    expect(placement(board,wave.model,wave,used)).toBe(false);
+    expect(wave.alternatives).toHaveLength(3);
+    expect(placement(board,wave.model,{...wave,at:wave.alternatives[0]!},used)).toBe(true);
+    for(const at of wave.alternatives)expect(placement(board,wave.model,{...wave,at},new Set()),String(at)).toBe(true);
+  });
   it.each([
     ['M17',31,20,17,16,[7, 10]],
     ['M19',2,18,20,18,[5, 6, 9]]
