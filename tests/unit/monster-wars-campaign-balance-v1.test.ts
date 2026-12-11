@@ -1,3 +1,4 @@
+import endgameReview from '../../docs/monster-wars/campaign-balance-v50-inferno.json';
 import defenseBossReview from '../../docs/monster-wars/campaign-balance-v49-inferno.json';
 import midLateReview from '../../docs/monster-wars/campaign-balance-v48-inferno.json';
 import groupedLateReview from '../../docs/monster-wars/campaign-balance-v47-inferno.json';
@@ -51,6 +52,30 @@ import {cellsOf,placement} from '../../src/games/monster-wars/grid';
 import {missionTerrain} from '../../src/games/monster-wars/missions';
 
 describe('mission-specific campaign balance',()=>{
+  it('applies revision 50 only to new M35 Inferno sorties',()=>{
+    const [mission,base,initial,waves,limit,counts]=['M35', 2, 11, 8, 26, [8]] as const;
+    const difficulty='inferno',scenario={mission,difficulty} as const;
+    const c=directCampaign(mission,difficulty),fresh=createBattle(c,mission,difficulty,true);
+    const old=threeMission(mission,difficulty,base), now=battleMission(fresh);
+    expect([fresh.campaignBalance,now.enemies.length,now.waves.length,now.limit]).toEqual([50,initial,waves,limit]);
+    expect(now).toEqual({...old,enemies:now.enemies,waves:now.waves});
+    const grouped=new Map<string,number>();
+    for(const w of now.waves){
+      expect(w.trigger?.slots).toContain(w.id);
+      const key=w.trigger!.id;grouped.set(key,(grouped.get(key)??0)+1);
+    }
+    expect([...grouped.values()]).toEqual([...counts]);
+    const [lv,scale]=battleEnemyGrowth(old,difficulty);
+    const existing={...fresh,campaignBalance:base,units:[
+      ...fresh.units.filter(u=>u.side==='player'),
+      ...old.enemies.map(slot=>unit(slot,'enemy',lv,campaignBossScale(slot,difficulty,scale,true))),
+    ]};
+    for(const b of [fresh,existing]){
+      const saved=encode({campaign:{...c,nextBattle:2},battle:b},'inferno-review',undefined,scenario);
+      expect(battleMission(decode(saved,'official',scenario).payload.battle!)).toEqual(b===fresh?now:old);
+    }
+    for(const d of ['normal','hard'] as const)expect(createBattle(directCampaign(mission,d),mission,d,true).campaignBalance).not.toBe(50);
+  });
   it('applies revision 49 only to new M33 Inferno sorties',()=>{
     const [mission,base,initial,waves,limit,counts]=['M33', 20, 6, 25, 24, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]] as const;
     const difficulty='inferno',scenario={mission,difficulty} as const;
@@ -493,7 +518,8 @@ describe('mission-specific campaign balance',()=>{
         const groupedLate=d==='inferno'?(groupedLateReview as Record<string,{additions:{id:string}[];initialAdditions:{id:string}[];placements:Record<string,{at?:number[]}>;windows:Record<string,{round:number}>}>)[id]:undefined;
         const midLate=d==='inferno'?(midLateReview as Record<string,{additions:{id:string}[];initialAdditions:{id:string}[];placements:Record<string,{at?:number[]}>;windows:Record<string,{round:number}>}>)[id]:undefined;
         const defenseBoss=d==='inferno'?(defenseBossReview as Record<string,{additions:{id:string}[];initialAdditions:{id:string}[];placements:Record<string,{at?:number[]}>;windows:Record<string,{round:number}>}>)[id]:undefined;
-        const added=[...(defenseBoss?.additions??[]),...(defenseBoss?.initialAdditions??[]),...(midLate?.additions??[]),...(midLate?.initialAdditions??[]),...(groupedLate?.additions??[]),...(groupedLate?.initialAdditions??[]),...(advanced?.additions??[]),...(advanced?.initialAdditions??[]),...(lateChapter?.additions??[]),...(lateChapter?.initialAdditions??[]),...(lateChapter?.initialAdditions??[]),...(midChapter?.additions??[]),...(midChapter?.initialAdditions??[]),...(m22m23?.additions??[]),...(m22m23?.initialAdditions??[]),...(m24?.additions??[]),...(m24?.initialAdditions??[]),...(m17m19?.additions??[]),...(m17m19?.initialAdditions??[]),...(m18?.additions??[]),...(m16?.additions??[]),...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
+        const endgame=d==='inferno'?(endgameReview as Record<string,{additions:{id:string}[];initialAdditions:{id:string}[];placements:Record<string,{at?:number[]}>;windows:Record<string,{round:number}>}>)[id]:undefined;
+        const added=[...(endgame?.additions??[]),...(endgame?.initialAdditions??[]),...(defenseBoss?.additions??[]),...(defenseBoss?.initialAdditions??[]),...(midLate?.additions??[]),...(midLate?.initialAdditions??[]),...(groupedLate?.additions??[]),...(groupedLate?.initialAdditions??[]),...(advanced?.additions??[]),...(advanced?.initialAdditions??[]),...(lateChapter?.additions??[]),...(lateChapter?.initialAdditions??[]),...(lateChapter?.initialAdditions??[]),...(midChapter?.additions??[]),...(midChapter?.initialAdditions??[]),...(m22m23?.additions??[]),...(m22m23?.initialAdditions??[]),...(m24?.additions??[]),...(m24?.initialAdditions??[]),...(m17m19?.additions??[]),...(m17m19?.initialAdditions??[]),...(m18?.additions??[]),...(m16?.additions??[]),...(next?.additions??[]),...(next?.initialAdditions??[]),...((earlyReinforcements as Record<string,{id:string}[]>)[d+'/'+id]??[]),...((m04Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[]),...((m05M08Lineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])];
         expect([...b.enemies,...b.waves].map(v=>v.id).sort()).toEqual([...a.enemies,...a.waves,...added,...escorts,...((infernoLineups as Record<string,{additions:{id:string}[]}>)[d+'/'+id]?.additions??[])].map(v=>v.id).filter(id=>!p?.remove.includes(id)).sort());
         for(const w of b.waves){
           expect(w.trigger?.slots).toContain(w.id);
@@ -502,9 +528,9 @@ describe('mission-specific campaign balance',()=>{
         const review=d==='inferno'?(reviewData as Record<string,{windows:Record<string,{round:number}>;placements:Record<string,{at?:number[]}>}>)[id]:undefined;
         for(const [slot,round] of Object.entries({...p?.delay,...p?.retime})){
           const w=b.waves.find(w=>w.id===slot), wave=w?.trigger?.id??'';
-          expect(w?.round, d+'/'+id+' '+slot).toBe(defenseBoss?.windows[wave]?.round??midLate?.windows[wave]?.round??groupedLate?.windows[wave]?.round??advanced?.windows[wave]?.round??lateChapter?.windows[wave]?.round??midChapter?.windows[wave]?.round??m22m23?.windows[wave]?.round??m24?.windows[wave]?.round??m17m19?.windows[wave]?.round??(m18?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??(m20?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??review?.windows[wave]?.round??next?.fixedWaveRounds?.[wave]??round);
+          expect(w?.round, d+'/'+id+' '+slot).toBe(endgame?.windows[wave]?.round??defenseBoss?.windows[wave]?.round??midLate?.windows[wave]?.round??groupedLate?.windows[wave]?.round??advanced?.windows[wave]?.round??lateChapter?.windows[wave]?.round??midChapter?.windows[wave]?.round??m22m23?.windows[wave]?.round??m24?.windows[wave]?.round??m17m19?.windows[wave]?.round??(m18?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??(m20?.windows as Record<string,{round:number}>|undefined)?.[wave]?.round??review?.windows[wave]?.round??next?.fixedWaveRounds?.[wave]??round);
         }
-        for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual(defenseBoss?.placements[slot]?.at??midLate?.placements[slot]?.at??groupedLate?.placements[slot]?.at??advanced?.placements[slot]?.at??lateChapter?.placements[slot]?.at??midChapter?.placements[slot]?.at??m22m23?.placements[slot]?.at??m24?.placements[slot]?.at??m17m19?.placements[slot]?.at??(m20?.placements as Record<string,{at?:number[]}>|undefined)?.[slot]?.at??review?.placements[slot]?.at??at);
+        for(const [slot,at] of Object.entries(p?.repose??{}))expect([...b.enemies,...b.waves].find(w=>w.id===slot)?.at).toEqual(endgame?.placements[slot]?.at??defenseBoss?.placements[slot]?.at??midLate?.placements[slot]?.at??groupedLate?.placements[slot]?.at??advanced?.placements[slot]?.at??lateChapter?.placements[slot]?.at??midChapter?.placements[slot]?.at??m22m23?.placements[slot]?.at??m24?.placements[slot]?.at??m17m19?.placements[slot]?.at??(m20?.placements as Record<string,{at?:number[]}>|undefined)?.[slot]?.at??review?.placements[slot]?.at??at);
 
         for(const id of b.defeatTargets??[])expect([...b.enemies,...b.waves].some(u=>u.id===id)).toBe(true);
       }
