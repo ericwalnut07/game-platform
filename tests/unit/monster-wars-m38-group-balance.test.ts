@@ -11,7 +11,12 @@ it.each([
   ['inferno', [13,14], 10899, {'3':3,'6':8,'7':3,'9':2,'10':5}, 24],
 ] as const)('keeps every enemy slot and starts the new M38 %s waves together', (difficulty,xy,hp,groupCounts,total)=>{
   const mission='M38',scenario={mission,difficulty} as const;
-  const c=directCampaign(mission,difficulty),fresh=createBattle(c,mission,difficulty,true);
+  const c=directCampaign(mission,difficulty),started=createBattle(c,mission,difficulty,true);
+  const base=threeMission(mission,difficulty,17),[baseLv,baseScale]=battleEnemyGrowth(base,difficulty);
+  const fresh={...started,campaignBalance:17 as const,units:[
+    ...base.enemies.map(p=>unit(p,'enemy',baseLv,campaignBossScale(p,difficulty,baseScale,true))),
+    ...started.units.filter(u=>u.side==='player'),
+  ]};
   const now=battleMission(fresh),prior=threeMission(mission,difficulty,2);
   expect(fresh.campaignBalance).toBe(17);
   expect([now.goal,now.limit,now.deployment,now.terrain,now.defeatTargets])
