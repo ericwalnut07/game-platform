@@ -1,3 +1,4 @@
+import m13M14InfernoData from '../../../docs/monster-wars/campaign-balance-v37-m13-m14-inferno.json';
 import m15InfernoData from '../../../docs/monster-wars/campaign-balance-v36-m15-inferno.json';
 import m09M12Data from '../../../docs/monster-wars/campaign-balance-v35-m09-m12.json';
 import m05M08Data from '../../../docs/monster-wars/campaign-balance-v34-m05-m08.json';
@@ -60,7 +61,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -104,6 +105,32 @@ type LineupPatch={models:Record<string,string>;additions:(EarlyReinforcement & {
   repose?:Record<string,{at:number[];alternatives:number[][]}>;
   initialAdditions?:{id:string;model:string;at:number[];facing:number}[];
   fixedWaveRounds?:Record<string,number>};
+type WaveReview={
+  base:number;
+  placements:Partial<Record<string,{model?:string;at?:number[];facing?:number;alternatives?:number[][]}>>;
+  windows:Partial<Record<string,{round:number;earliest:number;latest:number}>>;
+};
+const m13M14Inferno:Readonly<Record<string,WaveReview>>=m13M14InfernoData;
+export const hasM13M14InfernoReview=(id:string,difficulty:string)=>difficulty==='inferno'&&Object.hasOwn(m13M14Inferno,id);
+function applyWaveReview(m:Mission,p:WaveReview):Mission{
+  const slots=new Set([...m.enemies,...m.waves].map(w=>w.id));
+  const groups=new Set(m.waves.map(w=>w.trigger?.id));
+  if(Object.keys(p.placements).some(id=>!slots.has(id))||Object.keys(p.windows).some(id=>!groups.has(id)))throw Error('増援調整の対象が無効です');
+  for(const [id,t] of Object.entries(p.windows)){
+    if(!t||![t.round,t.earliest,t.latest].every(x=>Number.isInteger(x)&&x>=1&&x<=m.limit)||t.earliest>t.latest)throw Error('増援調整のラウンドが無効です: '+id);
+  }
+  const pose=<T extends Placement>(w:T):T=>{
+    const a=p.placements[w.id];
+    if(!a)return w;
+    return {...w,...(a.model?{model:a.model}:{}),...(a.at?{at:a.at as Cell}:{}),
+      ...(a.facing!==undefined?{facing:a.facing as Placement['facing']}:{}),
+      ...(a.alternatives?{alternatives:a.alternatives as Cell[]}:{})};
+  };
+  return {...m,enemies:m.enemies.map(pose),waves:m.waves.map(w=>{
+    const t=w.trigger&&p.windows[w.trigger.id];
+    return t&&w.trigger?{...pose(w),round:t.round,trigger:{...w.trigger,earliest:t.earliest,latest:t.latest}}:pose(w);
+  })};
+}
 const m15InfernoLineup:LineupPatch=m15InfernoData;
 export const hasM15InfernoLineup=(id:string,difficulty:string)=>id==='M15'&&difficulty==='inferno';
 const m09M12Lineups:Readonly<Record<string,LineupPatch>>=m09M12Data;
@@ -156,6 +183,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
     waves:infernoEscorts.m37.waves};
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
+  if(hasM13M14InfernoReview(id,difficulty))return 37;
   if(hasM15InfernoLineup(id,difficulty))return 36;
   if(hasM09M12Lineup(id,difficulty))return 35;
   if(hasM05M08Lineup(id,difficulty))return 34;
@@ -250,6 +278,11 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   if(version===32&&hasInfernoEscortRevision(id,d))return applyInfernoEscortRevision(m,id);
   if(version===30&&hasM16InfernoFormation(id,d))return m16InfernoFormation(m);
   const key=d+'/'+id;
+  if(version===37&&hasM13M14InfernoReview(id,d)){
+    const p=m13M14Inferno[id]!;
+    if(p.base!==2&&p.base!==25)throw Error('増援調整の基準版が無効です');
+    return applyWaveReview(campaignBattleLayout(m,id,d,p.base),p);
+  }
   if(version===36&&hasM15InfernoLineup(id,d))return applyLineup(campaignBattleLayout(m,id,d,2),m15InfernoLineup);
   if(version===35&&hasM09M12Lineup(id,d)){
     const p=m09M12Lineups[key]!;
