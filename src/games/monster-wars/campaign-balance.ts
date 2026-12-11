@@ -1,3 +1,4 @@
+import lateChapterInfernoData from '../../../docs/monster-wars/campaign-balance-v45-inferno.json';
 import midChapterInfernoData from '../../../docs/monster-wars/campaign-balance-v44-m28-inferno.json';
 import m22M23InfernoData from '../../../docs/monster-wars/campaign-balance-v43-m22-m23-inferno.json';
 import m24InfernoData from '../../../docs/monster-wars/campaign-balance-v42-m24-inferno.json';
@@ -68,7 +69,7 @@ const regroupedM14Inferno:Readonly<Record<string,Patch>>=regroupedM14InfernoData
 const normalM12M16:Readonly<Record<string,Patch>>=normalM12M16Data;
 const regroupedM14M20:Readonly<Record<string,Patch>>=regroupedM14M20Data;
 const infernoM21:Readonly<Record<string,Patch>>=infernoM21Data;
-export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44;
+export type CampaignBalanceVersion=1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45;
 type EarlyReinforcement={id:string;model:string;at:number[];alternatives:number[][];wave:string};
 const earlyReinforcements:Readonly<Record<string,EarlyReinforcement[]>>=earlyReinforcementData;
 export const hasEarlyReinforcements=(id:string,difficulty:string)=>Object.hasOwn(earlyReinforcements,difficulty+'/'+id);
@@ -145,6 +146,8 @@ const m22M23InfernoReview:Readonly<Record<string,WaveReview&Pick<LineupPatch,'ad
 export const hasM22M23InfernoReview=(id:string,difficulty:string)=>difficulty==='inferno'&&Object.hasOwn(m22M23InfernoReview,id);
 const midChapterInfernoReview:Readonly<Record<string,WaveReview&Pick<LineupPatch,'additions'|'initialAdditions'>>>=midChapterInfernoData;
 export const hasMidChapterInfernoReview=(id:string,difficulty:string)=>difficulty==='inferno'&&Object.hasOwn(midChapterInfernoReview,id);
+const lateChapterInfernoReview:Readonly<Record<string,WaveReview&Pick<LineupPatch,'additions'|'initialAdditions'>>>=lateChapterInfernoData;
+export const hasLateChapterInfernoReview=(id:string,difficulty:string)=>difficulty==='inferno'&&Object.hasOwn(lateChapterInfernoReview,id);
 const m24InfernoReview:Readonly<Record<string,WaveReview&Pick<LineupPatch,'additions'|'initialAdditions'>>>=m24InfernoData;
 export const hasM24InfernoReview=(id:string,difficulty:string)=>difficulty==='inferno'&&Object.hasOwn(m24InfernoReview,id);
 const m20InfernoReview:WaveReview=m20InfernoData;
@@ -206,6 +209,7 @@ function applyInfernoEscortRevision(m:Mission,id:string):Mission{
 }
 export function campaignBalanceVersionFor(id:string,difficulty:string):CampaignBalanceVersion{
   if(hasM17M19InfernoReview(id,difficulty))return 41;
+  if(hasLateChapterInfernoReview(id,difficulty))return 45;
   if(hasMidChapterInfernoReview(id,difficulty))return 44;
   if(hasM22M23InfernoReview(id,difficulty))return 43;
   if(hasM24InfernoReview(id,difficulty))return 42;
@@ -319,6 +323,11 @@ export function campaignBattleLayout(m:Mission,id:string,d:ThreeDifficulty,versi
   }
   if(version===44&&hasMidChapterInfernoReview(id,d)){
     const patch=midChapterInfernoReview[id]!;
+    const timed=applyWaveReview(campaignBattleLayout(m,id,d,patch.base as CampaignBalanceVersion),patch);
+    return applyLineup(timed,{models:{},additions:patch.additions,initialAdditions:patch.initialAdditions??[]});
+  }
+  if(version===45&&hasLateChapterInfernoReview(id,d)){
+    const patch=lateChapterInfernoReview[id]!;
     const timed=applyWaveReview(campaignBattleLayout(m,id,d,patch.base as CampaignBalanceVersion),patch);
     return applyLineup(timed,{models:{},additions:patch.additions,initialAdditions:patch.initialAdditions??[]});
   }

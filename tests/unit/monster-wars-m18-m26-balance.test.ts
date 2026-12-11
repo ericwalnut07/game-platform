@@ -12,7 +12,7 @@ it.each([
 ] as const)('preserves revision 24 regrouping and save compatibility for %s %s',(mission,difficulty,total,initial,limit,goal)=>{
   const scenario={mission,difficulty} as const;
   const c=directCampaign(mission,difficulty),fresh=createBattle(c,mission,difficulty,true);
-  if(mission==='M18'&&difficulty==='inferno')fresh.campaignBalance=24;
+  if(difficulty==='inferno')fresh.campaignBalance=24;
   const old=threeMission(mission,difficulty,23),now=battleMission(fresh);
   expect([fresh.campaignBalance,now.enemies.length,now.enemies.length+now.waves.length]).toEqual([24,initial,total]);
   expect([now.goal,now.limit,now.defeatTargets,now.deployment,now.terrain]).toEqual([goal,limit,old.defeatTargets,old.deployment,old.terrain]);
