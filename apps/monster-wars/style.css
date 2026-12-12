@@ -462,3 +462,44 @@ main{padding:12px;max-width:1400px;margin:auto}
   gap: .8rem;
   padding-block: .2rem;
 }
+
+/* The full map is a layout preference, not a different battle mode. */
+.battle-workspace.map-full.battle-shell{grid-template: minmax(0,1fr)/minmax(0,1fr);gap:0;padding:0}
+.map-full .battle-field{grid-area:1/1}
+.map-full .board-scroller{border:0}
+.map-full .map-options{
+  position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:12;
+}
+.map-options summary{
+  display:block;list-style:none;padding:9px 12px;background:#24382e;color:#f4ffe9;cursor:pointer;
+  border:1px solid #7a9d86;border-radius:7px;text-align:center;min-height:42px;
+}
+.map-options summary::-webkit-details-marker{display:none}
+.map-options-panel,.map-unit-menu{
+  color:#f4ffe9;background:#17251ff7;border:1px solid #7a9d86;border-radius:8px;
+  box-shadow:0 5px 18px #080f0bb5;padding:6px;overscroll-behavior:contain;
+}
+.map-options-panel{
+  position:absolute;top:calc(100% + 4px);right:0;width:min(440px,calc(100vw - 22px));max-height:calc(100dvh - 66px);
+  overflow:auto;display:grid;gap:8px;font-size:.85rem;
+}
+.map-options-info{border-block:1px solid var(--line);padding-block:4px}
+.map-options-info .roster-scroll,.map-options-info .log-scroll{max-height:min(36dvh,220px)}
+.map-options-panel .actions{flex-wrap:wrap}
+.map-unit-menu{
+  position:absolute;z-index:9;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;
+  width:max-content;font-size:.85rem;overflow-wrap:anywhere;
+}
+.map-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.map-unit-menu button,.map-options-panel button{min-height:42px}
+.map-action-grid button{min-width:42px;padding:5px 8px}
+.map-weapon-list,.map-aim-choices{display:grid;gap:3px;max-height:min(42dvh,220px);overflow:auto}
+.map-aim,.map-aim-preview{padding:3px;max-width:min(310px,72vw)}
+.map-aim-preview{color:#ffdcab;font-size:.76rem}
+.map-full .board-outline.tap-confirm{border:3px solid #fff9cc;background:#fff1a064;outline:1px solid #17251f;z-index:1}
+.map-full.map-idle .battle-art[data-a="map-actor"]::after{
+  content:"";position:absolute;inset:19% 23% 23%;pointer-events:auto;cursor:pointer;
+}
+.map-full.map-idle .sprite[data-a="map-actor"] .marker{pointer-events:auto;cursor:pointer}
+@media(orientation:portrait){.rotate-message:has(+ .map-full){display:none}}
+.map-full .battle-field:has(.map-options[open]) .map-unit-menu{display:none}

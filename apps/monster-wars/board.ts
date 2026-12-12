@@ -1,4 +1,4 @@
-import { battleMission, layerName, name, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
+import { battleMission, controllableUnit, layerName, name, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monster-wars/grid';
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
@@ -11,7 +11,7 @@ export type LayerView='both'|Layer;
 const terrainLabels:Record<DisplayTerrain,string>={plain:'平地',road:'道路',forest:'森林',rubble:'瓦礫',building:'建物',mountain:'山岳',water:'水域',defensive_position:'防御陣地'};
 const center=(values:number[])=>(Math.min(...values)+Math.max(...values)+1)/2;
 export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:string|undefined,setup:boolean,
-  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings){
+  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings,tapAllies=false,confirmation?:Cell){
   const anchor=(x:number,y:number)=>{const [left,top]=project(x,y,b.size);return '--x:'+left+';--y:'+top;};
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
   const selectedUnit=b.units.find(u=>u.id===selected&&u.hp>0&&u.side==='player'&&u.model!=='facility');
@@ -39,11 +39,12 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const front=Math.max(...occupied.map(c=>c[0]+c[1]))+1;
     const airborne=model.layer==='air';
     const layerDepth=b.size*4+2;
+    const tap=tapAllies&&u.side==='player'&&controllableUnit(u)?' data-a="map-actor" data-value="'+esc(u.id)+'"':'';
     const entity=' data-entity="'+esc(u.id)+'"';
     if(art){
       watchSprite(art,image?.sprite??objectArt.facility!);
       const depth=front*2+(airborne?layerDepth:0);
-      figures.push('<span class="battle-art art-'+art+(model.airCells&&view==='air'?' art-ghost':'')+'"'+entity+
+      figures.push('<span class="battle-art art-'+art+(model.airCells&&view==='air'?' art-ghost':'')+'"'+entity+tap+
         ' data-model="'+esc(u.model)+'" data-facing="'+screenFacing(u.facing)+'" data-art-facing="'+screenFacing(artFacing)+
         '"'+(image?.mirrored?' data-art-flip':'')+' style="'+anchor(x,y)+';--depth:'+depth+'"></span>');
       if(airborne)shadows.push('<span class="air-shadow board-anchor"'+entity+' style="'+anchor(x,y)+'"></span>');
@@ -62,7 +63,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       const labelX=layer===model.layer?(skyUnit?x+.55:x):center(layerCells.map(c=>c.at[0]));
       const labelY=layer===model.layer?y:center(layerCells.map(c=>c.at[1]));
       const groundOffset=art&&layer==='ground'?(front-x-y)*screenY+.13+artDrop():0;
-      hud.push('<div class="sprite '+layer+(art?' illustrated':'')+(skyUnit?' sky-unit':'')+(model.size!==1?' large':'')+'"'+entity+
+      hud.push('<div class="sprite '+layer+(art?' illustrated':'')+(skyUnit?' sky-unit':'')+(model.size!==1?' large':'')+'"'+entity+tap+
         ' style="'+anchor(labelX,labelY)+';--hud-offset:'+groundOffset+';--depth:'+(Math.floor((labelX+labelY)*2)+(layer==='air'?layerDepth:0))+'">'+
         (layer==='air'&&!art?'<span class="air-shadow"></span>':'')+
         '<span class="marker '+u.side+' '+layer+(u.id===selected?' selected-unit '+selectionMode:'')+'">'+'<span class="unit-glyph'+(art?' glyph-'+art:'')+'">'+esc(icons[u.model]??'？')+'</span>'+
@@ -103,12 +104,12 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const covered=groundCells.has(key);
     if(object)figures.push('<span class="battle-art terrain-object art-object-'+objectType+(covered?' occupied-object':'')+
       '" data-object="'+objectType+'" style="'+anchor(at[0]+.5,at[1]+.5)+';--depth:'+((at[0]+at[1]+1)*2-1)+'"></span>');
-    const css=['cell',t,placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',
+    const css=['cell',t,placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',confirmation&&same(at,confirmation)?'tap-confirm':'',
       escortRoute.has(key)?'escort-route':'',mission.escort&&inRect(at,mission.escort.exit)?'escort-exit':'',ranges.targets.has(key)?'target':'',ranges.route.some(c=>same(c,at))?'path':'',
       b.warning?.cells.some(c=>same(c,at))?'warning':'',ranges.area.some(c=>same(c,at))?'area':'',ranges.origin&&same(ranges.origin,at)?'ray':'',
       placed.some(m=>m.layer==='ground')?'occupied-ground':'',placed.some(m=>m.unit.side==='enemy')?'enemy-cell':'',placed.some(m=>m.layer==='air')?'occupied-air':''];
     const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort?' 構築陣地 '+fort.percent+'%':'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
-    const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit'].includes(c));
+    const highlight=css.filter(c=>['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit','tap-confirm'].includes(c));
     if(selectionMode&&highlight.includes('selected')){
       css.push(selectionMode);
       highlight.push(selectionMode);
