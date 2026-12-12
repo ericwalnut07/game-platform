@@ -1,0 +1,587 @@
+{
+  "m37": {
+    "enemies": [
+      {
+        "id": "M37-I-E01",
+        "model": "K26",
+        "at": [
+          13,
+          7
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E02",
+        "model": "K08",
+        "at": [
+          10,
+          12
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E03",
+        "model": "K08",
+        "at": [
+          20,
+          12
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E04",
+        "model": "K08",
+        "at": [
+          6,
+          6
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E05",
+        "model": "K08",
+        "at": [
+          20,
+          6
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E06",
+        "model": "K27",
+        "at": [
+          9,
+          6
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E07",
+        "model": "K27",
+        "at": [
+          22,
+          6
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E08",
+        "model": "K27",
+        "at": [
+          6,
+          9
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E09",
+        "model": "K04",
+        "at": [
+          8,
+          16
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E10",
+        "model": "K04",
+        "at": [
+          22,
+          13
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E11",
+        "model": "K28",
+        "at": [
+          12,
+          11
+        ],
+        "facing": 2
+      },
+      {
+        "id": "M37-I-E12",
+        "model": "K28",
+        "at": [
+          17,
+          10
+        ],
+        "facing": 2
+      }
+    ],
+    "waves": [
+      {
+        "id": "M37-I-W01",
+        "model": "crystalga",
+        "at": [
+          9,
+          15
+        ],
+        "facing": 1,
+        "round": 2,
+        "alternatives": [
+          [
+            10,
+            15
+          ],
+          [
+            8,
+            15
+          ],
+          [
+            9,
+            14
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-W02",
+        "model": "crystalga",
+        "at": [
+          20,
+          15
+        ],
+        "facing": 3,
+        "round": 2,
+        "alternatives": [
+          [
+            21,
+            15
+          ],
+          [
+            19,
+            15
+          ],
+          [
+            20,
+            14
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-W03",
+        "model": "K08",
+        "at": [
+          10,
+          14
+        ],
+        "facing": 1,
+        "round": 2,
+        "alternatives": [
+          [
+            11,
+            14
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            13
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-W04",
+        "model": "crystalga",
+        "at": [
+          21,
+          17
+        ],
+        "facing": 3,
+        "round": 3,
+        "alternatives": [
+          [
+            22,
+            17
+          ],
+          [
+            20,
+            17
+          ],
+          [
+            21,
+            16
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave02",
+          "type": "fixed",
+          "earliest": 3,
+          "latest": 3,
+          "slots": [
+            "M37-I-W04",
+            "M37-I-W05",
+            "M37-I-W06",
+            "M37-I-extra9",
+            "M37-I-extra10"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-W05",
+        "model": "K28",
+        "at": [
+          10,
+          18
+        ],
+        "facing": 2,
+        "round": 3,
+        "alternatives": [
+          [
+            11,
+            18
+          ],
+          [
+            9,
+            18
+          ],
+          [
+            10,
+            17
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave02",
+          "type": "fixed",
+          "earliest": 3,
+          "latest": 3,
+          "slots": [
+            "M37-I-W04",
+            "M37-I-W05",
+            "M37-I-W06",
+            "M37-I-extra9",
+            "M37-I-extra10"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-W06",
+        "model": "K28",
+        "at": [
+          22,
+          16
+        ],
+        "facing": 3,
+        "round": 3,
+        "alternatives": [
+          [
+            23,
+            16
+          ],
+          [
+            21,
+            16
+          ],
+          [
+            22,
+            15
+          ]
+        ],
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave02",
+          "type": "fixed",
+          "earliest": 3,
+          "latest": 3,
+          "slots": [
+            "M37-I-W04",
+            "M37-I-W05",
+            "M37-I-W06",
+            "M37-I-extra9",
+            "M37-I-extra10"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra7",
+        "model": "K16",
+        "facing": 2,
+        "at": [
+          8,
+          17
+        ],
+        "alternatives": [
+          [
+            9,
+            17
+          ],
+          [
+            7,
+            17
+          ],
+          [
+            8,
+            18
+          ]
+        ],
+        "round": 2,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra8",
+        "model": "K16",
+        "facing": 2,
+        "at": [
+          19,
+          17
+        ],
+        "alternatives": [
+          [
+            20,
+            17
+          ],
+          [
+            18,
+            17
+          ],
+          [
+            19,
+            18
+          ]
+        ],
+        "round": 2,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra9",
+        "model": "K08",
+        "facing": 2,
+        "at": [
+          9,
+          19
+        ],
+        "alternatives": [
+          [
+            10,
+            19
+          ],
+          [
+            8,
+            19
+          ],
+          [
+            9,
+            20
+          ]
+        ],
+        "round": 3,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave02",
+          "type": "fixed",
+          "earliest": 3,
+          "latest": 3,
+          "slots": [
+            "M37-I-W04",
+            "M37-I-W05",
+            "M37-I-W06",
+            "M37-I-extra9",
+            "M37-I-extra10"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra10",
+        "model": "K08",
+        "facing": 2,
+        "at": [
+          19,
+          19
+        ],
+        "alternatives": [
+          [
+            20,
+            19
+          ],
+          [
+            18,
+            19
+          ],
+          [
+            19,
+            20
+          ]
+        ],
+        "round": 3,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave02",
+          "type": "fixed",
+          "earliest": 3,
+          "latest": 3,
+          "slots": [
+            "M37-I-W04",
+            "M37-I-W05",
+            "M37-I-W06",
+            "M37-I-extra9",
+            "M37-I-extra10"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra11",
+        "model": "K08",
+        "facing": 2,
+        "at": [
+          12,
+          17
+        ],
+        "alternatives": [
+          [
+            13,
+            17
+          ],
+          [
+            11,
+            17
+          ],
+          [
+            12,
+            16
+          ]
+        ],
+        "round": 2,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      },
+      {
+        "id": "M37-I-extra12",
+        "model": "K08",
+        "facing": 2,
+        "at": [
+          17,
+          17
+        ],
+        "alternatives": [
+          [
+            18,
+            17
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            17,
+            16
+          ]
+        ],
+        "round": 2,
+        "required": false,
+        "trigger": {
+          "id": "M37-I-wave01",
+          "type": "fixed",
+          "earliest": 2,
+          "latest": 2,
+          "slots": [
+            "M37-I-W01",
+            "M37-I-W02",
+            "M37-I-W03",
+            "M37-I-extra7",
+            "M37-I-extra8",
+            "M37-I-extra11",
+            "M37-I-extra12"
+          ]
+        }
+      }
+    ],
+    "hpFactor": 1.2
+  }
+}

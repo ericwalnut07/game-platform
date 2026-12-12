@@ -1,0 +1,133 @@
+{
+  "models": {
+    "M16-I-E07": "K08"
+  },
+  "repose": {
+    "M16-I-E01": {
+      "at": [
+        4,
+        3
+      ],
+      "alternatives": []
+    },
+    "M16-I-E05": {
+      "at": [
+        8,
+        14
+      ],
+      "alternatives": []
+    },
+    "M16-I-E07": {
+      "at": [
+        16,
+        13
+      ],
+      "alternatives": []
+    }
+  },
+  "additions": [
+    {
+      "id": "M16-I-extra3",
+      "model": "K16",
+      "at": [
+        7,
+        12
+      ],
+      "alternatives": [
+        [
+          8,
+          12
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          13
+        ]
+      ],
+      "wave": "M16-I-wave01"
+    },
+    {
+      "id": "M16-I-extra4",
+      "model": "K16",
+      "at": [
+        16,
+        16
+      ],
+      "alternatives": [
+        [
+          14,
+          14
+        ]
+      ],
+      "wave": "M16-I-wave01"
+    },
+    {
+      "id": "M16-I-extra5",
+      "model": "K31",
+      "at": [
+        10,
+        14
+      ],
+      "alternatives": [
+        [
+          10,
+          15
+        ],
+        [
+          11,
+          14
+        ]
+      ],
+      "wave": "M16-I-wave01"
+    },
+    {
+      "id": "M16-I-extra6",
+      "model": "K31",
+      "at": [
+        5,
+        15
+      ],
+      "alternatives": [
+        [
+          6,
+          15
+        ],
+        [
+          4,
+          15
+        ],
+        [
+          5,
+          14
+        ]
+      ],
+      "wave": "M16-I-wave01"
+    },
+    {
+      "id": "M16-I-extra7",
+      "model": "K11",
+      "at": [
+        16,
+        14
+      ],
+      "alternatives": [
+        [
+          17,
+          14
+        ],
+        [
+          15,
+          14
+        ],
+        [
+          16,
+          15
+        ]
+      ],
+      "wave": "M16-I-wave01"
+    }
+  ]
+}

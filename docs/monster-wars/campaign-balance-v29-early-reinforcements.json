@@ -1,0 +1,21 @@
+{
+  "hard/M01": [
+    {"id":"M01-H-extra1","model":"K06","at":[1,2],"alternatives":[[0,2],[1,1]],"wave":"M01-H-wave1"},
+    {"id":"M01-H-extra3","model":"K06","at":[7,1],"alternatives":[[8,1],[7,2]],"wave":"M01-H-wave2"}
+  ],
+  "hard/M02": [
+    {"id":"M02-H-extra1","model":"K01","at":[7,7],"alternatives":[[6,7],[8,7]],"wave":"M02-H-wave1"},
+    {"id":"M02-H-extra2","model":"K01","at":[10,7],"alternatives":[[9,7],[11,7]],"wave":"M02-H-wave1"},
+    {"id":"M02-H-extra3","model":"K01","at":[10,4],"alternatives":[[11,5],[9,5]],"wave":"M02-H-wave2"}
+  ],
+  "inferno/M01": [
+    {"id":"M01-I-extra1","model":"K06","at":[0,6],"alternatives":[[0,7],[0,8]],"wave":"M01-I-wave1"},
+    {"id":"M01-I-extra2","model":"K01","at":[14,4],"alternatives":[[13,4],[14,5]],"wave":"M01-I-wave1"},
+    {"id":"M01-I-extra5","model":"K01","at":[1,0],"alternatives":[[6,2],[1,7]],"wave":"M01-I-wave1"},
+    {"id":"M01-I-extra6","model":"K01","at":[13,2],"alternatives":[[12,2],[13,1]],"wave":"M01-I-wave1"},
+    {"id":"M01-I-extra3","model":"K06","at":[7,1],"alternatives":[[7,2],[7,3]],"wave":"M01-I-wave2"},
+    {"id":"M01-I-extra4","model":"K01","at":[15,1],"alternatives":[[14,1],[15,0]],"wave":"M01-I-wave2"},
+    {"id":"M01-I-extra7","model":"K01","at":[8,1],"alternatives":[[8,2],[10,1]],"wave":"M01-I-wave2"},
+    {"id":"M01-I-extra8","model":"K01","at":[15,5],"alternatives":[[15,6],[14,6]],"wave":"M01-I-wave2"}
+  ]
+}

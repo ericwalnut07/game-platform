@@ -1,0 +1,145 @@
+{
+  "base": 27,
+  "placements": {
+    "M20-I-W06": {
+      "at": [
+        16,
+        16
+      ],
+      "alternatives": [
+        [
+          17,
+          16
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          16,
+          15
+        ]
+      ]
+    },
+    "M20-I-W10": {
+      "at": [
+        19,
+        15
+      ],
+      "alternatives": [
+        [
+          20,
+          15
+        ],
+        [
+          18,
+          15
+        ],
+        [
+          19,
+          14
+        ]
+      ],
+      "priority": true,
+      "priorityFacility": "transport"
+    },
+    "M20-I-W14": {
+      "at": [
+        18,
+        12
+      ],
+      "alternatives": [
+        [
+          19,
+          12
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          18,
+          11
+        ]
+      ]
+    },
+    "M20-I-W15": {
+      "at": [
+        6,
+        8
+      ],
+      "alternatives": [
+        [
+          7,
+          8
+        ],
+        [
+          5,
+          8
+        ],
+        [
+          6,
+          7
+        ]
+      ]
+    },
+    "M20-I-W16": {
+      "model": "R05",
+      "at": [
+        19,
+        13
+      ],
+      "alternatives": [
+        [
+          20,
+          13
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          19,
+          12
+        ]
+      ]
+    },
+    "M20-I-W17": {
+      "at": [
+        2,
+        14
+      ],
+      "alternatives": [
+        [
+          3,
+          14
+        ],
+        [
+          1,
+          14
+        ],
+        [
+          2,
+          13
+        ]
+      ]
+    }
+  },
+  "windows": {
+    "M20-I-W06-balance": {
+      "round": 7,
+      "earliest": 7,
+      "latest": 7
+    },
+    "M20-I-W10-balance": {
+      "round": 9,
+      "earliest": 9,
+      "latest": 9
+    },
+    "M20-I-wave04": {
+      "round": 10,
+      "earliest": 10,
+      "latest": 10
+    }
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "M28": {
+    "base": 23,
+    "placements": {
+      "M28-I-E01": {
+        "at": [
+          12,
+          3
+        ]
+      },
+      "M28-I-E02": {
+        "at": [
+          8,
+          8
+        ]
+      },
+      "M28-I-E04": {
+        "at": [
+          17,
+          8
+        ]
+      },
+      "M28-I-E07": {
+        "at": [
+          8,
+          11
+        ]
+      },
+      "M28-I-E08": {
+        "at": [
+          15,
+          13
+        ]
+      },
+      "M28-I-E09": {
+        "at": [
+          11,
+          14
+        ],
+        "alternatives": [
+          [
+            12,
+            14
+          ],
+          [
+            10,
+            14
+          ],
+          [
+            11,
+            13
+          ]
+        ]
+      },
+      "M28-I-E17": {
+        "model": "R04"
+      },
+      "M28-I-E05": {
+        "at": [
+          12,
+          12
+        ],
+        "alternatives": [
+          [
+            13,
+            12
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            11
+          ]
+        ]
+      },
+      "M28-I-E11": {
+        "at": [
+          7,
+          16
+        ],
+        "alternatives": [
+          [
+            8,
+            16
+          ],
+          [
+            6,
+            16
+          ],
+          [
+            7,
+            15
+          ]
+        ]
+      },
+      "M28-I-E03": {
+        "at": [
+          8,
+          16
+        ],
+        "alternatives": [
+          [
+            9,
+            16
+          ],
+          [
+            7,
+            16
+          ],
+          [
+            8,
+            15
+          ]
+        ]
+      }
+    },
+    "windows": {
+      "M28-I-E09-balance": {
+        "round": 1,
+        "earliest": 1,
+        "latest": 1
+      },
+      "M28-I-E12-balance": {
+        "round": 1,
+        "earliest": 1,
+        "latest": 1
+      },
+      "M28-I-E15-balance": {
+        "round": 1,
+        "earliest": 1,
+        "latest": 1
+      },
+      "M28-I-E17-balance": {
+        "round": 1,
+        "earliest": 1,
+        "latest": 1
+      },
+      "M28-I-E05-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M28-I-E10-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M28-I-E11-balance": {
+        "round": 3,
+        "earliest": 3,
+        "latest": 3
+      },
+      "M28-I-E03-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      },
+      "M28-I-E06-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      },
+      "M28-I-E14-balance": {
+        "round": 5,
+        "earliest": 5,
+        "latest": 5
+      }
+    },
+    "additions": [
+      {
+        "id": "M28-I-extra11",
+        "model": "R04",
+        "at": [
+          12,
+          16
+        ],
+        "alternatives": [
+          [
+            13,
+            16
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            12,
+            15
+          ]
+        ],
+        "wave": "M28-I-E09-balance"
+      },
+      {
+        "id": "M28-I-extra12",
+        "model": "R10",
+        "at": [
+          16,
+          15
+        ],
+        "alternatives": [
+          [
+            17,
+            15
+          ],
+          [
+            15,
+            15
+          ],
+          [
+            16,
+            14
+          ]
+        ],
+        "wave": "M28-I-E09-balance"
+      }
+    ],
+    "initialAdditions": []
+  }
+}

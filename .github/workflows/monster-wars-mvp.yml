@@ -1,0 +1,57 @@
+name: Monster Wars MVP
+on:
+  pull_request:
+    paths:
+      - "apps/monster-wars/**"
+      - "docs/monster-wars/**"
+      - "src/games/monster-wars/**"
+      - "tests/monster-wars/**"
+      - "tests/unit/monster-wars*.test.ts"
+      - ".github/workflows/monster-wars-mvp.yml"
+  workflow_dispatch:
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --target ES2022 --module ESNext --moduleResolution Bundler --types vite/client apps/monster-wars/main.ts src/games/monster-wars/*.ts
+      - name: Game unit tests
+        run: npx vitest run --maxWorkers=2 tests/unit/monster-wars*.test.ts
+      - name: Build offline file
+        run: npx vite build --config apps/monster-wars/vite.config.mts
+      - name: Build official internal HTML
+        run: npx vite build --config apps/monster-wars/vite.config.mts --mode official
+      - name: Build standalone release HTML
+        run: npx vite build --config apps/monster-wars/vite.config.mts --mode release
+      - run: npx playwright install --with-deps chromium
+      - name: Official offline enemy and roster smoke
+        run: node tests/monster-wars/connections-offline.mjs
+      - name: Offline Chromium desktop and touch test
+        run: node tests/monster-wars/offline.mjs
+      - name: Official edition storage and offline regression
+        run: node tests/monster-wars/official-offline.mjs
+      - name: Offline keyboard controls (desktop and Android landscape)
+        run: node tests/monster-wars/keyboard-offline.mjs
+      - name: Standalone release smoke (desktop and Android landscape)
+        run: node tests/monster-wars/release-offline.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-wars-release-${{ github.sha }}
+          path: dist/monster-wars-release/index.html
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-wars-offline-${{ github.sha }}
+          path: dist/monster-wars-offline/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-wars-official-internal-${{ github.sha }}
+          path: dist/monster-wars-official-internal/index.html
+          if-no-files-found: error
