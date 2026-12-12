@@ -49,6 +49,7 @@ let fullMap=false;
 try{fullMap=localStorage.getItem(mapPreference)==='map';}catch{/* Session-only preference. */}
 let mapCommands=false;
 let mapInfo='';
+let lastMapTap:{battle:Battle;unit:string;time:number}|undefined;
 const mapMode=()=>fullMap&&screen==='battle';
 
 let intelJump:'top'|'choice'|undefined;
@@ -78,7 +79,7 @@ const commandScroll=new Map<string,number>();
 let layerView:LayerView='both', detail=false, inspectCell:Cell|undefined;
 let bookFrom='base', bookTab:'ally'|'enemy'|'magazine'='ally', bookModel='', draftGear:RosterEntry|undefined;
 installPan(root,(pane,scale,from,to)=>{
-  if(pane.closest('.battle-workspace')){camera.pinch(pane,scale,from,to);positionMapCommands();}
+  if(pane.closest('.battle-workspace'))camera.pinch(pane,scale,from,to);
 },element=>{
   const b=active(),id=element.closest<HTMLElement>('[data-hold-unit]')?.dataset.holdUnit;
   if(!mapMode()||!b||!id||b.side!=='player'||b.result||b.rules===1||busy||blocked||effects.playing||b.automation)return;
@@ -88,7 +89,7 @@ installPan(root,(pane,scale,from,to)=>{
     void battleAction({type:'configure',ids:[id],automatic:!unit.automatic});
     return true;
   };
-});
+},()=>{lastMapTap=undefined;});
 const campaign=()=>{
   const base=saved!.payload.campaign;
   if(!direct)return base;
@@ -101,10 +102,23 @@ const activeUnit=(b:Battle)=>b.units.find(v=>v.id===selected&&v.hp>0);
 const hasAction=(u:Unit)=>u.move||u.main;
 const canAutoAct=(b:Battle)=>playerUnits(b).some(u=>u.automatic&&hasAction(u));
 const error=(e:string)=>{message=e;render();};
-function clearChoice(){pickOrder=undefined;mode='';weapon='';planned=undefined;target=undefined;}
+function clearChoice(){lastMapTap=undefined;pickOrder=undefined;mode='';weapon='';planned=undefined;target=undefined;}
 function selectUnit(u:Unit,view?:Layer){
   selected=u.id;cursor=u.at;layer=view??modelFor(u.model).layer;detail=false;inspectCell=undefined;
   intelJump='top';clearChoice();mapCommands=true;
+}
+function tapMapUnit(b:Battle,u:Unit){
+  const now=performance.now();
+  if(lastMapTap?.battle===b&&lastMapTap.unit===u.id&&now-lastMapTap.time<=800){
+    lastMapTap=undefined;
+    const field=root.querySelector<HTMLElement>('.battle-field');
+    if(field&&!document.querySelector('dialog.unit-popup[open]'))showUnitPopup(b,u,campaign(),field);
+    return true;
+  }
+  message='';
+  selectUnit(u,layerView==='both'?undefined:layerView);
+  lastMapTap={battle:b,unit:u.id,time:now};
+  return false;
 }
 function chooseAim(next:Target){
   target=next;cursor=next.at;layer=next.layer;
@@ -367,9 +381,11 @@ function renderBattle(b:Battle,setup:boolean){
       '<div class="actions">'+saveOptions+'</div></div></details>';
     const commandBox=ready&&u&&mapCommands&&!u.automatic&&!pickOrder?
       '<section class="map-unit-menu" aria-label="'+esc(name(u))+'の行動" data-unit="'+esc(u.id)+'">'+
+      '<strong class="map-model-name" title="'+esc(name(u))+'">'+esc(name(u))+'</strong>'+
+      '<div class="map-command-scroll" data-scroll="map-actions:'+mode+'">'+
       (!mode?'<nav class="map-action-grid" aria-label="行動">'+btn('移動','move','',!u.move)+btn('攻撃','map-weapons','',!u.main||!u.weapons.some(id=>u.ammo[id]!==0))+
         btn('防御','guard','',!u.main)+btn('待機','wait','',!u.move&&!u.main)+'</nav>'+ (inspect.length?'<div class="actions">'+inspect.join('')+'</div>':''):
-      mode==='weapons'||mode==='watch'&&!weapon?'<div class="stack map-weapon-list" aria-label="武装">'+weaponButtons+'</div>'+btn('取り消す','cancel-choice'):
+      mode==='weapons'||mode==='watch'&&!weapon?'<div class="map-weapon-list" aria-label="武装">'+weaponButtons+'</div>':
       '<div class="map-aim" role="status">'+(mode==='move'?(planned?'同じマスをもう一度タップで移動':'移動できるマスをタップ'):(mode==='attack'?(target?'同じマスをもう一度タップで実行':legal.length?'射程内の対象マスをタップ':'使用できる対象がいません'):'迎撃を設定'))+'</div>'+
         (mode==='move'&&planned?'<div class="actions">'+validPoses.map(d=>btn(arrows[d],'face',String(d),false,planned?.facing===d?'on':'')).join('')+'</div>':'')+
         (mode==='attack'&&selectedAttack?'<div class="map-aim-preview">'+layerName(selectedAttack.target.layer)+' '+(selectedAttack.target.strip==='left'?'左幅 ':selectedAttack.target.strip==='right'?'右幅 ':'')+
@@ -379,9 +395,9 @@ function renderBattle(b:Battle,setup:boolean){
            const label=(l.strip==='left'?'左幅 ':l.strip==='right'?'右幅 ':'')+layerName(l.layer)+' '+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・'));
            return btn(label,'target',l.layer+','+l.at+','+(l.ammo??'')+','+(l.part??'')+','+(l.strip??''),false,a===selectedAttack?'on':'');
         }).join('')+'</div>':'')+
-        (mode==='watch'?choice:'')+btn('取り消す','cancel-choice'))+'</section>':'';
+        (mode==='watch'?choice:''))+'</div>'+(mode?btn('取り消す','cancel-choice'):'')+'</section>':'';
     return '<main class="battle-shell battle-workspace map-full'+(!mode&&!pickOrder?' map-idle':'')+'"><section class="board-panel battle-field" tabindex="0" aria-label="戦闘マップ。Pキーでオプションへ">'+
-      board+notice+'<div class="map-round" aria-label="ラウンド数 / 最大ラウンド">'+b.round+' / '+m.limit+'</div>'+commandBox+menu+autoRoundControl+'</section></main>';
+      board+notice+'<div class="map-round" aria-label="ラウンド数 / 最大ラウンド">'+b.round+' / '+m.limit+'</div>'+menu+'<div class="map-command-dock">'+commandBox+autoRoundControl+'</div></section></main>';
   }
   return '<main class="battle-shell battle-workspace'+(collapsed.left?' fold-left':'')+(collapsed.right?' fold-right':'')+
     '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+(direct?'内部試遊 ／ ':'')+esc(m.name)+'　'+
@@ -426,7 +442,7 @@ function render(){
   if(field){
     for(const element of root.querySelectorAll<HTMLElement>('.battle-workspace [data-scroll]')){
       const key=element.dataset.scroll!;
-      listScroll.set(key,element.scrollTop);
+      listScroll.set(key,key.startsWith('map-actions:')?element.scrollLeft:element.scrollTop);
       if(key==='log')logFollow=element.scrollHeight-element.clientHeight-element.scrollTop<8;
     }
     if(root.querySelector('.battle-workspace')){
@@ -457,12 +473,12 @@ function render(){
   if(field){
     camera.restore(root,b.size,oldPoint);
     if(showDamage)damageNumbers.paint(root,b,layerView);
-    positionMapCommands();
     for(const tile of root.querySelectorAll<HTMLButtonElement>('.battle-field [data-a="map"]'))tile.tabIndex=-1;
     drawCursor(false);
     for(const element of root.querySelectorAll<HTMLElement>('.battle-workspace [data-scroll]')){
       const key=element.dataset.scroll!;
-      element.scrollTop=key==='log'&&logFollow?element.scrollHeight:listScroll.get(key)??0;
+      if(key.startsWith('map-actions:'))element.scrollLeft=listScroll.get(key)??0;
+      else element.scrollTop=key==='log'&&logFollow?element.scrollHeight:listScroll.get(key)??0;
     }
     const intel=root.querySelector<HTMLElement>('.battle-intel');
     if(intel&&intelJump==='top')intel.scrollTop=0;
@@ -490,35 +506,6 @@ function render(){
 const fieldElement=()=>root.querySelector<HTMLElement>('.battle-field');
 const actionButton=(a:string,value?:string)=>[...root.querySelectorAll<HTMLButtonElement>('button[data-a="'+a+'"]')]
   .find(el=>!el.disabled&&(value===undefined||el.dataset.value===value));
-function positionMapCommands(){
-  const menu=root.querySelector<HTMLElement>('.map-unit-menu');
-  const field=menu?.closest<HTMLElement>('.battle-field');
-  if(!menu||!field)return;
-  const entity=CSS.escape(menu.dataset.unit!);
-  const sprite=field.querySelector('.battle-art[data-entity="'+entity+'"]')??field.querySelector('.sprite[data-entity="'+entity+'"]');
-  if(!sprite)return;
-  const bounds=field.getBoundingClientRect(), rect=sprite.getBoundingClientRect();
-  if(rect.right<bounds.left||rect.left>bounds.right||rect.bottom<bounds.top||rect.top>bounds.bottom){menu.style.visibility='hidden';return;}
-  menu.style.visibility='';
-  const w=menu.offsetWidth,h=menu.offsetHeight,pad=8;
-  const x=Math.max(pad,Math.min(bounds.width-w-pad,(rect.left+rect.right)/2-bounds.left-w/2));
-  const above=rect.top-bounds.top-8-h,below=rect.bottom-bounds.top+8;
-  const aim=planned?.at??target?.at;
-  const dest=aim?actionButton('map',String(aim))?.getBoundingClientRect():undefined;
-  const clamp=(y:number)=>Math.max(pad,Math.min(bounds.height-h-pad,y));
-  const score=(point:{x:number;y:number},preferred:number)=>{
-    const {x:left,y:top}=point;
-    const covered=dest&&left<dest.right-bounds.left&&left+w>dest.left-bounds.left&&top<dest.bottom-bounds.top&&top+h>dest.top-bounds.top;
-    return (covered?10000:0)+preferred;
-  };
-  const candidates=[{x,y:clamp(above)},{x,y:clamp(below)},
-    {x:pad,y:clamp(above)},{x:bounds.width-w-pad,y:clamp(above)},
-    {x:pad,y:clamp(below)},{x:bounds.width-w-pad,y:clamp(below)}];
-  const pos=candidates.map((point,i)=>({point,value:score(point,i+(i===0&&above<pad?2:0))})).sort((a,b)=>a.value-b.value)[0]!.point;
-  menu.style.left=pos.x+'px';menu.style.top=pos.y+'px';
-}
-root.addEventListener('scroll',event=>{if((event.target as HTMLElement).matches?.('.board-scroller'))positionMapCommands();},true);
-window.addEventListener('resize',positionMapCommands);
 function drawCursor(follow:boolean){
   const board=fieldElement();
   if(!board)return;
@@ -674,7 +661,7 @@ document.addEventListener('keydown',event=>{
 root.addEventListener('toggle',ev=>{
   if(!(ev.target instanceof HTMLDetailsElement)||!root.contains(ev.target))return;
   if(ev.target.matches('[data-model-label]'))rememberModelGroups(root);
-  if(ev.target.matches('.map-options')&&!ev.target.open)positionMapCommands();
+  if(ev.target.matches('.map-options'))lastMapTap=undefined;
 },true);
 root.addEventListener('click',ev=>{
   const button=(ev.target as HTMLElement).closest<HTMLElement>('[data-model-expand]');
@@ -684,9 +671,10 @@ root.addEventListener('click',ev=>{
 });
 root.addEventListener('click',async ev=>{
   const el=(ev.target as HTMLElement).closest<HTMLElement>('button[data-a], [data-a="map-actor"]');
-  if(!el||busy)return;
+  if(!el||busy){lastMapTap=undefined;return;}
   const {a,value=''}=el.dataset;
   const byKey=ev.detail===0;
+  if(byKey||!['map','map-actor'].includes(a??''))lastMapTap=undefined;
   const ask=(text:string)=>byKey?
     confirmKeyboard(text,document.activeElement instanceof HTMLElement?document.activeElement:el):Promise.resolve(confirm(text));
   if(a==='keyboard-settings'){keyboardDialog(keyboard,el);return;}
@@ -752,8 +740,12 @@ root.addEventListener('click',async ev=>{
       break;
     case 'map-weapons':clearChoice();mode='weapons';mapCommands=true;break;
     case 'map-actor':{
-      const v=b?.units.find(v=>v.id===value&&v.hp>0&&v.side==='player'&&controllableUnit(v));
-      if(v&&mapMode()){message='';selectUnit(v);}
+      const v=b?.units.find(v=>v.id===value&&v.hp>0);
+      if(v&&b&&mapMode()&&!mode&&!pickOrder){
+        if(!byKey&&tapMapUnit(b,v))return;
+        if(byKey)selectUnit(v);
+        if(b.units.some(other=>other.id!==v.id&&other.hp>0&&cellsOf(other).some(c=>same(c.at,v.at))))inspectCell=v.at;
+      }
       break;
     }
     case 'direct-picker':
@@ -947,7 +939,10 @@ root.addEventListener('click',async ev=>{
         else if(matches[0])selectUnit(matches[0]);else return error('そのマスを攻撃対象にできません');
       }else if(matches[0]){
         const choices=all.flatMap(v=>cellsOf(v).filter(c=>same(c.at,at)));
-        selectUnit(matches[0],layerView==='both'?undefined:layerView);
+        const onTile=mapMode()?matches.find(v=>v.id===selected)??matches[0]:matches[0];
+        if(mapMode()&&!mode&&!byKey){
+          if(tapMapUnit(b,onTile))return;
+        }else selectUnit(onTile,layerView==='both'?undefined:layerView);
         if(choices.length>1)inspectCell=at;
         cursor=at;
       }else if(mapMode()){mapCommands=false;clearChoice();}

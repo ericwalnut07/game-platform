@@ -486,16 +486,26 @@ main{padding:12px;max-width:1400px;margin:auto}
 .map-options-info{border-block:1px solid var(--line);padding-block:4px}
 .map-options-info .roster-scroll,.map-options-info .log-scroll{max-height:min(36dvh,220px)}
 .map-options-panel .actions{flex-wrap:wrap}
-.map-unit-menu{
-  position:absolute;z-index:9;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;
-  width:max-content;font-size:.85rem;overflow-wrap:anywhere;
+.map-command-dock{
+  position:absolute;z-index:10;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+  bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;pointer-events:none;
 }
-.map-action-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+.map-unit-menu{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto;
+  padding:3px 5px;font-size:.85rem;
+}
+.map-model-name{flex:0 1 auto;min-width:0;max-width:min(28vw,13rem);overflow:hidden;text-overflow:ellipsis}
+.map-command-scroll{
+  flex:1 1 auto;min-width:0;overflow-x:auto;display:flex;align-items:center;gap:4px;scrollbar-width:thin;
+  overscroll-behavior-inline:contain;touch-action:pan-x;
+}
+.map-command-scroll>*{flex:none}
+.map-action-grid,.map-weapon-list,.map-aim-choices,.map-command-scroll .actions{display:flex;flex-wrap:nowrap;gap:3px}
 .map-unit-menu button,.map-options-panel button{min-height:42px}
-.map-action-grid button{min-width:42px;padding:5px 8px}
-.map-weapon-list,.map-aim-choices{display:grid;gap:3px;max-height:min(42dvh,220px);overflow:auto}
-.map-aim,.map-aim-preview{padding:3px;max-width:min(310px,72vw)}
+.map-unit-menu button{white-space:nowrap;flex:none;padding:5px 8px}
+.map-aim,.map-aim-preview{padding:3px}
 .map-aim-preview{color:#ffdcab;font-size:.76rem}
+.map-full .board-frame{padding-bottom:58px}
 .map-full .board-outline.tap-confirm{border:3px solid #fff9cc;background:#fff1a064;outline:1px solid #17251f;z-index:1}
 .map-full.map-idle .battle-art[data-a="map-actor"]::after{
   content:"";position:absolute;inset:19% 23% 23%;pointer-events:auto;cursor:pointer;
@@ -505,8 +515,7 @@ main{padding:12px;max-width:1400px;margin:auto}
 .map-full .battle-field:has(.map-options[open]) .map-unit-menu{display:none}
 
 .map-full .map-auto-round{
-  position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));
-  z-index:10;min-height:44px;padding:8px 13px;box-shadow:0 3px 12px #080f0baa;
+  flex:none;pointer-events:auto;margin-left:auto;min-height:44px;padding:8px 13px;box-shadow:0 3px 12px #080f0baa;
 }
 
 .damage-option{display:inline-flex;align-items:center;gap:5px;min-height:36px;white-space:nowrap;cursor:pointer}

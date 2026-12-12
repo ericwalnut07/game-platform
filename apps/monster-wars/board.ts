@@ -11,7 +11,7 @@ export type LayerView='both'|Layer;
 const terrainLabels:Record<DisplayTerrain,string>={plain:'平地',road:'道路',forest:'森林',rubble:'瓦礫',building:'建物',mountain:'山岳',water:'水域',defensive_position:'防御陣地'};
 const center=(values:number[])=>(Math.min(...values)+Math.max(...values)+1)/2;
 export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:string|undefined,setup:boolean,
-  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings,tapAllies=false,confirmation?:Cell,showModes=false){
+  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings,tapUnits=false,confirmation?:Cell,showModes=false){
   const anchor=(x:number,y:number)=>{const [left,top]=project(x,y,b.size);return '--x:'+left+';--y:'+top;};
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
   const selectedUnit=b.units.find(u=>u.id===selected&&u.hp>0&&u.side==='player'&&u.model!=='facility');
@@ -39,7 +39,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const front=Math.max(...occupied.map(c=>c[0]+c[1]))+1;
     const airborne=model.layer==='air';
     const layerDepth=b.size*4+2;
-    const tap=tapAllies&&u.side==='player'&&controllableUnit(u)?' data-a="map-actor" data-value="'+esc(u.id)+'"':'';
+    const tap=tapUnits?' data-a="map-actor" data-value="'+esc(u.id)+'"':'';
     const entity=' data-entity="'+esc(u.id)+'"';
     const hold=showModes&&u.side==='player'&&controllableUnit(u)?' data-hold-unit="'+esc(u.id)+'"':'';
     if(art){
@@ -133,7 +133,7 @@ type TouchPoint=readonly [number,number];
 type Pinch=(pane:HTMLElement,scale:number,from:TouchPoint,to:TouchPoint)=>void;
 
 type HoldStart=(element:HTMLElement)=>(()=>boolean)|undefined;
-export function installPan(root:HTMLElement,onPinch?:Pinch,onHold?:HoldStart){
+export function installPan(root:HTMLElement,onPinch?:Pinch,onHold?:HoldStart,onGesture?:()=>void){
   let drag:{board:HTMLElement;x:number;y:number;left:number;top:number;id:number;moved:boolean}|undefined;
   const touches=new Map<number,TouchPoint>();
   let pane:HTMLElement|undefined;
@@ -157,7 +157,7 @@ export function installPan(root:HTMLElement,onPinch?:Pinch,onHold?:HoldStart){
       if(board===pane){
         touches.set(ev.pointerId,[ev.clientX,ev.clientY]);
         if(touches.size>1){
-          cancelHold();
+          cancelHold();onGesture?.();
           pinching=swallow=true;
           drag=undefined;
           for(const id of touches.keys())capture(board,id);
@@ -171,7 +171,7 @@ export function installPan(root:HTMLElement,onPinch?:Pinch,onHold?:HoldStart){
       const commit=onHold?.(ev.target as HTMLElement);
       if(commit)holdTimer=window.setTimeout(()=>{
         holdTimer=undefined;
-        if(commit()){swallow=true;drag=undefined;}
+        if(commit()){onGesture?.();swallow=true;drag=undefined;}
       },1000);
     }
   });
@@ -189,7 +189,7 @@ export function installPan(root:HTMLElement,onPinch?:Pinch,onHold?:HoldStart){
     }
     if(!drag||drag.id!==ev.pointerId||!drag.board.isConnected)return;
     const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)>6){cancelHold();drag.moved=true;capture(drag.board,ev.pointerId);}
+    if(!drag.moved&&Math.hypot(dx,dy)>6){cancelHold();onGesture?.();drag.moved=true;capture(drag.board,ev.pointerId);}
     if(drag.moved){drag.board.scrollLeft=drag.left-dx;drag.board.scrollTop=drag.top-dy;}
   });
   // Do not leave a synthetic tap behind when either a pinch or drag ends.
