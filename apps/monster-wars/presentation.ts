@@ -37,7 +37,7 @@ const weaponDirections:Record<NonNullable<Weapon['directed']>,string>={
   front:'前方・側方',frontRight:'右前方',frontLeft:'左前方',frontRightCone:'右前方の扇',frontCone:'前方の扇',
   right:'右半面',left:'左半面',cardinal:'正面直線',rear:'後方',rearCone:'後方の扇',
 };
-const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shape==='cone'?
+export const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shape==='cone'?
   (w.aimCone||w.status==='burn'?'任意方向の扇':'前方の扇'):'全方向';
 const kindName:Record<NonNullable<Weapon['kind']>,string>={
   repair:'修理',medic:'救護',supply:'補給',flightBlock:'飛行阻害',analysis:'解析',barrier:'防護',command:'指揮',fortify:'陣地構築',

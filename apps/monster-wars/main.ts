@@ -18,7 +18,7 @@ import { EffectsPlayer, getMode, saveMode } from './vfx/player';
 import { modeLabels, modes, type Mode } from './vfx/timeline';
 import { resultView } from './result-view';
 import { effectiveDefense } from '../../src/games/monster-wars/attack';
-import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails, showUnitPopup } from './presentation';
+import { controlModeClass, controlModeLabel, arrows, btn, esc, encyclopediaPage, statusNames, unitDetails, showUnitPopup, weaponDirection } from './presentation';
 import { ArtPreview } from './art-preview';
 import { installArt } from './art';
 import { installPan, renderBoard, type LayerView } from './board';
@@ -119,6 +119,19 @@ function tapMapUnit(b:Battle,u:Unit){
   selectUnit(u,layerView==='both'?undefined:layerView);
   lastMapTap={battle:b,unit:u.id,time:now};
   return false;
+}
+// Display-layer filtering and tap/confirmation share the same legal target list.
+function visibleAim(b:Battle,u:Unit,id:string){
+  return legalTargets(b,u,id).filter(a=>layerView==='both'||a.target.layer===layerView);
+}
+function selectAimLayer(b:Battle,u:Unit,next:Layer){
+  layer=next;
+  if(layerView!=='both')layerView=next;
+  if(!target)return;
+  const at=target.at;
+  const choices=visibleAim(b,u,weapon).filter(a=>a.target.layer===next&&same(a.target.at,at));
+  const matched=choices.find(a=>a.target.ammo===target!.ammo&&a.target.part===target!.part&&a.target.strip===target!.strip)??choices[0];
+  target=matched?.target;
 }
 function chooseAim(next:Target){
   target=next;cursor=next.at;layer=next.layer;
@@ -270,7 +283,14 @@ function renderBattle(b:Battle,setup:boolean){
   const u=activeUnit(b),own=!!u&&u.side==='player'&&controllableUnit(u),controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
   const mapOnly=fullMap&&!setup;
   const reachable=ready&&mode==='move'?paths(b,u!):new Map<string,Step[]>();
-  const legal=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
+  const legal=ready&&mode==='attack'&&u&&weapon?visibleAim(b,u,weapon):[];
+  const aimWeapon=u&&mode==='attack'&&weapon?magazineWeapon(u,weapon,weaponFor(u.model,weapon)):undefined;
+  const aimControls=aimWeapon?'<div class="actions" aria-label="攻撃対象の層">'+(['ground','air'] as const).map(l=>
+    btn(layerName(l),'layer',l,!aimWeapon.layers.includes(l),layer===l?'on':'')).join('')+'</div>':'';
+  const aimHint=aimWeapon&&u?esc(aimWeapon.name)+' ／ '+aimWeapon.layers.map(layerName).join('・')+' ／ '+weaponDirection(aimWeapon)+
+    (aimWeapon.directed||aimWeapon.shape==='cone'&&weaponDirection(aimWeapon)!=='任意方向の扇'?'（実際の向き '+arrows[u.facing]+'）':'')+
+    ' ／ 基本射程 '+aimWeapon.range.join('–'):'';
+  const noAim='射程・射線・向き・対象層を満たすマスがありません';
   const plannedPath=planned?reachable.get(poseKey(planned)):undefined;
   const forecast=u&&plannedPath?predictMove(b,u,plannedPath):null;
   const selectedAttack=target?legal.find(a=>a.target.layer===target!.layer&&a.target.ammo===target!.ammo&&a.target.part===target!.part&&a.target.strip===target!.strip&&same(a.target.at,target!.at)):undefined;
@@ -303,7 +323,7 @@ function renderBattle(b:Battle,setup:boolean){
   const choice=mode==='move'?(planned?
     '<p>目的地 '+planned.at.map(n=>n+1).join(',')+'　移動費 '+(plannedPath?.at(-1)?.cost??0)+'</p><div class="actions">'+validPoses.map(d=>btn(arrows[d],'face',String(d),false,planned?.facing===d?'on':'')).join('')+btn('移動を確定','confirmmove','',!plannedPath,'primary')+'</div>'+
     (forecast&&forecast.hp!==u?.hp?'<small>迎撃予測後のHP '+forecast.hp+'</small>':''):'<p>青緑のマスから目的地を選択</p>'):
-    mode==='attack'?'<div class="actions">'+btn('地上','layer','ground',false,layer==='ground'?'on':'')+btn('空中','layer','air',false,layer==='air'?'on':'')+'</div>'+
+    mode==='attack'?aimControls+(aimHint?'<p class="muted aim-conditions">'+aimHint+'</p>':'')+
     (selectedAttack?'<p>射撃起点 '+selectedAttack.plan.origin.map(n=>n+1).join(',')+' → '+target!.at.map(n=>n+1).join(',')+' '+layerName(target!.layer)+'</p>'+
     '<p class="muted">'+(selectedAttack.plan.weapon.directed==='cardinal'?'前方直線':selectedAttack.plan.weapon.directed==='front'?'前方・側方':selectedAttack.plan.weapon.shape==='cone'?'扇の方向制約':'全方向')+
     ' ／ '+(selectedAttack.plan.weapon.indirect?'間接':'直接')+' ／ '+(u?.ammo[weapon]===undefined?'消費なし':'消費1')+
@@ -318,7 +338,7 @@ function renderBattle(b:Battle,setup:boolean){
     (selectedAttack.plan.tactic?'<p>'+esc(tacticLabel(selectedAttack.plan.tactic))+'</p>':'')+
     (selectedAttack.plan.construct?'<p>構築陣地：味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
-    (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':'射程・射線・対象層を満たす対象がいません')+'</p>')+
+    (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':noAim)+'</p>')+
     '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.target.strip==='left'?'左幅 ':a.target.strip==='right'?'右幅 ':'')+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??'')+','+(a.target.strip??''))).join('')+'</div>':
     mode==='watch'&&weapon?btn('迎撃を確定','confirmwatch','',false,'primary'):
     mode==='weapons'?'<p>武装を選択してください。Z／Xまたは1〜9でも選択できます。</p>':'';
@@ -386,7 +406,8 @@ function renderBattle(b:Battle,setup:boolean){
       (!mode?'<nav class="map-action-grid" aria-label="行動">'+btn('移動','move','',!u.move)+btn('攻撃','map-weapons','',!u.main||!u.weapons.some(id=>u.ammo[id]!==0))+
         btn('防御','guard','',!u.main)+btn('待機','wait','',!u.move&&!u.main)+'</nav>'+ (inspect.length?'<div class="actions">'+inspect.join('')+'</div>':''):
       mode==='weapons'||mode==='watch'&&!weapon?'<div class="map-weapon-list" aria-label="武装">'+weaponButtons+'</div>':
-      '<div class="map-aim" role="status">'+(mode==='move'?(planned?'同じマスをもう一度タップで移動':'移動できるマスをタップ'):(mode==='attack'?(target?'同じマスをもう一度タップで実行':legal.length?'射程内の対象マスをタップ':'使用できる対象がいません'):'迎撃を設定'))+'</div>'+
+      (mode==='attack'&&aimHint?'<div class="map-aim-preview aim-conditions">'+aimHint+'</div>'+(aimWeapon!.layers.length>1?aimControls:''):'')+
+      '<div class="map-aim" role="status">'+(mode==='move'?(planned?'同じマスをもう一度タップで移動':'移動できるマスをタップ'):(mode==='attack'?(target?'同じマスをもう一度タップで実行':legal.length?'オレンジの対象マスをタップ':noAim):'迎撃を設定'))+'</div>'+
         (mode==='move'&&planned?'<div class="actions">'+validPoses.map(d=>btn(arrows[d],'face',String(d),false,planned?.facing===d?'on':'')).join('')+'</div>':'')+
         (mode==='attack'&&selectedAttack?'<div class="map-aim-preview">'+layerName(selectedAttack.target.layer)+' '+(selectedAttack.target.strip==='left'?'左幅 ':selectedAttack.target.strip==='right'?'右幅 ':'')+
           selectedAttack.plan.hits.map(h=>esc(name(b.units.find(v=>v.id===h.id)!))+' −'+h.damage).join('、')+'</div>':'')+
@@ -874,7 +895,13 @@ root.addEventListener('click',async ev=>{
     case 'launch':
       if(draft&&await save({campaign:{...campaign(),nextBattle:campaign().nextBattle+1},battle:draft})){draft=undefined;orderIds.clear();if(fullMap)camera.overview();else camera.start();mapCommands=false;screen='battle';}
       break;
-    case 'view-layer':layerView=value as LayerView;if(layerView!=='both')layer=layerView;break;
+    case 'view-layer':
+      layerView=value as LayerView;
+      if(layerView!=='both'){
+        if(b&&u&&mode==='attack')selectAimLayer(b,u,layerView);
+        else layer=layerView;
+      }
+      break;
     case 'detail':detail=!detail;break;
     case 'inspect-unit':{
       const [id,level]=value.split(',');const v=b?.units.find(v=>v.id===id);
@@ -894,7 +921,7 @@ root.addEventListener('click',async ev=>{
         return;
       }
       if(mode==='attack'&&u){
-        const choices=legalTargets(b,u,weapon).filter(a=>cells.some(c=>c.layer===a.target.layer&&same(c.at,a.target.at))&&
+        const choices=visibleAim(b,u,weapon).filter(a=>cells.some(c=>c.layer===a.target.layer&&same(c.at,a.target.at))&&
           (a.plan.construct||a.plan.support?.id===v.id||a.plan.flightBlock?.id===v.id||a.plan.tactic?.id===v.id||a.plan.hits.some(h=>h.id===v.id)));
         const next=choices.find(a=>a.target.layer===layer)??choices[0];
         if(next)chooseAim(next.target);
@@ -928,7 +955,7 @@ root.addEventListener('click',async ev=>{
         }else if(mapMode()){planned=undefined;return error('そのマスには移動できません');}
         else if(matches[0])selectUnit(matches[0]);else return error('そのマスには移動できません');
       }else if(mode==='attack'&&u&&b.side==='player'){
-        const found=legalTargets(b,u,weapon).filter(a=>same(a.target.at,at));
+        const found=visibleAim(b,u,weapon).filter(a=>same(a.target.at,at));
         if(mapMode()&&target&&same(target.at,at)){
           const wanted=target;
           const valid=found.find(a=>a.target.layer===wanted.layer&&a.target.ammo===wanted.ammo&&a.target.part===wanted.part&&a.target.strip===wanted.strip);
@@ -980,10 +1007,17 @@ root.addEventListener('click',async ev=>{
     case 'weapon':
       intelJump='choice';
       weapon=value;planned=undefined;target=undefined;
-      if(mode!=='watch')mode='attack';break;
+      if(mode!=='watch'){
+        mode='attack';
+        if(u){
+          const layers=weaponFor(u.model,value).layers;
+          if(!layers.includes(layer))layer=layers[0]??layer;
+          if(layerView!=='both'&&!layers.includes(layerView))layerView=layer;
+        }
+      }
+      break;
     case 'layer':
-      layer=value as Layer;
-      if(target)target={...target,layer};if(layerView!=='both')layerView=layer;
+      if(b&&u)selectAimLayer(b,u,value as Layer);
       break;
     case 'target':{const [l,x,y,ammo,part,strip]=value.split(',');chooseAim({layer:l as Layer,at:[Number(x),Number(y)],...(ammo?{ammo}:{}),...(part?{part}:{}),...(strip==='left'||strip==='right'?{strip}:{})});break;}
     case 'confirmmove':if(u&&planned)void battleAction({type:'move',id:u.id,pose:planned});return;

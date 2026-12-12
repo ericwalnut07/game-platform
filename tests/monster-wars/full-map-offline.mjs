@@ -26,6 +26,12 @@ function battleSave(page,prepare=false){
         Object.assign(apc,{at:[9,8],main:true,move:true,automatic:false});
         enemy.at=[5,5];
         if(prepare==='silent')enemy.hp=1;
+        if(prepare==='valneck'){
+          Object.assign(tank,{model:'heavy',weapons:['heavy'],at:[8,8],facing:0,ammo:{},capacity:{}});
+          Object.assign(infantry,{at:[5,6]});
+          Object.assign(apc,{at:[11,7]});
+          Object.assign(enemy,{model:'valneck',at:[6,10],weapons:['valneckLongArm','valneckJaw','valneckBeam']});
+        }
         let hash=2166136261;
         for(const ch of JSON.stringify(body).split(''))hash=Math.imul(hash^ch.charCodeAt(0),16777619);
         store.put({...body,checksum:(hash>>>0).toString(16)},'progress');
@@ -329,6 +335,42 @@ try{
       assert.equal((await battleSave(page)).revision,finished.revision);
       assert.deepEqual(errors,[]);
       console.log('Full-map preferences, taps, overlays and unchanged standard layout:',name);
+      const duel=await browser.newContext({...device,offline:true});
+      try{
+        const view=await duel.newPage();
+        const find=label=>button(label,view);
+        await view.goto(url);
+        await press(find('マップ全画面'));
+        await press(find('新規開始'));
+        for(const label of ['編成へ進む','配置へ','出撃'])await press(find(label));
+        await battleSave(view,'valneck');
+        await view.reload();await press(find('戦闘を再開'));
+        const onMap=at=>view.locator('.cell[data-value="'+at+'"]');
+        const piece=view.locator('.sprite[data-hold-unit] .marker.player').first();
+        const aimBar=view.locator('.map-unit-menu');
+        const takeAim=async()=>{
+          await press(find('攻撃'));
+          await press(aimBar.getByRole('button',{name:/重戦車砲/}));
+        };
+        await press(piece);await takeAim();
+        await expect(aimBar.locator('.aim-conditions')).toContainText('前方・側方（実際の向き ↗）');
+        await expect(aimBar.getByRole('status')).toHaveText('射程・射線・向き・対象層を満たすマスがありません');
+        await expect(onMap([6,10])).not.toHaveClass(/target/);
+        await press(find('取り消す'));
+        await press(find('移動'));
+        await press(onMap([8,8]));
+        await press(find('↖'));
+        await press(onMap([8,8]));
+        await expect.poll(async()=>(await battleSave(view)).units[0].facing).toBe(3);
+        await press(piece);await takeAim();
+        await expect(onMap([6,10])).toHaveClass(/target/);
+        await press(onMap([6,10]));
+        await expect(aimBar.locator('.map-aim-preview').last()).toContainText('地上 ヴァルネック');
+        await press(onMap([6,10]));
+        await expect.poll(async()=>(await battleSave(view)).units[3].hp).toBeLessThan(150);
+        console.log('Heavy tank turning and hitting a shared-layer Valneck square:',name);
+      }finally{await duel.close();}
+
     }finally{await context.close();}
   }
 }finally{await browser.close();}
