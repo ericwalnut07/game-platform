@@ -54,7 +54,7 @@ try {
       await click(page,'マガジン');
       await expect(page.getByRole('heading',{name:'高威力'})).toBeVisible();
       assert.equal(await page.getByText('？？？ ／ 未取得',{exact:true}).count(),7);
-      await click(page,'戻る');
+      await click(page,'図鑑を閉じる');
       const fresh=await inspect(page,'monster-wars-official-v2');
       assert.equal(fresh.edition,'official');
       assert.equal(fresh.payload.campaign.xp,0);

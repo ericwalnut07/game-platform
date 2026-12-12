@@ -13,6 +13,7 @@ import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster
 import { decode as decodeEnvelope, encode, upgradeSave, type Envelope, type Progress } from '../../src/games/monster-wars/save';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { VfxTrial } from './vfx/trial';
+import { DamageNumbers, damageMark } from './damage-numbers';
 import { EffectsPlayer, getMode, saveMode } from './vfx/player';
 import { modeLabels, modes, type Mode } from './vfx/timeline';
 import { resultView } from './result-view';
@@ -35,6 +36,10 @@ let importTrigger:HTMLElement|undefined;
 let keyboardInput=false;
 let renderedScreen='';
 const effects=new EffectsPlayer();
+const damageNumbers=new DamageNumbers();
+const damageKey='monster-wars:damage-numbers';
+let showDamage=true;
+try{showDamage=localStorage.getItem(damageKey)!=='off';}catch{/* Session-only preference. */}
 let effectMode=getMode();
 const collapsed={left:false,right:false};
 const listScroll=new Map<string,number>();
@@ -72,7 +77,9 @@ let trainingFrom='base', trainingGroup='';
 const commandScroll=new Map<string,number>();
 let layerView:LayerView='both', detail=false, inspectCell:Cell|undefined;
 let bookFrom='base', bookTab:'ally'|'enemy'|'magazine'='ally', bookModel='', draftGear:RosterEntry|undefined;
-installPan(root);
+installPan(root,(pane,scale,from,to)=>{
+  if(pane.closest('.battle-workspace')){camera.pinch(pane,scale,from,to);positionMapCommands();}
+});
 const campaign=()=>{
   const base=saved!.payload.campaign;
   if(!direct)return base;
@@ -98,7 +105,7 @@ function chooseAim(next:Target){
 }
 const artworkFacing=new ArtworkFacingMemory();
 function resetBattleView(){
-  artworkFacing.clear();
+  artworkFacing.clear();damageNumbers.clear(root);
   camera.start();listScroll.clear();logFollow=true;optionsOpen=false;conditionsOpen=false;mapInfo='';mapCommands=false;
 }
 async function save(payload:Progress,replace=false,afterSave?:()=>void){
@@ -138,11 +145,30 @@ async function battleAction(action:Action){
   const artwork=artworkFacing.forBattle(b);
   if(await save(progress,false,()=>artworkFacing.advance(b,next))){
     try{
-      const playback=effects.play(root,b,next,effectMode,layerView,artwork);
+      const playback=effects.play(root,b,next,effectMode,layerView,artwork,marks=>{
+        if(showDamage)damageNumbers.show(root,b,layerView,marks);
+      });
       if(playback)await playback;
+      else if(showDamage){
+        const marks=(next.events??[]).flatMap(event=>{
+          if(event.kind!=='damage')return [];
+          const unit=b.units.find(u=>u.id===event.target)??next.units.find(u=>u.id===event.target);
+          const mark=unit&&damageMark(event,unit);
+          return mark?[mark]:[];
+        });
+        damageNumbers.show(root,b,layerView,marks);
+      }
     }catch{
       // The saved battle remains authoritative if presentation cannot start.
       effects.skip();
+    }
+    if(next.result||next.stage!==b.stage){
+      const remaining=damageNumbers.remaining(b);
+      if(remaining){
+        busy=true;
+        await new Promise(resolve=>window.setTimeout(resolve,remaining));
+        busy=false;
+      }
     }
     clearChoice();mapCommands=false;
     if(['move','attack','watch','guard','wait'].includes(action.type))intelJump='top';
@@ -169,7 +195,7 @@ function titlePage(){
   return '<main class="title"><h1>モンスターウォーズ</h1>'+(internal?'<p>正式版・内部開発ビルド</p>':release?'<p>オフライン完成版</p>':'')+'<p class="muted">地球防衛軍　作戦司令部</p><section class="panel"><h2>作戦開始</h2><div class="actions">'+
     (saved?btn(active()&&!active()?.result?'戦闘を再開':'作戦司令部','continue','',false,'primary'):
       btn(store?'新規開始':'一時プレイを開始','new','',corrupt,'primary'))+
-    (saved?btn('セーブを書き出す','export'):'' )+btn('セーブを読み込む','import')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+(!release?btn('描画検証マップ','preview-open')+btn('戦闘演出の試遊','vfx-open'):'')+
+    (active()?.result?btn('戦闘結果を表示','continue-result'):'')+(saved?btn('セーブを書き出す','export'):'' )+btn('セーブを読み込む','import')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+(!release?btn('描画検証マップ','preview-open')+btn('戦闘演出の試遊','vfx-open'):'')+
     (saved?btn('図鑑','open-book'):'')+(backup?btn('直前のセーブを復元','restore'):'' )+'</div>'+
     (corrupt?'<p class="error">現在のセーブを確認できません。直前のセーブまたはJSONから復元できます。</p>':'')+
     (!store?'<p class="error">端末への自動保存を利用できません。一時プレイの進行はJSONで保管できます。</p>':'')+
@@ -299,8 +325,9 @@ function renderBattle(b:Battle,setup:boolean){
     '" aria-expanded="'+!collapsed[side]+'" aria-label="'+label+(collapsed[side]?'を開く':'を折りたたむ')+'">'+label+'</button>';
   const layerButtons=(['both','ground','air'] as const).map(l=>
     btn(l==='both'?'両層':l==='ground'?'地上表示':'空中表示','view-layer',l,false,l===layerView?'on':'')).join('');
-  const saveOptions=btn('キーボード設定','keyboard-settings')+effectSetting()+(saved?btn('書き出す','export'):'')+
-    (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation));
+  const damageOption='<label class="damage-option"><input type="checkbox" data-damage-display'+(showDamage?' checked':'')+'> ダメージ表記</label>';
+  const saveOptions=btn('キーボード設定','keyboard-settings')+effectSetting()+damageOption+(saved?btn('書き出す','export'):'')+
+    (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation))+btn('戻る','go-home');
   const escortNext=facility&&m.escort?.route[(facility.escortIndex??0)+1];
   const terms=esc(m.briefing)+(escortNext?' ｜ 次の経由点 '+escortNext.at.join(','):'')+(m.goal==='escort'?' ｜ 輸送車撃破・自軍全滅・時間切れで敗北':m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
   const log=b.log.length?'<ol>'+b.log.map(line=>'<li>'+esc(line)+'</li>').join('')+'</ol>':'<p class="muted">出撃後に行動を記録します</p>';
@@ -324,7 +351,7 @@ function renderBattle(b:Battle,setup:boolean){
       (u?'<div class="actions">'+btn('ユニット詳細','unit-popup')+(ready?btn('迎撃','watch','',!u.main||u.automatic):'')+'</div>':'')+
       '<div class="actions">'+layerButtons+btn('俯瞰','overview')+btn('−','zoom','-1')+btn('＋','zoom','1')+'</div>'+
       '<div class="actions">'+(autoRound?'':btn('オート部隊のみ実行','auto-run','',!automate))+btn(b.automation?'オート行動中':b.side==='enemy'?'敵軍行動中':'ターン終了','end','',!controllable,'primary')+'</div>'+
-      '<div class="actions">'+saveOptions+btn('戻る','battle-home')+'</div></div></details>';
+      '<div class="actions">'+saveOptions+'</div></div></details>';
     const commandBox=ready&&u&&mapCommands&&!u.automatic&&!pickOrder?
       '<section class="map-unit-menu" aria-label="'+esc(name(u))+'の行動" data-unit="'+esc(u.id)+'">'+
       (!mode?'<nav class="map-action-grid" aria-label="行動">'+btn('移動','move','',!u.move)+btn('攻撃','map-weapons','',!u.main||!u.weapons.some(id=>u.ammo[id]!==0))+
@@ -400,7 +427,8 @@ function render(){
   const compactCommand=!!saved&&!artPreview&&!vfxTrial&&(screen==='base'||screen==='formation'||screen==='result');
   root.classList.toggle('compact-command-layout',compactCommand);
   root.innerHTML=(field||compactCommand?'':'<header><strong>モンスターウォーズ</strong><nav class="top-actions">'+
-    (saved?btn('書き出す','export'):'')+btn('キーボード設定','keyboard-settings')+'</nav></header>')+
+    (saved?btn('書き出す','export'):'')+btn('キーボード設定','keyboard-settings')+
+    (!artPreview&&!vfxTrial&&screen!=='title'?btn('戻る','go-home'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
     (vfxTrial?vfxTrial.render(effectSetting()):artPreview?artPreview.render():field?renderBattle(b,screen==='setup'):screen==='direct-picker'?directPickerView():screen==='title'||!saved?titlePage():screen==='result'&&b?resultView(b,campaign(),!!direct):screen==='book'?encyclopediaPage(campaign(),bookTab,bookModel):screen==='formation'?formationView(campaign(),mission,difficulty,gear,draftGear,!!direct,direct?.stage):
@@ -415,6 +443,7 @@ function render(){
   }
   if(field){
     camera.restore(root,b.size,oldPoint);
+    if(showDamage)damageNumbers.paint(root,b,layerView);
     positionMapCommands();
     for(const tile of root.querySelectorAll<HTMLButtonElement>('.battle-field [data-a="map"]'))tile.tabIndex=-1;
     drawCursor(false);
@@ -696,7 +725,7 @@ root.addEventListener('click',async ev=>{
     render();return;
   }
   if(blocked&&!['retry','reload','export','restore','import'].includes(a??''))return;
-  if(screen==='battle'&&b?.automation&&!['retry','reload','export','view-layer','unit','inspect-unit','detail','map-info','battle-home'].includes(a??''))return;
+  if(screen==='battle'&&b?.automation&&!['retry','reload','export','view-layer','unit','inspect-unit','detail','map-info','go-home'].includes(a??''))return;
   const orderRecipients=()=>b?playerUnits(b).filter(v=>orderIds.size?orderIds.has(v.id):v.id===u?.id).map(v=>v.id):[];
   const setOrder=(order:Order)=>void battleAction({type:'configure',ids:orderRecipients(),order});
   switch(a){
@@ -704,8 +733,9 @@ root.addEventListener('click',async ev=>{
       fullMap=value==='map';try{localStorage.setItem(mapPreference,fullMap?'map':'standard');}catch{/* Session-only preference. */}
       break;
     case 'map-info':clearChoice();mapInfo=mapInfo===value?'':value;break;
-    case 'battle-home':
-      if(direct)leaveDirect();else{clearChoice();resetBattleView();screen='title';}
+    case 'go-home':
+      if(direct)leaveDirect();
+      clearChoice();resetBattleView();draft=undefined;draftGear=undefined;screen='title';
       break;
     case 'map-weapons':clearChoice();mode='weapons';mapCommands=true;break;
     case 'map-actor':{
@@ -730,8 +760,9 @@ root.addEventListener('click',async ev=>{
       temporary=!store;
       if(await save({campaign:newCampaign()}))screen='base';
       break;
+    case 'continue-result':if(active()?.result)screen='result';break;
     case 'continue':
-      screen=active()?active()?.result?'result':'battle':'base';
+      screen=active()&&!active()?.result?'battle':'base';
       if(b){mission=b.mission;difficulty=b.difficulty;resetBattleView();const v=playerUnits(b)[0];if(v)selectUnit(v);if(mapMode()){camera.overview();mapCommands=false;}}
       break;
     case 'export':exportSave();el.closest('.command-options')?.removeAttribute('open');return;
@@ -974,6 +1005,13 @@ root.addEventListener('error',ev=>{
   const element=ev.target;
   if(element instanceof HTMLImageElement&&element.matches('.catalog-portrait'))element.hidden=true;
 },true);
+root.addEventListener('change',ev=>{
+  const input=ev.target;
+  if(!(input instanceof HTMLInputElement)||!input.matches('[data-damage-display]'))return;
+  showDamage=input.checked;
+  try{localStorage.setItem(damageKey,showDamage?'on':'off');}catch{/* Session-only preference. */}
+  if(!showDamage)damageNumbers.clear(root);
+});
 root.addEventListener('change',async ev=>{
   const e=ev.target as HTMLInputElement;
   if(blocked||busy)return;

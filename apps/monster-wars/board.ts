@@ -124,31 +124,72 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     '</div><div class="board-outlines" aria-hidden="true">'+outlines.join('')+'</div><div class="sprites">'+hud.join('')+
     '</div><div class="effect-plane" aria-hidden="true"></div></div></div></div>';
 }
-export function installPan(root:HTMLElement){
+type TouchPoint=readonly [number,number];
+type Pinch=(pane:HTMLElement,scale:number,from:TouchPoint,to:TouchPoint)=>void;
+
+export function installPan(root:HTMLElement,onPinch?:Pinch){
   let drag:{board:HTMLElement;x:number;y:number;left:number;top:number;id:number;moved:boolean}|undefined;
-  let swallow=false;
+  const touches=new Map<number,TouchPoint>();
+  let pane:HTMLElement|undefined;
+  let pinching=false,swallow=false;
+  const pair=()=>{
+    const [a,b]=touches.values();
+    return a&&b?{distance:Math.hypot(a[0]-b[0],a[1]-b[1]),center:[(a[0]+b[0])/2,(a[1]+b[1])/2] as const}:undefined;
+  };
+  const capture=(element:HTMLElement,id:number)=>{
+    if(element.isConnected)element.setPointerCapture(id);
+  };
   root.addEventListener('pointerdown',ev=>{
-    if(!ev.isPrimary||ev.button!==0)return;
     const board=(ev.target as HTMLElement).closest<HTMLElement>('.board-scroller');
-    if(board)drag={board,x:ev.clientX,y:ev.clientY,left:board.scrollLeft,top:board.scrollTop,id:ev.pointerId,moved:false};
+    if(ev.isPrimary&&ev.button===0&&!touches.size)swallow=false;
+    if(!board||ev.button!==0)return;
+    if(ev.pointerType==='touch'&&onPinch){
+      if(!pane?.isConnected){pane=undefined;touches.clear();pinching=false;}
+      if(!pane)pane=board;
+      if(board===pane){
+        touches.set(ev.pointerId,[ev.clientX,ev.clientY]);
+        if(touches.size>1){
+          pinching=swallow=true;
+          drag=undefined;
+          for(const id of touches.keys())capture(board,id);
+          return;
+        }
+      }
+    }
+    if(ev.isPrimary)drag={board,x:ev.clientX,y:ev.clientY,left:board.scrollLeft,top:board.scrollTop,id:ev.pointerId,moved:false};
   });
   root.addEventListener('pointermove',ev=>{
-    if(!drag||drag.id!==ev.pointerId)return;
+    if(touches.has(ev.pointerId)){
+      const previous=pair();
+      touches.set(ev.pointerId,[ev.clientX,ev.clientY]);
+      if(pinching){
+        const next=pair();
+        if(pane?.isConnected&&previous&&next&&previous.distance>=4&&next.distance>=4){
+          onPinch?.(pane,next.distance/previous.distance,previous.center,next.center);
+        }
+        return;
+      }
+    }
+    if(!drag||drag.id!==ev.pointerId||!drag.board.isConnected)return;
     const dx=ev.clientX-drag.x,dy=ev.clientY-drag.y;
-    if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;drag.board.setPointerCapture(ev.pointerId);}
+    if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;capture(drag.board,ev.pointerId);}
     if(drag.moved){drag.board.scrollLeft=drag.left-dx;drag.board.scrollTop=drag.top-dy;}
   });
-  // Consume the swipe so Chromium treats the next touch as a separate tap.
-  root.addEventListener('touchmove',ev=>{if(drag?.moved)ev.preventDefault();},{passive:false});
+  // Do not leave a synthetic tap behind when either a pinch or drag ends.
+  root.addEventListener('touchmove',ev=>{if((pinching||drag?.moved)&&ev.cancelable)ev.preventDefault();},{passive:false});
   const end=(ev:PointerEvent)=>{
-    if(drag?.id!==ev.pointerId)return;
-    if(drag.moved){
-      swallow=true;
-      setTimeout(()=>{swallow=false;},0);
+    if(touches.delete(ev.pointerId)&&!touches.size){pane=undefined;pinching=false;}
+    if(drag?.id===ev.pointerId){
+      swallow ||= drag.moved;
+      drag=undefined;
     }
-    drag=undefined;
   };
-  root.addEventListener('pointerup',end);
-  root.addEventListener('pointercancel',end);
-  root.addEventListener('click',ev=>{if(swallow){ev.preventDefault();ev.stopImmediatePropagation();}},true);
+  // Capture releases outside the map too, including a touch canceled by the OS.
+  window.addEventListener('pointerup',end);
+  window.addEventListener('pointercancel',end);
+  root.addEventListener('click',ev=>{
+    if(swallow&&ev.detail!==0&&(ev.target as HTMLElement).closest('.board-scroller')){
+      ev.preventDefault();ev.stopImmediatePropagation();
+    }
+  },true);
 }

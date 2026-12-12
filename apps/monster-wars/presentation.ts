@@ -138,7 +138,7 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy'|'magazine',se
   const magazineTab=c.edition==='official'?btn('マガジン','book-tab','magazine',false,faction==='magazine'?'on':''):'';
   if(faction==='magazine'){
     const owned=availableMagazines(c);
-    return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally')+
+    return '<main class="encyclopedia"><div class="actions">'+btn('図鑑を閉じる','close-book')+btn('自軍図鑑','book-tab','ally')+
       btn('敵軍図鑑','book-tab','enemy')+magazineTab+'</div><section class="panel">'+magazineIds.map(id=>{
         const item=magazines[id];
         if(!owned.includes(id))return '<p>？？？ ／ 未取得</p>';
@@ -169,7 +169,7 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy'|'magazine',se
         Object.keys(equipment).filter(id=>compatible(selected,id,c.edition)).map(id=>esc(equipment[id]?.name)).join('、')+'</p><h3>功績</h3>'+(m.merits??[]).map(x=>'<p>'+esc(meritCondition(x))+'</p>').join(''):'')+
       (m.parts?.length?'<h3>部位</h3>'+m.parts.map(p=>'<p>'+esc(p.label)+'（'+layerName(p.layer)+'）耐久 '+p.hp+' ／ '+partEffect(p)+'</p>').join(''):'')+'</section>';
   };
-  return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+
+  return '<main class="encyclopedia"><div class="actions">'+btn('図鑑を閉じる','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+
     btn('敵軍図鑑','book-tab','enemy',false,faction==='enemy'?'on':'')+magazineTab+'<strong>登録 '+(faction==='ally'?ids.length:seen.size)+(faction==='enemy'?' / '+ids.length:'')+'</strong></div>'+
     '<div class="columns"><section class="panel">'+[...grouped].map(([g,entries])=>'<h2>'+esc(g)+'</h2><div class="stack">'+entries.map(id=>
       visible(id)?btn(modelFor(id).name,'book-model',id,false,selected===id?'on':''):'<button disabled aria-label="未登録">？？？</button>').join('')+'</div>').join('')+'</section>'+detail()+'</div></main>';

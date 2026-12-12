@@ -508,3 +508,21 @@ main{padding:12px;max-width:1400px;margin:auto}
   position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));
   z-index:10;min-height:44px;padding:8px 13px;box-shadow:0 3px 12px #080f0baa;
 }
+
+.damage-option{display:inline-flex;align-items:center;gap:5px;min-height:36px;white-space:nowrap;cursor:pointer}
+.damage-option input{inline-size:17px;block-size:17px;accent-color:var(--lime)}
+.damage-number{
+  position:absolute;pointer-events:none;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));
+  white-space:nowrap;color:#fff4c8;text-shadow:0 1px 2px #220c00,0 0 4px #391400;
+  font-size:clamp(.9rem,calc(var(--cell) * .72),1.75rem);font-weight:850;font-variant-numeric:tabular-nums;
+  padding:1px 5px;border-radius:4px;background:#3a1212d9;
+  animation:damage-number-life 600ms linear both;
+}
+@keyframes damage-number-life{
+  0%,76%{opacity:1;transform:translate(-50%,calc(-110% - var(--damage-stack) * 1.08em))}
+  100%{opacity:0;transform:translate(-50%,calc(-135% - var(--damage-stack) * 1.08em))}
+}
+@media(prefers-reduced-motion:reduce){
+  .damage-number{animation-name:none;transform:translate(-50%,calc(-110% - var(--damage-stack) * 1.08em))}
+}
+.map-full .battle-field:has(.map-auto-round)>.vfx-skip{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 49px)}

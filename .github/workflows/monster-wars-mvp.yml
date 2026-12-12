@@ -43,6 +43,8 @@ jobs:
         run: node tests/monster-wars/release-offline.mjs
       - name: Full-map touch and desktop battle controls
         run: node tests/monster-wars/full-map-offline.mjs
+      - name: Pinch zoom in both battle layouts
+        run: node tests/monster-wars/pinch-offline.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: monster-wars-release-${{ github.sha }}

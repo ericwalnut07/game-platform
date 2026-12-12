@@ -21,10 +21,11 @@ function battleSave(page,prepare=false){
         const tank=b.units.find(u=>u.model==='tank'), infantry=b.units.find(u=>u.model==='infantry'), apc=b.units.find(u=>u.model==='apc'), enemy=b.units.find(u=>u.model==='K01');
         b.units=[tank,infantry,apc,enemy];
         b.terrain.fill('plain');
-        Object.assign(tank,{at:[5,8],facing:0,main:true,move:true,moved:0,usedMovement:false,automatic:false});
+        Object.assign(tank,{at:[5,prepare==='silent'?6:8],facing:0,main:true,move:true,moved:0,usedMovement:false,automatic:false});
         Object.assign(infantry,{at:[7,8],main:true,move:true,automatic:false});
         Object.assign(apc,{at:[9,8],main:true,move:true,automatic:false});
         enemy.at=[5,5];
+        if(prepare==='silent')enemy.hp=1;
         let hash=2166136261;
         for(const ch of JSON.stringify(body).split(''))hash=Math.imul(hash^ch.charCodeAt(0),16777619);
         store.put({...body,checksum:(hash>>>0).toString(16)},'progress');
@@ -52,7 +53,28 @@ try{
       await press(button('マップ全画面'));
       await page.reload();
       await expect(button('マップ全画面')).toBeDisabled();
-      for(const label of ['新規開始','編成へ進む','配置へ','出撃'])await press(button(label));
+      await press(button('新規開始'));
+      const commandOptions=page.locator('.command-options');
+      await press(commandOptions.locator('summary'));
+      await press(button('戻る',commandOptions));
+      await expect(button('作戦司令部')).toBeVisible();
+      await expect(button('新規開始')).toHaveCount(0);
+      const returnToCommand=async(where)=>{
+        await press(button('戻る',where));await expect(button('作戦司令部')).toBeVisible();
+        await press(button('作戦司令部'));await expect(button('編成へ進む')).toBeVisible();
+      };
+      await press(button('作戦司令部'));
+      if(!device.hasTouch){
+        const header=page.locator('header');
+        await press(button('兵種育成'));await returnToCommand(header);
+        await press(button('図鑑'));await returnToCommand(header);
+        await press(button('編成へ進む'));await press(button('お気に入り編成'));await returnToCommand(header);
+        await press(button('編成へ進む'));await press(commandOptions.locator('summary'));await returnToCommand(commandOptions);
+        await press(button('編成へ進む'));await press(button('配置へ'));
+        const setupOptions=field.locator('..').locator('[data-menu="options"]');
+        await press(setupOptions.locator('summary'));await returnToCommand(setupOptions);
+      }
+      for(const label of ['編成へ進む','配置へ','出撃'])await press(button(label));
       await expect(page.locator('.map-full')).toBeVisible();
       await expect(page.locator('.battle-sidebar')).toHaveCount(0);
       await expect(popup).toHaveCount(0);
@@ -125,13 +147,21 @@ try{
       await press(button('攻撃',popup));
       await press(popup.locator('button[data-a="weapon"]:enabled').first());
       await expect(map(enemy.at)).toHaveClass(/target/);
+      const count=field.locator('.damage-number[data-target="'+enemy.id+'"]');
       const before=await battleSave(page);
       await press(map(enemy.at));
+      await expect(count).toHaveCount(0);
       await expect(map(enemy.at)).toHaveClass(/tap-confirm/);
       assert.equal((await battleSave(page)).revision,before.revision);
       assert.equal((await battleSave(page)).units[3].hp,enemy.hp);
       await press(map(enemy.at));
-      await expect.poll(async()=>(await battleSave(page)).units[3].hp).toBeLessThan(enemy.hp);
+      await expect(count).toBeVisible();
+      await expect(count).toHaveAttribute('data-cell',String(enemy.at));
+      const remainingHp=(await battleSave(page)).units[3].hp;
+      assert.ok(remainingHp<enemy.hp);
+      await expect(count).toHaveText('−'+(enemy.hp-remainingHp));
+      assert.equal(await count.evaluate(el=>getComputedStyle(el).animationDuration),'0.6s');
+      await expect(count).toHaveCount(0,{timeout:2000});
       await expect(popup).toHaveCount(0);
 
       await select(infantry);
@@ -166,6 +196,44 @@ try{
       await expect(page.locator('.allied-sidebar')).toBeVisible();
       await expect(page.locator('.opposing-sidebar')).toBeVisible();
       assert.equal((await battleSave(page)).revision,final.revision);
+      await press(page.locator('[data-menu="options"] summary'));
+      const damageToggle=page.getByRole('checkbox',{name:'ダメージ表記'});
+      await expect(damageToggle).toBeChecked();
+      await press(damageToggle);
+      await expect(damageToggle).not.toBeChecked();
+      await battleSave(page,'silent');
+      await page.reload();
+      await resume();
+      const standardOptions=page.locator('[data-menu="options"] summary');
+      await press(standardOptions);
+      await expect(page.getByRole('checkbox',{name:'ダメージ表記'})).not.toBeChecked();
+      await press(standardOptions);
+      await page.evaluate(()=>{
+        window.damageBadges=0;
+        new MutationObserver(records=>{
+          for(const {addedNodes} of records)for(const node of addedNodes){
+            if(node instanceof HTMLElement)window.damageBadges+=Number(node.matches('.damage-number'))+node.querySelectorAll('.damage-number').length;
+          }
+        }).observe(document.querySelector('#app'),{childList:true,subtree:true});
+      });
+      const silentBefore=await battleSave(page);
+      await press(page.locator('button[data-a="weapon"]:enabled').first());
+      await press(page.locator('button[data-a="target"][data-value^="ground,5,5,"]').first());
+      await press(page.locator('button[data-a="confirmattack"]'));
+      await expect.poll(async()=>(await battleSave(page)).units[3].hp).toBeLessThan(silentBefore.units[3].hp);
+      assert.equal(await page.evaluate(()=>window.damageBadges),0);
+      if(!(await battleSave(page)).result){
+        page.once('dialog',dialog=>dialog.accept());
+        await press(standardOptions);
+        await press(button('撤退'));
+      }
+      await expect(page.locator('.result-screen')).toBeVisible();
+      const finished=await battleSave(page);
+      await press(button('戻る',page.locator('.result-actions')));
+      await expect(button('戦闘結果を表示')).toBeVisible();
+      await press(button('戦闘結果を表示'));
+      await expect(page.locator('.result-screen')).toBeVisible();
+      assert.equal((await battleSave(page)).revision,finished.revision);
       assert.deepEqual(errors,[]);
       console.log('Full-map preferences, taps, overlays and unchanged standard layout:',name);
     }finally{await context.close();}

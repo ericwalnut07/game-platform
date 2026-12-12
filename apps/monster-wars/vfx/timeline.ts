@@ -3,6 +3,7 @@ import { modelFor, weaponFor } from '../../../src/games/monster-wars/catalog';
 import type { Layer } from '../../../src/games/monster-wars/types';
 import { weaponEffects, type Pattern } from './weapons';
 import { actionArtworkFacing, artworkFacings, type ArtworkFacings } from '../art-facing';
+import { damageMark, type DamageMark } from '../damage-numbers';
 import { hitPoint, launchPoint, projectedCell, unitCenter, type Point } from './anchors';
 
 export const modes=['normal','fast','simple','off'] as const;
@@ -27,7 +28,8 @@ const delta=(a:Point,b:Point):Point=>[b[0]-a[0],b[1]-a[1]];
 const heading=(a:Point,b:Point)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
 const statusStyle={freeze:['凍結','#91e9ff'],bound:['拘束','#dfb4ff'],armorBreak:['装甲破壊','#ffc88a'],regenerationSuppressed:['再生抑制','#ffc88a'],shellBreak:['外殻破損','#ffc88a'],burn:['燃焼','#ff8441'],chill:['冷却','#91e9ff'],flightBlock:['離陸阻害','#a7dcff'],electronicStop:['電子停止','#b3a8ff'],reducedStop:['電子停止軽減','#b3a8ff'],disruption:['電磁障害','#9ddcff']} as const;
 
-export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFacings){
+export type DamageCue=DamageMark&{start:number};
+export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFacings,damageCues?:DamageCue[]){
   const effects:Effect[]=[],bodies:Body[]=[],attacks:{weapon:string;pattern:Pattern}[]=[];
   const artTurns:ArtTurn[]=[],headings=new Map(artwork);
   const arrivals=artwork?artworkFacings(after.units):undefined;
@@ -252,7 +254,11 @@ export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFa
         if(event.cause==='burn')fx('EF07','particles',point,layer,start,230,.75,{color:statusStyle.burn[1]});
         if(event.part)fx('EF09','particles',point,layer,start,230,.72,{color:'#fff4c1'});
         if(attack?.pattern!=='P01'||simple)sheet('EF08','VFX09',point,layer,start,.80);
-        fx('EF14','text',point,layer,start,260,.51,{text:event.broken?'部位破壊':'−'+event.amount,color:'#ffac92'});
+        if(damageCues){
+          const mark=damageMark(event,u);
+          if(mark)damageCues.push({...mark,start});
+          if(event.broken)fx('EF14','text',point,layer,start,260,.51,{text:'部位破壊',color:'#ffac92'});
+        }else fx('EF14','text',point,layer,start,260,.51,{text:event.broken?'部位破壊':'−'+event.amount,color:'#ffac92'});
       }else if(event.kind==='defeat'){
         const delay=start+90;
         body('M09','fall',u,delay,u.model==='K21'?1000:360);

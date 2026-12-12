@@ -7,7 +7,8 @@ import type { LayerView } from '../board';
 import { screenX, screenY } from '../projection';
 import { unitCenter, type Point } from './anchors';
 import manifest from './manifest.json';
-import { modes, timeline, type Body, type Effect, type Mode } from './timeline';
+import type { DamageMark } from '../damage-numbers';
+import { modes, timeline, type DamageCue, type Body, type Effect, type Mode } from './timeline';
 
 const urls=import.meta.glob<string>('./assets/*.png',{eager:true,query:'?inline',import:'default'});
 const settingsKey='monster-wars:effects';
@@ -175,15 +176,24 @@ export class EffectsPlayer {
   get playing(){return this.finish!==undefined;}
   skip(){this.finish?.();}
 
-  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView,artwork?:ArtworkFacings):Promise<void>|undefined{
+  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView,artwork?:ArtworkFacings,onDamage?:(marks:readonly DamageMark[])=>void):Promise<void>|undefined{
     if(mode==='off'||document.hidden)return;
     const field=root.querySelector<HTMLElement>('.battle-field');
     const pane=field?.querySelector<HTMLElement>('.board-scroller'),board=pane?.querySelector<HTMLElement>('.board');
     const figures=board?.querySelector('.board-figures');
     if(!field||!pane||!board||!figures)return;
-    const cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'));
+    let cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'));
     if(!cell)return;
-    const scene=timeline(before,after,mode,artwork);
+    const cues:DamageCue[]|undefined=onDamage?[]:undefined;
+    const scene=timeline(before,after,mode,artwork,cues);
+    cues?.sort((a,b)=>a.start-b.start);
+    let nextDamage=0;
+    function deliverDamage(t:number){
+      if(!cues||!onDamage)return;
+      const from=nextDamage;
+      while(nextDamage<cues.length&&cues[nextDamage]!.start<=t)nextDamage++;
+      if(nextDamage>from)onDamage(cues.slice(from,nextDamage));
+    }
     const arrivals=artwork?artworkFacings(after.units):undefined;
     if(!scene.duration)return;
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -229,13 +239,15 @@ export class EffectsPlayer {
           for(const property of ['translate','filter','opacity','scale'])el.style.removeProperty(property);
         }
         for(const el of incoming)el.remove();
-        canvas.remove();skip.remove();resolve();
+        canvas.remove();skip.remove();deliverDamage(Infinity);resolve();
       };
       this.finish=finish;
       const draw=(now:number)=>{
         try{
           const t=Math.min(scene.duration,Math.max(0,(now-started)*speed));
           if(t>=scene.duration||!canvas.isConnected){finish();return;}
+          deliverDamage(t);
+          cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'))||cell;
           const rect=board.getBoundingClientRect(),clip=pane.getBoundingClientRect();
           const point=(p:Point):Point=>[rect.left-clip.left-pane.clientLeft+p[0]*cell,rect.top-clip.top-pane.clientTop+p[1]*cell];
           ctx.clearRect(0,0,width,height);
