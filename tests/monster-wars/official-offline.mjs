@@ -54,7 +54,7 @@ try {
       await click(page,'マガジン');
       await expect(page.getByRole('heading',{name:'高威力'})).toBeVisible();
       assert.equal(await page.getByText('？？？ ／ 未取得',{exact:true}).count(),7);
-      await click(page,'戻る');
+      await click(page,'図鑑を閉じる');
       const fresh=await inspect(page,'monster-wars-official-v2');
       assert.equal(fresh.edition,'official');
       assert.equal(fresh.payload.campaign.xp,0);
@@ -188,6 +188,52 @@ try {
       await page.locator('[data-value="M10:normal"]').click();
       await page.getByRole('button',{name:'ターン終了',exact:true}).waitFor();
       assert.deepEqual((await inspect(page,wingKey)).payload.battle,secondWing);
+      // Same units and footprint, with only their flight state changed in a test save.
+      const originalWingSave=await inspect(page,wingKey);
+      const checkWingArt=async(layer)=>{
+        for(const [id,model] of [['M10-N-E01','K15'],['M10-N-E02','K14']]){
+          const art=page.locator('.battle-art[data-entity="'+id+'"]');
+          await expect(art).toHaveCount(1);
+          await expect(art).toHaveAttribute('data-model',model);
+          await expect(art).toHaveCSS('background-image',/^url\("data:image\/webp;base64,/);
+          await expect(page.locator('html')).toHaveClass(new RegExp('art-ready-'+model+'-(?:SE|NE|SW|NW)'));
+          const geometry=await art.evaluate(el=>{
+            const css=getComputedStyle(el),box=el.getBoundingClientRect();
+            return [el.style.getPropertyValue('--x'),el.style.getPropertyValue('--y'),css.getPropertyValue('--lift'),Number(css.zIndex),box.width];
+          });
+          assert.ok(geometry.slice(0,2).every(value=>value.trim()!==''&&Number.isFinite(Number(value))),'Artwork has an invalid board position: '+geometry);
+          assert.ok(geometry[4]>0);
+          assert.equal(Number(geometry[2]),layer==='air'?.75:0);
+          assert.equal(geometry[3]>4*secondWing.size,layer==='air');
+          await expect(page.locator('.air-shadow[data-entity="'+id+'"]')).toHaveCount(layer==='air'?1:0);
+          await expect(page.locator('.sprite.'+layer+'[data-entity="'+id+'"] [role="meter"]')).toHaveCount(1);
+        }
+      };
+      const reopenWing=async()=>{
+        await page.reload();
+        await click(page,'内部試遊・直接出撃');
+        await page.locator('[data-value="M10:normal"]').click();
+        await page.getByRole('button',{name:'ターン終了',exact:true}).waitFor();
+      };
+      try{
+        for(const layer of ['ground','air','ground']){
+          const {checksum:_,...body}=structuredClone(originalWingSave);
+          for(const unit of body.payload.battle.units)if(unit.model==='K14'||unit.model==='K15')unit.flightLayer=layer;
+          let hash=2166136261;
+          const data=JSON.stringify(body);
+          for(let i=0;i<data.length;i++)hash=Math.imul(hash^data.charCodeAt(i),16777619);
+          await inspect(page,wingKey,{...body,checksum:(hash>>>0).toString(16)});
+          await reopenWing();
+          await checkWingArt(layer);
+          const selectLayer=value=>page.locator('.layer-commands [data-a="view-layer"][data-value="'+value+'"]').click();
+          await selectLayer(layer==='air'?'ground':'air');
+          await expect(page.locator('.battle-art:is([data-model="K14"],[data-model="K15"])')).toHaveCount(0);
+          await selectLayer(layer);
+          await checkWingArt(layer);
+          await selectLayer('both');
+        }
+      }finally{await inspect(page,wingKey,originalWingSave);}
+
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M14:normal"]').click();

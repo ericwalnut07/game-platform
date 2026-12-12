@@ -2,12 +2,14 @@ import { artworkFacings, type ArtworkFacings } from '../art-facing';
 import { screenFacing } from '../projection';
 import type { Battle, Unit } from '../../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../../src/games/monster-wars/catalog';
-import { battleSprite, watchSprite } from '../art';
+import { bodyLayer, unitArtLift } from '../unit-art-pose';
+import { artDrop, battleSprite, watchSprite } from '../art';
 import type { LayerView } from '../board';
 import { screenX, screenY } from '../projection';
 import { unitCenter, type Point } from './anchors';
 import manifest from './manifest.json';
-import { modes, timeline, type Body, type Effect, type Mode } from './timeline';
+import type { DamageMark } from '../damage-numbers';
+import { modes, timeline, type DamageCue, type Body, type Effect, type Mode } from './timeline';
 
 const urls=import.meta.glob<string>('./assets/*.png',{eager:true,query:'?inline',import:'default'});
 const settingsKey='monster-wars:effects';
@@ -163,7 +165,10 @@ function makeIncoming(figures:Element,u:Unit,size:number,facing?:Unit['facing'])
   if(facing!==undefined)el.dataset.artFacing=screenFacing(facing);
   el.style.setProperty('--x',String(x));
   el.style.setProperty('--y',String(y));
-  el.style.setProperty('--depth',String(3*y+(modelFor(u.model).layer==='air'?size*4+2:0)));
+  el.style.setProperty('--depth',String(3*y+(bodyLayer(u)==='air'?size*4+2:0)));
+  const lift=unitArtLift(u,art.sprite.elevation);
+  el.style.setProperty('--lift',String(lift));
+  el.style.setProperty('--art-drop',String(artDrop(lift)));
   el.style.opacity='0';
   figures.append(el);
   watchSprite(art.key,art.sprite);
@@ -175,15 +180,24 @@ export class EffectsPlayer {
   get playing(){return this.finish!==undefined;}
   skip(){this.finish?.();}
 
-  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView,artwork?:ArtworkFacings):Promise<void>|undefined{
+  play(root:HTMLElement,before:Battle,after:Battle,mode:Mode,view:LayerView,artwork?:ArtworkFacings,onDamage?:(marks:readonly DamageMark[])=>void):Promise<void>|undefined{
     if(mode==='off'||document.hidden)return;
     const field=root.querySelector<HTMLElement>('.battle-field');
     const pane=field?.querySelector<HTMLElement>('.board-scroller'),board=pane?.querySelector<HTMLElement>('.board');
     const figures=board?.querySelector('.board-figures');
     if(!field||!pane||!board||!figures)return;
-    const cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'));
+    let cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'));
     if(!cell)return;
-    const scene=timeline(before,after,mode,artwork);
+    const cues:DamageCue[]|undefined=onDamage?[]:undefined;
+    const scene=timeline(before,after,mode,artwork,cues);
+    cues?.sort((a,b)=>a.start-b.start);
+    let nextDamage=0;
+    function deliverDamage(t:number){
+      if(!cues||!onDamage)return;
+      const from=nextDamage;
+      while(nextDamage<cues.length&&cues[nextDamage]!.start<=t)nextDamage++;
+      if(nextDamage>from)onDamage(cues.slice(from,nextDamage));
+    }
     const arrivals=artwork?artworkFacings(after.units):undefined;
     if(!scene.duration)return;
     const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -202,7 +216,7 @@ export class EffectsPlayer {
     const incoming:HTMLElement[]=[];
     const clips=new Map<string,Body[]>();
     for(const clip of scene.bodies){
-      if(view!=='both'&&modelFor(clip.unit.model).layer!==view&&!(view==='air'&&modelFor(clip.unit.model).airCells))continue;
+      if(view!=='both'&&bodyLayer(clip.unit)!==view&&!(view==='air'&&modelFor(clip.unit.model).airCells))continue;
       if(clip.motion==='appear'&&!elements.has(clip.entity)){
         const el=makeIncoming(figures,clip.unit,before.size,arrivals?.get(clip.entity));
         if(el){incoming.push(el);elements.set(clip.entity,el);}
@@ -229,13 +243,15 @@ export class EffectsPlayer {
           for(const property of ['translate','filter','opacity','scale'])el.style.removeProperty(property);
         }
         for(const el of incoming)el.remove();
-        canvas.remove();skip.remove();resolve();
+        canvas.remove();skip.remove();deliverDamage(Infinity);resolve();
       };
       this.finish=finish;
       const draw=(now:number)=>{
         try{
           const t=Math.min(scene.duration,Math.max(0,(now-started)*speed));
           if(t>=scene.duration||!canvas.isConnected){finish();return;}
+          deliverDamage(t);
+          cell=parseFloat(getComputedStyle(board).getPropertyValue('--cell'))||cell;
           const rect=board.getBoundingClientRect(),clip=pane.getBoundingClientRect();
           const point=(p:Point):Point=>[rect.left-clip.left-pane.clientLeft+p[0]*cell,rect.top-clip.top-pane.clientTop+p[1]*cell];
           ctx.clearRect(0,0,width,height);

@@ -151,7 +151,7 @@ try{
     await vfx.reload();
     assert.deepEqual(await autoFinish('normal',async()=>{
       await vfx.reload();
-      await click(vfx.getByRole('button',{name:'作戦司令部',exact:true}));
+      await click(vfx.getByRole('button',{name:'戦闘結果を表示',exact:true}));
     }),withEffects);
     await vfxContext.close();
     // The existing regression suite turns presentation off so each action is immediate.
@@ -260,7 +260,7 @@ try{
     assert.equal(await page.getByRole('button',{name:'未登録',exact:true}).count(),6);
     assert.equal(await page.getByText('バルガンド',{exact:true}).count(),0);
     assert.equal(await page.locator('.catalog-portrait').count(),0);
-    await click(page.getByRole('button',{name:'戻る',exact:true}));
+    await click(page.getByRole('button',{name:'図鑑を閉じる',exact:true}));
     assert.equal(await page.locator('.map-preview i').count(),256);
     await click(page.getByRole('button',{name:'Normal',exact:true}));
     await page.getByRole('heading',{name:/・ Normal$/}).waitFor();
@@ -315,7 +315,7 @@ try{
     assert.ok(await page.getByRole('button',{name:'レベルアップ',exact:true}).first().isDisabled());
     await click(page.getByRole('button',{name:'育成を閉じる',exact:true}));
     assert.equal(await equipment.inputValue(),'P09');
-    await click(page.getByRole('button',{name:'戻る',exact:true}));
+    await click(page.getByRole('button',{name:'作戦選択へ',exact:true}));
     await click(page.getByRole('button',{name:'編成へ進む',exact:true}));
     assert.equal(await equipment.inputValue(),'P09');
     await click(page.getByRole('button',{name:'お気に入り編成',exact:true}));
@@ -616,7 +616,7 @@ try{
         assert.equal(await merits.evaluate(el=>el.scrollTop),top);
         await click(unlocks.locator('[data-value="ally,helicopter"]'));
         await layers.getByRole('heading',{name:'標準攻撃ヘリ',exact:true}).waitFor();
-        await click(layers.getByRole('button',{name:'戻る',exact:true}));
+        await click(layers.getByRole('button',{name:'図鑑を閉じる',exact:true}));
         const weapon=unlocks.locator('.result-entry').filter({has:layers.getByRole('heading',{name:'高速対空ミサイル',exact:true})});
         await click(weapon.locator('summary'));
         await weapon.getByText(/射程/).first().waitFor();
@@ -626,7 +626,7 @@ try{
         await layers.getByText('376 EXP',{exact:true}).waitFor();
         await click(layers.getByRole('button',{name:'育成を閉じる',exact:true}));
         await layers.reload();
-        await click(layers.getByRole('button',{name:'作戦司令部',exact:true}));
+        await click(layers.getByRole('button',{name:'戦闘結果を表示',exact:true}));
         assert.deepEqual(await xp.locator('dd').allTextContents(),['200','488']);
         await merits.getByText('8 → 9',{exact:true}).waitFor();
         const writing=layers.waitForEvent('download');

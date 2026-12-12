@@ -37,7 +37,7 @@ const weaponDirections:Record<NonNullable<Weapon['directed']>,string>={
   front:'前方・側方',frontRight:'右前方',frontLeft:'左前方',frontRightCone:'右前方の扇',frontCone:'前方の扇',
   right:'右半面',left:'左半面',cardinal:'正面直線',rear:'後方',rearCone:'後方の扇',
 };
-const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shape==='cone'?
+export const weaponDirection=(w:Weapon)=>w.directed?weaponDirections[w.directed]:w.shape==='cone'?
   (w.aimCone||w.status==='burn'?'任意方向の扇':'前方の扇'):'全方向';
 const kindName:Record<NonNullable<Weapon['kind']>,string>={
   repair:'修理',medic:'救護',supply:'補給',flightBlock:'飛行阻害',analysis:'解析',barrier:'防護',command:'指揮',fortify:'陣地構築',
@@ -138,7 +138,7 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy'|'magazine',se
   const magazineTab=c.edition==='official'?btn('マガジン','book-tab','magazine',false,faction==='magazine'?'on':''):'';
   if(faction==='magazine'){
     const owned=availableMagazines(c);
-    return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally')+
+    return '<main class="encyclopedia"><div class="actions">'+btn('図鑑を閉じる','close-book')+btn('自軍図鑑','book-tab','ally')+
       btn('敵軍図鑑','book-tab','enemy')+magazineTab+'</div><section class="panel">'+magazineIds.map(id=>{
         const item=magazines[id];
         if(!owned.includes(id))return '<p>？？？ ／ 未取得</p>';
@@ -169,7 +169,7 @@ export function encyclopediaPage(c:Campaign,faction:'ally'|'enemy'|'magazine',se
         Object.keys(equipment).filter(id=>compatible(selected,id,c.edition)).map(id=>esc(equipment[id]?.name)).join('、')+'</p><h3>功績</h3>'+(m.merits??[]).map(x=>'<p>'+esc(meritCondition(x))+'</p>').join(''):'')+
       (m.parts?.length?'<h3>部位</h3>'+m.parts.map(p=>'<p>'+esc(p.label)+'（'+layerName(p.layer)+'）耐久 '+p.hp+' ／ '+partEffect(p)+'</p>').join(''):'')+'</section>';
   };
-  return '<main class="encyclopedia"><div class="actions">'+btn('戻る','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+
+  return '<main class="encyclopedia"><div class="actions">'+btn('図鑑を閉じる','close-book')+btn('自軍図鑑','book-tab','ally',false,faction==='ally'?'on':'')+
     btn('敵軍図鑑','book-tab','enemy',false,faction==='enemy'?'on':'')+magazineTab+'<strong>登録 '+(faction==='ally'?ids.length:seen.size)+(faction==='enemy'?' / '+ids.length:'')+'</strong></div>'+
     '<div class="columns"><section class="panel">'+[...grouped].map(([g,entries])=>'<h2>'+esc(g)+'</h2><div class="stack">'+entries.map(id=>
       visible(id)?btn(modelFor(id).name,'book-model',id,false,selected===id?'on':''):'<button disabled aria-label="未登録">？？？</button>').join('')+'</div>').join('')+'</section>'+detail()+'</div></main>';
