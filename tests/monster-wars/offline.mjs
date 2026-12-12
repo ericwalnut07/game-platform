@@ -151,7 +151,7 @@ try{
     await vfx.reload();
     assert.deepEqual(await autoFinish('normal',async()=>{
       await vfx.reload();
-      await click(vfx.getByRole('button',{name:'作戦司令部',exact:true}));
+      await click(vfx.getByRole('button',{name:'戦闘結果を表示',exact:true}));
     }),withEffects);
     await vfxContext.close();
     // The existing regression suite turns presentation off so each action is immediate.
