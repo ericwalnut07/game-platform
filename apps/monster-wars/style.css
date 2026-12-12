@@ -503,3 +503,8 @@ main{padding:12px;max-width:1400px;margin:auto}
 .map-full.map-idle .sprite[data-a="map-actor"] .marker{pointer-events:auto;cursor:pointer}
 @media(orientation:portrait){.rotate-message:has(+ .map-full){display:none}}
 .map-full .battle-field:has(.map-options[open]) .map-unit-menu{display:none}
+
+.map-full .map-auto-round{
+  position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));
+  z-index:10;min-height:44px;padding:8px 13px;box-shadow:0 3px 12px #080f0baa;
+}

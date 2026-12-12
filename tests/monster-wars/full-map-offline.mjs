@@ -59,6 +59,41 @@ try{
       await expect(options).not.toHaveAttribute('open','');
       const viewport=page.viewportSize(),box=await field.boundingBox();
       assert.ok(box.width>=viewport.width-2&&box.height>=viewport.height-2,JSON.stringify({viewport,box}));
+      const autoRound=field.locator('.map-auto-round');
+      await expect(autoRound).toHaveCount(0);
+      await open();
+      await press(button('オート/マニュアル切替',options));
+      await press(button('オートへ切替',options));
+      await expect.poll(async()=>(await battleSave(page)).units.filter(u=>u.side==='player'&&u.automatic).length).toBe(1);
+      await expect(autoRound).toHaveCount(0);
+      await press(button('全員オート',options));
+      await expect(autoRound).toHaveText('オート行動実行');
+      await options.locator('[data-vfx-mode]').selectOption('off');
+      await open();
+      // Use the actual M01 launch, not a fixed-target fixture, to exercise both teams.
+      const autoStart=await battleSave(page);
+      const buttonBox=await autoRound.boundingBox();
+      assert.ok(box.x+box.width-buttonBox.x-buttonBox.width<=20&&box.y+box.height-buttonBox.y-buttonBox.height<=20,'Auto button is not in the lower right');
+      await page.evaluate(()=>{
+        window.testBattleEvents=[];
+        document.querySelector('#app').addEventListener('battle-presentation',event=>window.testBattleEvents.push(...event.detail.events));
+      });
+      await press(autoRound);
+      await expect.poll(async()=>{
+        const b=await battleSave(page);return [b.round,b.side,b.automation??null];
+      },{timeout:25000}).toEqual([autoStart.round+1,'player',null]);
+      await expect(autoRound).toBeEnabled();
+      await expect(autoRound).toHaveText('オート行動実行');
+      const actionEvents=await page.evaluate(()=>window.testBattleEvents);
+      const acted=(ids)=>actionEvents.some(event=>event.kind==='attack'?ids.includes(event.source):['move','stance'].includes(event.kind)&&ids.includes(event.entity));
+      assert.ok(acted(autoStart.units.filter(u=>u.side==='player').map(u=>u.id)),'No friendly action was observed');
+      assert.ok(acted(autoStart.units.filter(u=>u.side==='enemy').map(u=>u.id)),'No enemy action was observed');
+      const afterAuto=await battleSave(page);
+      await page.waitForTimeout(350);
+      assert.equal((await battleSave(page)).revision,afterAuto.revision,'A second round started without a click');
+      await open();
+      await press(button('全員マニュアル',options));
+      await expect(autoRound).toHaveCount(0);
       await battleSave(page,true);
       await page.reload();
       await resume();
