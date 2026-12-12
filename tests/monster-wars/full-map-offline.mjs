@@ -83,11 +83,56 @@ try{
       assert.ok(box.width>=viewport.width-2&&box.height>=viewport.height-2,JSON.stringify({viewport,box}));
       const autoRound=field.locator('.map-auto-round');
       await expect(autoRound).toHaveCount(0);
+      const initial=await battleSave(page);
+      const first=initial.units.find(u=>u.side==='player');
+      const firstTile=map(first.at), round=field.locator('.map-round');
+      await expect(round).toHaveText(initial.round+' / 12');
+      const roundBox=await round.boundingBox();
+      assert.ok(roundBox.x-box.x<=20&&roundBox.y-box.y<=20);
+      await expect(firstTile).toHaveClass(/mode-ground-manual/);
+      const held=field.locator('.sprite[data-hold-unit="'+first.id+'"] .marker').first();
+      const cdp=device.hasTouch?await context.newCDPSession(page):null;
+      const hold=async(ms,dx=0)=>{
+        await held.scrollIntoViewIfNeeded();
+        const rect=await held.boundingBox();
+        const x=Math.round(rect.x+rect.width/2),y=Math.round(rect.y+rect.height/2);
+        if(cdp){
+          const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+          await touch('touchStart',[{x,y}]);
+          if(dx)await touch('touchMove',[{x:x+dx,y}]);
+          await page.waitForTimeout(ms);
+          await touch('touchEnd',[]);
+        }else{
+          await page.mouse.move(x,y);await page.mouse.down();
+          if(dx)await page.mouse.move(x+dx,y);
+          await page.waitForTimeout(ms);await page.mouse.up();
+        }
+      };
+      await hold(100);
+      assert.equal((await battleSave(page)).revision,initial.revision,'A normal tap toggled automation');
+      await hold(1100,20);
+      assert.equal((await battleSave(page)).revision,initial.revision,'Panning toggled automation');
+      await hold(1100);
+      await expect.poll(async()=>(await battleSave(page)).units.filter(u=>u.side==='player'&&u.automatic).length).toBe(1);
+      await expect(firstTile).toHaveClass(/mode-ground-auto/);
+      await expect(field.locator('.board-outline.mode-ground-auto').first()).toHaveCSS('box-shadow',/109, 218, 136/);
+      await expect(popup).toHaveCount(0);
+      await expect(autoRound).toBeEnabled();
       await open();
       await press(button('オート/マニュアル切替',options));
-      await press(button('オートへ切替',options));
-      await expect.poll(async()=>(await battleSave(page)).units.filter(u=>u.side==='player'&&u.automatic).length).toBe(1);
-      await expect(autoRound).toHaveCount(0);
+      await expect(options.locator('.map-options-info button')).toHaveText(['全員オート','全員マニュアル']);
+      await options.locator('[data-vfx-mode]').selectOption('off');
+      await open();
+      const mixed=await battleSave(page);
+      await press(autoRound);
+      await expect.poll(async()=>{
+        const b=await battleSave(page),unit=b.units.find(u=>u.id===first.id);
+        return [b.round,b.side,b.automation??null,unit.main,unit.move];
+      }).toEqual([mixed.round,'player',null,false,false]);
+      assert.deepEqual((await battleSave(page)).units.filter(u=>u.side==='player'&&!u.automatic),
+        mixed.units.filter(u=>u.side==='player'&&!u.automatic),'Manual units acted during the auto batch');
+      await expect(autoRound).toBeDisabled();
+      await open();
       await press(button('全員オート',options));
       await expect(autoRound).toHaveText('オート行動実行');
       await options.locator('[data-vfx-mode]').selectOption('off');
@@ -172,7 +217,10 @@ try{
       await expect(popup).toHaveCount(0);
       await select(apc);
       await press(button('待機',popup));
-      await expect.poll(async()=>(await battleSave(page)).units[2].move).toBe(false);
+      await expect.poll(async()=>{
+        const b=await battleSave(page);return [b.round,b.side];
+      }).toEqual([start.round+1,'player']);
+      await expect(round).toHaveText((start.round+1)+' / 12');
       await expect(popup).toHaveCount(0);
 
       await open();
@@ -208,6 +256,17 @@ try{
       await press(standardOptions);
       await expect(page.getByRole('checkbox',{name:'ダメージ表記'})).not.toBeChecked();
       await press(standardOptions);
+      const standardBefore=await battleSave(page);
+      // On the standard layout the same scheduler ends a turn after all three units Wait.
+      for(const unit of standardBefore.units.filter(u=>u.side==='player')){
+        await press(page.locator('button[data-a="unit"][data-value="'+unit.id+'"]').first());
+        await press(button('待機'));
+      }
+      await expect.poll(async()=>{
+        const b=await battleSave(page);return [b.round,b.side];
+      }).toEqual([standardBefore.round+1,'player']);
+      await battleSave(page,'silent');
+      await page.reload();await resume();
       await page.evaluate(()=>{
         window.damageBadges=0;
         new MutationObserver(records=>{

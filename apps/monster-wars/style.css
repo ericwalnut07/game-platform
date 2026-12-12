@@ -526,3 +526,16 @@ main{padding:12px;max-width:1400px;margin:auto}
   .damage-number{animation-name:none;transform:translate(-50%,calc(-110% - var(--damage-stack) * 1.08em))}
 }
 .map-full .battle-field:has(.map-auto-round)>.vfx-skip{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 49px)}
+
+/* Separate the ground edge and the inner air edge when units share a tile. */
+.map-full .board-outline.mode-ground-auto{box-shadow:inset 0 0 0 2px #6DDA88}
+.map-full .board-outline.mode-ground-manual{box-shadow:inset 0 0 0 2px #328CEF}
+.map-full .board-outline.mode-air-auto::after{border:2px dashed #6DDA88;inset:3px}
+.map-full .board-outline.mode-air-manual::after{border:2px dashed #328CEF;inset:3px}
+.map-full .map-round{
+  position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));z-index:10;
+  pointer-events:none;padding:8px 12px;border:1px solid #7a9d86;border-radius:7px;
+  color:#f4ffe9;background:#17251ff0;font-weight:750;font-variant-numeric:tabular-nums;
+}
+.map-full [data-hold-unit]{-webkit-touch-callout:none;user-select:none}
+.map-full .battle-notice{left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 44px)}
