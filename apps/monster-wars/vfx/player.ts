@@ -2,7 +2,8 @@ import { artworkFacings, type ArtworkFacings } from '../art-facing';
 import { screenFacing } from '../projection';
 import type { Battle, Unit } from '../../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../../src/games/monster-wars/catalog';
-import { battleSprite, watchSprite } from '../art';
+import { bodyLayer, unitArtLift } from '../unit-art-pose';
+import { artDrop, battleSprite, watchSprite } from '../art';
 import type { LayerView } from '../board';
 import { screenX, screenY } from '../projection';
 import { unitCenter, type Point } from './anchors';
@@ -164,7 +165,10 @@ function makeIncoming(figures:Element,u:Unit,size:number,facing?:Unit['facing'])
   if(facing!==undefined)el.dataset.artFacing=screenFacing(facing);
   el.style.setProperty('--x',String(x));
   el.style.setProperty('--y',String(y));
-  el.style.setProperty('--depth',String(3*y+(modelFor(u.model).layer==='air'?size*4+2:0)));
+  el.style.setProperty('--depth',String(3*y+(bodyLayer(u)==='air'?size*4+2:0)));
+  const lift=unitArtLift(u,art.sprite.elevation);
+  el.style.setProperty('--lift',String(lift));
+  el.style.setProperty('--art-drop',String(artDrop(lift)));
   el.style.opacity='0';
   figures.append(el);
   watchSprite(art.key,art.sprite);
@@ -212,7 +216,7 @@ export class EffectsPlayer {
     const incoming:HTMLElement[]=[];
     const clips=new Map<string,Body[]>();
     for(const clip of scene.bodies){
-      if(view!=='both'&&modelFor(clip.unit.model).layer!==view&&!(view==='air'&&modelFor(clip.unit.model).airCells))continue;
+      if(view!=='both'&&bodyLayer(clip.unit)!==view&&!(view==='air'&&modelFor(clip.unit.model).airCells))continue;
       if(clip.motion==='appear'&&!elements.has(clip.entity)){
         const el=makeIncoming(figures,clip.unit,before.size,arrivals?.get(clip.entity));
         if(el){incoming.push(el);elements.set(clip.entity,el);}

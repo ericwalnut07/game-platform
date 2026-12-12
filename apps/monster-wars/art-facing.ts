@@ -1,6 +1,5 @@
 import type { Battle, BattleEvent, Unit } from '../../src/games/monster-wars/battle-state';
-import { modelFor } from '../../src/games/monster-wars/catalog';
-import { cellsOf } from '../../src/games/monster-wars/grid';
+import { bodyCells } from './unit-art-pose';
 import type { Direction } from '../../src/games/monster-wars/types';
 
 type Point = readonly [number, number];
@@ -22,9 +21,9 @@ export function actionArtworkFacing(event:BattleEvent,current:Direction) {
 
 export function artworkFacings(units:readonly Unit[],recent?:ArtworkFacings):Map<string,Direction> {
   const positions=units.filter(u=>u.hp>0&&u.model!=='facility').map(u=>{
-    const cells=cellsOf(u).filter(c=>c.layer===modelFor(u.model).layer);
+    const cells=bodyCells(u);
     const n=cells.length;
-    const at:Point=n?[cells.reduce((sum,c)=>sum+c.at[0],0)/n,cells.reduce((sum,c)=>sum+c.at[1],0)/n]:u.at;
+    const at:Point=n?[cells.reduce((sum,c)=>sum+c[0],0)/n,cells.reduce((sum,c)=>sum+c[1],0)/n]:u.at;
     return {u,at};
   });
   const result=new Map<string,Direction>();

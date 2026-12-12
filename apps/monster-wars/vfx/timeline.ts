@@ -1,5 +1,6 @@
+import { bodyLayer } from '../unit-art-pose';
 import type { Battle, BattleEvent, Unit } from '../../../src/games/monster-wars/battle-state';
-import { modelFor, weaponFor } from '../../../src/games/monster-wars/catalog';
+import { weaponFor } from '../../../src/games/monster-wars/catalog';
 import type { Layer } from '../../../src/games/monster-wars/types';
 import { weaponEffects, type Pattern } from './weapons';
 import { actionArtworkFacing, artworkFacings, type ArtworkFacings } from '../art-facing';
@@ -231,7 +232,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFa
     }else if(event.kind==='stance'||event.kind==='spawn'){
       const u=units.get(event.entity)??after.units.find(v=>v.id===event.entity);
       if(!u)continue;
-      const layer=modelFor(u.model).layer,point=projectedCell(u.at,size,layer);
+      const layer=bodyLayer(u),point=projectedCell(u.at,size,layer);
       const spawn=event.kind==='spawn';
       body(spawn?'M10':'M07',spawn?'appear':'brace',u,clock,spawn?400:235);
       fx(spawn?'EF14':'EF16','ring',point,layer,clock,250,1.2,{color:spawn?'#b1ffa9':'#f6df82'});
@@ -245,7 +246,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFa
     }else{
       const u=units.get(event.target);
       if(!u)continue;
-      const layer=('layer' in event&&event.layer)||modelFor(u.model).layer;
+      const layer=('layer' in event&&event.layer)||bodyLayer(u);
       const start=attack?.impact??clock;
       const at=('at' in event&&event.at)||u.at;
       const point=hitPoint(u,size,at,layer,'part' in event?event.part:undefined,headings.get(u.id));

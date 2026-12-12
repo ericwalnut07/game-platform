@@ -1,5 +1,5 @@
 import { modelFor } from '../../../src/games/monster-wars/catalog';
-import { cellsOf } from '../../../src/games/monster-wars/grid';
+import { airArtLift, bodyCells, bodyLayer, unitArtLift } from '../unit-art-pose';
 import type { Unit } from '../../../src/games/monster-wars/battle-state';
 import type { Cell, Direction, Layer } from '../../../src/games/monster-wars/types';
 import { artDrop, battleSprite, bossPartArt, objectArt } from '../art';
@@ -18,20 +18,20 @@ const origins:Record<string,Point|Facings>={
 };
 export function projectedCell(at:Cell,size:number,layer:Layer='ground'):Point{
   const [x,y]=project(at[0]+.5,at[1]+.5,size);
-  return [x,y-(layer==='air'?.75:0)];
+  return [x,y-(layer==='air'?airArtLift:0)];
 }
 export function unitCenter(u:Unit,size:number){
-  const cells=cellsOf({...u,hp:1}).filter(c=>c.layer===modelFor(u.model).layer);
-  const coord=(i:0|1)=>(Math.min(...cells.map(c=>c.at[i]))+Math.max(...cells.map(c=>c.at[i]))+1)/2;
+  const cells=bodyCells(u);
+  const coord=(i:0|1)=>(Math.min(...cells.map(c=>c[i]))+Math.max(...cells.map(c=>c[i]))+1)/2;
   return project(coord(0),coord(1),size);
 }
 export function spritePoint(u:Unit,size:number,point:Point,facing?:Direction):Point|undefined{
   const image=battleSprite(u.model,facing??u.facing,u.genesionForm,facing!==undefined);
   const art=image?.sprite??(u.model==='facility'?objectArt.facility:undefined);
   if(!art)return;
-  const [x,y]=unitCenter(u,size);
+  const [x,y]=unitCenter(u,size),lift=unitArtLift(u,art.elevation);
   return [x+((art.mirrored?1-point[0]:point[0])-art.anchor[0])*art.width*(image?.mirrored?-1:1),
-    y+(point[1]-art.anchor[1])*art.width/art.aspect+artDrop(art.elevation)-(art.elevation??0)];
+    y+(point[1]-art.anchor[1])*art.width/art.aspect+artDrop(lift)-lift];
 }
 export function launchPoint(u:Unit,size:number,origin:Cell,layer:Layer,weapon:string,facing?:Direction):Point{
   const wOrigin=modelFor(u.model).weapons.includes(weapon)||u.weapons.includes(weapon);
@@ -50,6 +50,6 @@ export function hitPoint(u:Unit,size:number,at:Cell,layer:Layer,part?:string,fac
   // Use the real hit cell for large targets, and the art's body center for single-cell units.
   const p=projectedCell(at,size,layer);
   const model=modelFor(u.model);
-  if(model.size!==1||model.layer!==layer)return [p[0],p[1]-.22];
+  if(model.size!==1||bodyLayer(u)!==layer)return [p[0],p[1]-.22];
   return spritePoint(u,size,[.5,.55],facing)??[p[0],p[1]-.22];
 }

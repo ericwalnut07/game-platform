@@ -4,6 +4,7 @@ import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monste
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
 import { arrows, controlModeClass, esc, icons } from './presentation';
 import { artDrop, battleSprite, bossPartArt, groundArt, objectArt, watchSprite, type DisplayTerrain } from './art';
+import { bodyCells, bodyLayer, unitArtLift } from './unit-art-pose';
 import type { ArtworkFacings } from './art-facing';
 import { project, screenFacing, screenX, screenY } from './projection';
 
@@ -34,10 +35,11 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const artFacing=artwork?.get(u.id)??u.facing;
     const image=battleSprite(u.model,artFacing,u.genesionForm,!!artwork);
     const art=u.model==='facility'?'object-facility':image?.key;
-    const occupied=footprint.filter(c=>c.layer===model.layer).map(c=>c.at);
+    const baseLayer=bodyLayer(u),occupied=bodyCells(u);
     const x=center(occupied.map(c=>c[0])),y=center(occupied.map(c=>c[1]));
     const front=Math.max(...occupied.map(c=>c[0]+c[1]))+1;
-    const airborne=model.layer==='air';
+    const airborne=baseLayer==='air';
+    const lift=unitArtLift(u,image?.sprite.elevation);
     const layerDepth=b.size*4+2;
     const tap=tapUnits?' data-a="map-actor" data-value="'+esc(u.id)+'"':'';
     const entity=' data-entity="'+esc(u.id)+'"';
@@ -47,7 +49,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       const depth=front*2+(airborne?layerDepth:0);
       figures.push('<span class="battle-art art-'+art+(model.airCells&&view==='air'?' art-ghost':'')+'"'+entity+tap+hold+
         ' data-model="'+esc(u.model)+'" data-facing="'+screenFacing(u.facing)+'" data-art-facing="'+screenFacing(artFacing)+
-        '"'+(image?.mirrored?' data-art-flip':'')+' style="'+anchor(x,y)+';--depth:'+depth+'"></span>');
+        '"'+(image?.mirrored?' data-art-flip':'')+' style="'+anchor(x,y)+';--depth:'+depth+';--lift:'+lift+';--art-drop:'+artDrop(lift)+'"></span>');
       if(airborne)shadows.push('<span class="air-shadow board-anchor"'+entity+' style="'+anchor(x,y)+'"></span>');
     }
 
@@ -58,11 +60,11 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
       '" aria-valuemax="'+u.maxHp+'"><i style="width:'+(100*u.hp/u.maxHp)+'%"></i></span>';
     const levels=(['ground','air'] as const).filter(l=>cells.some(c=>c.layer===l));
     for(const layer of levels){
-      const primary=layer===(levels.includes(model.layer)?model.layer:levels[0]);
+      const primary=layer===(levels.includes(baseLayer)?baseLayer:levels[0]);
       const layerCells=cells.filter(c=>c.layer===layer);
       const skyUnit=!!art&&airborne;
-      const labelX=layer===model.layer?(skyUnit?x+.55:x):center(layerCells.map(c=>c.at[0]));
-      const labelY=layer===model.layer?y:center(layerCells.map(c=>c.at[1]));
+      const labelX=layer===baseLayer?(skyUnit?x+.55:x):center(layerCells.map(c=>c.at[0]));
+      const labelY=layer===baseLayer?y:center(layerCells.map(c=>c.at[1]));
       const groundOffset=art&&layer==='ground'?(front-x-y)*screenY+.13+artDrop():0;
       hud.push('<div class="sprite '+layer+(art?' illustrated':'')+(skyUnit?' sky-unit':'')+(model.size!==1?' large':'')+'"'+entity+tap+hold+
         ' style="'+anchor(labelX,labelY)+';--hud-offset:'+groundOffset+';--depth:'+(Math.floor((labelX+labelY)*2)+(layer==='air'?layerDepth:0))+'">'+
