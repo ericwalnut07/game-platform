@@ -283,7 +283,8 @@ function renderBattle(b:Battle,setup:boolean){
   const u=activeUnit(b),own=!!u&&u.side==='player'&&controllableUnit(u),controllable=b.side==='player'&&!busy&&!blocked&&!b.automation,ready=own&&controllable;
   const mapOnly=fullMap&&!setup;
   const reachable=ready&&mode==='move'?paths(b,u!):new Map<string,Step[]>();
-  const legal=ready&&mode==='attack'&&u&&weapon?visibleAim(b,u,weapon):[];
+  const allAim=ready&&mode==='attack'&&u&&weapon?legalTargets(b,u,weapon):[];
+  const legal=allAim.filter(a=>layerView==='both'||a.target.layer===layerView);
   const aimWeapon=u&&mode==='attack'&&weapon?magazineWeapon(u,weapon,weaponFor(u.model,weapon)):undefined;
   const aimControls=aimWeapon?'<div class="actions" aria-label="攻撃対象の層">'+(['ground','air'] as const).map(l=>
     btn(layerName(l),'layer',l,!aimWeapon.layers.includes(l),layer===l?'on':'')).join('')+'</div>':'';
@@ -313,7 +314,9 @@ function renderBattle(b:Battle,setup:boolean){
       unitMeta+'<div class="stack">'+weaponButtons+'</div>':unitMeta+(u.side==='enemy'&&u.weapons.length?'<p class="muted">'+u.weapons.map(id=>esc(weaponFor(u.model,id).name)).join(' ／ ')+'</p>':''))+
       btn(detail?'詳細を閉じる':'詳細を開く','detail')+'</section>':'';
   const validPoses=planned?dirs.filter(d=>reachable.has(poseKey({...planned!,facing:d}))):[];
-  const targetList=mode==='attack'?(target?legal.filter(a=>same(a.target.at,target!.at)):legal.slice(0,30)):[];
+  // The standard sidebar can select a target in another layer and reveal that layer.
+  const listedAim=mapOnly?legal:allAim;
+  const targetList=mode==='attack'?(target?listedAim.filter(a=>same(a.target.at,target!.at)):listedAim.slice(0,30)):[];
   function tacticLabel(tactic:NonNullable<ReturnType<typeof legalTargets>[number]['plan']['tactic']>){
     const victim=b.units.find(v=>v.id===tactic.id)!;
     if(tactic.kind==='barrier')return name(victim)+' ／ 防護障壁 '+tactic.bonus+'%';
@@ -338,7 +341,7 @@ function renderBattle(b:Battle,setup:boolean){
     (selectedAttack.plan.tactic?'<p>'+esc(tacticLabel(selectedAttack.plan.tactic))+'</p>':'')+
     (selectedAttack.plan.construct?'<p>構築陣地：味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
-    (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (legal.length?'オレンジのマスまたは候補を選択':noAim)+'</p>')+
+    (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (listedAim.length?'オレンジのマスまたは候補を選択':noAim)+'</p>')+
     '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.target.strip==='left'?'左幅 ':a.target.strip==='right'?'右幅 ':'')+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??'')+','+(a.target.strip??''))).join('')+'</div>':
     mode==='watch'&&weapon?btn('迎撃を確定','confirmwatch','',false,'primary'):
     mode==='weapons'?'<p>武装を選択してください。Z／Xまたは1〜9でも選択できます。</p>':'';
