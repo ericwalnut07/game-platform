@@ -4,7 +4,7 @@ import { act, command } from '../../src/games/monster-wars/battle';
 import { createBattle, unit, type Unit } from '../../src/games/monster-wars/battle-state';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
 import { availableMagazines, directCampaign, freshCampaign, validEntry } from '../../src/games/monster-wars/campaign';
-import { models, weaponFor } from '../../src/games/monster-wars/catalog';
+import { compatible, models, weaponFor, weapons } from '../../src/games/monster-wars/catalog';
 import { compatibleMagazines, magazineForWeapon, magazineIds, magazines, magazineWeapon, type MagazineId } from '../../src/games/monster-wars/magazines';
 import { decode, encode } from '../../src/games/monster-wars/save';
 
@@ -13,17 +13,17 @@ it('covers all fixed-gun models and keeps every authorized model/magazine pair u
   expect(fixedGun).toHaveLength(25);
   for(const [model,m] of fixedGun){
     expect(compatibleMagazines(model).length).toBeGreaterThan(0);
-    for(const magazine of compatibleMagazines(model))
+    for(const magazine of compatibleMagazines(model).filter(id=>id!=='MG09'))
       expect(m.weapons.some(id=>magazineForWeapon({model,magazine},id,weaponFor(model,id))===magazine)).toBe(true);
   }
-  expect(magazineIds.map(id=>fixedGun.filter(([model])=>compatibleMagazines(model).includes(id)).length)).toEqual([15,15,11,5,10,14,2,3]);
+  expect(magazineIds.filter(id=>id!=='MG09').map(id=>fixedGun.filter(([model])=>compatibleMagazines(model).includes(id)).length)).toEqual([15,15,11,5,10,14,2,3]);
 });
 
 it('applies only authorized selected guns and preserves enemy, non-gun, and telegraph weapons',()=>{
   const allowed=['1246','12345','123456','123456','678','678','12345','123456'];
   for(const [index,list] of allowed.entries()){
     const id='W0'+(index+1);
-    for(const magazine of magazineIds){
+    for(const magazine of magazineIds.filter(id=>id!=='MG09')){
       const model=Object.keys(models).find(model=>compatibleMagazines(model).includes(magazine))!;
       expect(magazineForWeapon({model,magazine},id,weaponFor(model,id))===magazine).toBe(list.includes(magazine.slice(-1)));
     }
@@ -124,5 +124,70 @@ it('grants official rights from Normal first clears, reports new rewards, and ro
   expect(decode(JSON.parse(JSON.stringify(save)),'official').payload).toEqual(save.payload);
   expect(started.units.every(u=>u.magazine===undefined)).toBe(true);
   expect(availableMagazines(directCampaign('M40','normal'))).toEqual(magazineIds);
-  expect(magazineIds.map(id=>magazines[id].mission)).toEqual([4,0,8,10,6,12,14,16]);
+  expect(magazineIds.map(id=>magazines[id].mission)).toEqual([4,0,8,10,6,12,14,16,18]);
+});
+
+it('offers MG09 exactly to models with an eligible fixed or legally selected multi-hit gun',()=>{
+  for(const [model,m] of Object.entries(models).filter(([,m])=>m.slots)){
+    const eligible=(id:string)=>{
+      const w=weaponFor(model,id);
+      return w.attribute==='gun'&&!w.kind&&!w.telegraph&&!w.corePending&&(w.hits??1)>=2;
+    };
+    const hasFixed=m.weapons.some(eligible);
+    const hasOptional=Object.keys(weapons).some(id=>id.startsWith('W')&&compatible(model,id,'official')&&eligible(id));
+    expect(compatibleMagazines(model).includes('MG09'),model).toBe(hasFixed||hasOptional);
+  }
+  const infantry={model:'infantry',magazine:'MG09'} as const;
+  const rifle=weaponFor(infantry.model,'rifle');
+  expect(magazineWeapon(infantry,'rifle',rifle)).toMatchObject({hits:2,pierce:60,power:rifle.power*1.15});
+  expect(magazineWeapon(infantry,'rifle',{...rifle,hits:2}).hits).toBe(1);
+  for(const illegal of [{...rifle,hits:1},{...rifle,telegraph:true},{...rifle,kind:'repair'}] as const)
+    expect(magazineWeapon(infantry,'rifle',illegal)).toBe(illegal);
+  expect(magazineWeapon({...infantry,side:'enemy'},'rifle',rifle)).toBe(rifle);
+  const w04=weaponFor('apc','W04');
+  expect(magazineWeapon(infantry,'W04',w04)).toBe(w04);
+  expect(magazineWeapon({model:'apc',magazine:'MG09'},'W04',w04)).toMatchObject({hits:3,pierce:85,power:w04.power*1.15});
+  expect(magazineWeapon({model:'sniper',magazine:'MG09'},'sniper',weaponFor('sniper','sniper')).hits).toBe(1);
+});
+
+it('uses MG09 in the attack engine, including existing P02 cap, without MG01 or MG02 stacking',()=>{
+  const {b,source,enemy,plan}=fixture('infantry','MG09');
+  const unarmed={...source};delete unarmed.magazine;
+  expect(plan()!.hits[0]!.damage).toBeGreaterThan(plan(unarmed)!.hits[0]!.damage);
+  expect(plan()!.weapon.hits).toBe(2);
+  const car=unit({id:source.id,model:'apc',at:[3,8],facing:0},'player',30,100);
+  car.weapons.push('W04');car.magazine='MG09';car.ammo.W04=car.capacity.W04=4;car.equipment.push('P02');
+  enemy.at=[3,6];b.units=[car,enemy];
+  const attack=()=>planAttack(b,car,'W04',{at:enemy.at,layer:'ground'})!;
+  enemy.facilityDef=0;
+  const undefended=attack().hits[0]!.damage;
+  enemy.facilityDef=70;
+  const planArmored=attack();
+  expect(planArmored.hits[0]!.damage).toBe(undefended);
+  expect(planArmored.weapon).toMatchObject({hits:3,pierce:85});
+  expect(planArmored.suppression).toBeUndefined();
+  const before=enemy.hp;
+  resolveAttack(b,car,'W04',planArmored);
+  expect(enemy.hp).toBe(Math.max(0,before-undefended));
+  expect(car.ammo.W04).toBe(3);
+  expect(b.events).toContainEqual(expect.objectContaining({kind:'attack',strikes:3}));
+});
+
+it('unlocks and reports MG09 on Normal M18 first clear and saves loadout and favorites',()=>{
+  const low=directCampaign('M18','normal');
+  const next=directCampaign('M19','normal');
+  const equipped={model:'infantry',weapons:[],equipment:[],magazine:'MG09'} as const;
+  expect(availableMagazines(low)).not.toContain('MG09');
+  expect(availableMagazines(next)).toContain('MG09');
+  expect(validEntry({...low,wins:{'hard:M18':1}},{...equipped,weapons:[],equipment:[]})).toBe(false);
+  const c={...freshCampaign('official'),nextBattle:2,
+    wins:Object.fromEntries(Array.from({length:17},(_,i)=>['normal:M'+String(i+1).padStart(2,'0'),1]))};
+  const battle={...createBattle(c,'M18','normal'),result:'win'} as const;
+  const settled=settleBattle(c,battle);
+  expect(settled.battle.report?.newItems).toContain('MG09');
+  const e={...equipped,weapons:[],equipment:[]};
+  expect(validEntry(settled.campaign,e)).toBe(true);
+  const campaign={...settled.campaign,roster:[e],favorites:[{slot:1,name:'対装甲',roster:[e]}],lastLoadout:{infantry:e}};
+  const save=encode({campaign},'mg09');
+  expect(decode(JSON.parse(JSON.stringify(save)),'official').payload).toEqual(save.payload);
 });

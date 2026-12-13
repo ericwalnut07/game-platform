@@ -1,3 +1,4 @@
+import { informationButton } from './information-record';
 import { magazines, magazineIds } from '../../src/games/monster-wars/magazines';
 import { meritRanksGained, type MeritChange } from '../../src/games/monster-wars/battle-report';
 import { battleMission, type Battle } from '../../src/games/monster-wars/battle-state';
@@ -62,7 +63,7 @@ function itemCard(id:string,c:Campaign){
 export function resultView(b:Battle,c:Campaign,direct=false){
   if(direct)return '<main class="command-screen"><h1>内部試遊結果</h1><p>'+esc(battleMission(b).name)+
     ' ／ '+(b.result==='win'?'作戦成功':b.result==='retreat'?'撤退':'作戦失敗')+' R'+b.round+'</p><p>'+esc(b.reason??'')+'</p>'+
-    '<div class="actions">'+btn('再挑戦','replay-result')+btn('試遊作戦の選択に戻る','debrief')+'</div></main>';
+    '<div class="actions">'+btn('再挑戦','replay-result')+btn('試遊作戦の選択に戻る','debrief')+'<details class="command-options result-options"><summary>オプション</summary><div class="command-menu">'+informationButton()+'</div></details>'+'</div></main>';
 
   const r=b.report,m=battleMission(b),xp=r?r.xpAfter-r.xpBefore:c.receipts[b.id]??0;
   // Old completed saves contain the award receipt but omit the historical balances and unlock delta.
@@ -85,6 +86,6 @@ export function resultView(b:Battle,c:Campaign,direct=false){
     '<div class="command-grid result-grid">'+panel('獲得経験値',experience,'result-experience')+
     panel('獲得功績',meritCards(r?.merits??[],c.edition==='official'),'result-merits')+panel('新規解禁',unlocks,'result-unlocks')+'</div>'+
     '<nav class="result-actions" aria-label="戦闘結果の操作">'+btn('兵種育成','training')+btn('図鑑','open-book')+
-    btn('セーブを書き出す','export')+(available(c,b.mission,b.difficulty)?btn('再挑戦','replay-result'):'')+
+    btn('セーブを書き出す','export')+'<details class="command-options result-options"><summary>オプション</summary><div class="command-menu">'+informationButton()+'</div></details>'+(available(c,b.mission,b.difficulty)?btn('再挑戦','replay-result'):'')+
     btn('戻る','go-home')+btn('司令部に戻る','debrief','',false,'primary')+'</nav></main>';
 }

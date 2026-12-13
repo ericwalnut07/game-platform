@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { canConstructFortification, fortificationEntryAt, fortMaxHp } from '../../src/games/monster-wars/fortifications';
+import { canConstructFortification, fortificationEntryAt, fortificationDurability, legacyFortMaxHp } from '../../src/games/monster-wars/fortifications';
 import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, command, legalTargets } from '../../src/games/monster-wars/battle';
-import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
+import { createBattle, effectiveAttack, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign, rosterEntryReady } from '../../src/games/monster-wars/campaign';
 import { decode, encode } from '../../src/games/monster-wars/save';
 import { timeline } from '../../apps/monster-wars/vfx/timeline';
@@ -31,14 +31,20 @@ it('constructs an adjacent road overlay and consumes a main action and one finit
   expect(planAttack(b,engineer,'fortify',{...target,layer:'air'})).toBeNull();
   expect(planAttack(b,engineer,'fortify',{...target,at:[3,6]})).toBeNull();
   engineer.ranks=[0,0,5];
+  engineer.atk=61;
+  engineer.disruptionThrough=b.round;
+  expect(effectiveAttack(b,engineer)).toBeCloseTo(48.8); // Temporary penalties do not change construction HP.
   expect(planAttack(b,engineer,'fortify',target)).toMatchObject({
-    construct:{percent:40,hp:fortMaxHp},area:[[5,5],[6,5],[5,6],[6,6]],
+    construct:{percent:40,hp:427},area:[[5,5],[6,5],[5,6],[6,6]],
   });
   const next=act(b,command(b,{type:'attack',id:engineer.id,weapon:'fortify',target}))!;
-  expect(next.fortifications).toEqual({'5,5':{source:engineer.id,side:'player',percent:40,size:2,hp:fortMaxHp}});
+  expect(next.fortifications).toEqual({'5,5':{source:engineer.id,side:'player',percent:40,size:2,hp:427,maxHp:427}});
   expect(next.terrain[site[1]*b.size+site[0]]).toBe('road');
   expect(next.units[0]).toMatchObject({main:false,move:true,ammo:{fortify:2}});
   expect(next.stats).toEqual({});
+  expect(next.log.some(line=>line.includes('陣地構築 HP 427/427'))).toBe(true);
+  next.units[0]!.atk=33; // Later stat changes never recalculate an existing fort.
+  expect(fortificationDurability(next.fortifications!['5,5']!)).toEqual({hp:427,maxHp:427});
   const saved=decode(encode({campaign:{...c,nextBattle:2},battle:next},'new-fort'),'official');
   expect(saved.payload.battle?.fortifications).toEqual(next.fortifications);
   expect(timeline(b,next,'normal').effects.some(e=>e.id==='EF16')).toBe(true);
@@ -92,7 +98,7 @@ it('reduces and wears shared HP once per affected ally, then removes the whole a
   engineer.at=[1,8];
   b.side='enemy';
   b.units=[engineer,ally,other,foe];
-  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:fortMaxHp}};
+  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:427,maxHp:427}};
   const shot=()=>planAttack(b,foe,'demolisherRocket',target)!;
   const raw=planAttack({...b,fortifications:undefined},foe,'demolisherRocket',target)!;
   const protectedShot=shot();
@@ -105,7 +111,8 @@ it('reduces and wears shared HP once per affected ally, then removes the whole a
   expect(fort.hp).toBe(1);
   expect(fortificationEntryAt(b,[6,6])?.fort.hp).toBe(1);
   const saved=decode(encode({campaign:{...c,nextBattle:2},battle:b},'damaged-fort'),'official');
-  expect(saved.payload.battle?.fortifications?.['5,5']?.hp).toBe(1);
+  expect(saved.payload.battle?.fortifications?.['5,5']).toMatchObject({hp:1,maxHp:427});
+  expect(b.log.some(line=>line.includes('構築陣地 6,6 HP 1/427'))).toBe(true);
   delete foe.cooldown.demolisherRocket;
   other.hp=other.maxHp;
   const second=shot();
@@ -122,10 +129,24 @@ it('does not wear a fort when no protected ground unit is hit',()=>{
   b.units=[engineer,ally,foe];
   engineer.at=[1,8];
   ally.at=[4,5];
-  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:fortMaxHp}};
+  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:legacyFortMaxHp}};
   const blast=planAttack(b,foe,'demolisherRocket',target)!;
   expect(blast.hits).toHaveLength(1);
   expect(blast.hits[0]?.forts).toBeUndefined();
   resolveAttack(b,foe,'demolisherRocket',blast);
-  expect(b.fortifications['5,5']?.hp).toBe(fortMaxHp);
+  expect(b.fortifications['5,5']?.hp).toBe(legacyFortMaxHp);
+});
+
+it('keeps both the earlier flat 300 HP 2×2 save and the original full 1×1 save',()=>{
+  const {b,c,engineer}=fixture(true);
+  const roundTrip=()=>decode(encode({campaign:{...c,nextBattle:2},battle:b},'durability'),'official').payload.battle!;
+  const original=roundTrip();
+  expect(fortificationDurability(original.fortifications!['5,5']!)).toEqual({hp:300,maxHp:300});
+  expect(fortificationEntryAt(original,[6,5])).toBeUndefined();
+  b.fortifications!['5,5']={source:engineer.id,side:'player',percent:30,size:2,hp:142};
+  const previous=roundTrip();
+  expect(fortificationDurability(previous.fortifications!['5,5']!)).toEqual({hp:142,maxHp:300});
+  expect(fortificationEntryAt(previous,[6,5])?.fort).toBe(previous.fortifications!['5,5']);
+  b.fortifications!['5,5']!.maxHp=140;
+  expect(roundTrip).toThrow();
 });

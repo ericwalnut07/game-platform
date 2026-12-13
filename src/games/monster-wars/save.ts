@@ -6,7 +6,7 @@ import { battleMission, genesionEvolutionGroups, stopResistance } from './battle
 import { designatedEquipment, designationTargets, equipment, models, unlocks, weapons } from './catalog';
 import { availableMagazines, available, directMission, campaignGroups, campaignMaxLevel, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
-import { fortificationCells, fortMaxHp } from './fortifications';
+import { fortificationCells, legacyFortMaxHp } from './fortifications';
 import { cellsOf, inside, occupied } from './grid';
 import { enemyModels } from './encyclopedia';
 import { meritId } from './official-ids';
@@ -126,7 +126,8 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
         if(!/^\d+,\d+$/.test(key))return false;
         const at=key.split(',').map(Number) as Cell;
         return cell(at)&&String(at)===key&&!!fort&&(fort.size===undefined||fort.size===2)&&
-          (fort.hp===undefined?fort.size===undefined:integer(fort.hp,1,fortMaxHp))&&
+          (fort.maxHp===undefined?(fort.hp===undefined?fort.size===undefined:integer(fort.hp,1,legacyFortMaxHp)):
+            fort.size===2&&integer(fort.maxHp,7)&&fort.maxHp%7===0&&integer(fort.hp,1,fort.maxHp))&&
           integer(fort.percent,30,40)&&fort.percent%2===0&&b.units.some(u=>u.id===fort.source&&u.model==='fortEngineer'&&u.side===fort.side)&&
           fortificationCells(at,fort.size??1).every(p=>{
             const k=String(p);

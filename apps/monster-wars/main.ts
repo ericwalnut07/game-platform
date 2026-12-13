@@ -1,3 +1,4 @@
+import { informationButton, openInformationRecord } from './information-record';
 import { ArtworkFacingMemory } from './art-facing';
 import { actionForKey, availableFocus, confirmKeyboard, keyboardDialog, keyStroke, loadKeyboard } from './keyboard';
 import { directMagazineRights, magazineForWeapon, magazineIds, magazines, magazineWeapon } from '../../src/games/monster-wars/magazines';
@@ -375,7 +376,7 @@ function renderBattle(b:Battle,setup:boolean){
   const layerButtons=(['both','ground','air'] as const).map(l=>
     btn(l==='both'?'両層':l==='ground'?'地上表示':'空中表示','view-layer',l,false,l===layerView?'on':'')).join('');
   const damageOption='<label class="damage-option"><input type="checkbox" data-damage-display'+(showDamage?' checked':'')+'> ダメージ表記</label>';
-  const saveOptions=btn('キーボード設定','keyboard-settings')+effectSetting()+damageOption+(saved?btn('書き出す','export'):'')+
+  const saveOptions=informationButton()+btn('キーボード設定','keyboard-settings')+effectSetting()+damageOption+(saved?btn('書き出す','export'):'')+
     (setup?btn('編成に戻る','abortsetup'):(direct?btn('試遊を中断','direct-suspend'):'')+btn('撤退','retreat','',busy||blocked||!!b.automation))+btn('戻る','go-home');
   const escortNext=facility&&m.escort?.route[(facility.escortIndex??0)+1];
   const terms=esc(m.briefing)+(escortNext?' ｜ 次の経由点 '+escortNext.at.join(','):'')+(m.goal==='escort'?' ｜ 輸送車撃破・自軍全滅・時間切れで敗北':m.goal==='defend'?' ｜ 施設破壊または自軍全滅で敗北':' ｜ 自軍全滅で敗北');
@@ -481,6 +482,7 @@ function render(){
   root.classList.toggle('compact-command-layout',compactCommand);
   root.innerHTML=(field||compactCommand?'':'<header><strong>モンスターウォーズ</strong><nav class="top-actions">'+
     (saved?btn('書き出す','export'):'')+btn('キーボード設定','keyboard-settings')+
+    '<details class="command-options info-top-options"><summary>オプション</summary><div class="command-menu">'+informationButton()+'</div></details>'+
     (!artPreview&&!vfxTrial&&screen!=='title'?btn('戻る','go-home'):'')+'</nav></header>')+
     '<div class="rotate-message">横画面でのプレイに対応しています</div>'+
     (!field&&message?status(message):'')+(!field&&blocked?'<div class="actions">'+btn('保存を再試行','retry')+btn('再読み込み','reload')+'</div>':'')+
@@ -701,6 +703,7 @@ root.addEventListener('click',async ev=>{
   if(byKey||!['map','map-actor'].includes(a??''))lastMapTap=undefined;
   const ask=(text:string)=>byKey?
     confirmKeyboard(text,document.activeElement instanceof HTMLElement?document.activeElement:el):Promise.resolve(confirm(text));
+  if(a==='information-record'){openInformationRecord(el);return;}
   if(a==='keyboard-settings'){keyboardDialog(keyboard,el);return;}
   if(effects.playing){
     if(a==='vfx-skip'){effects.skip();return;}

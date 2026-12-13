@@ -2,9 +2,15 @@ import type { Battle, Unit } from './battle-state';
 import { cellsOf, inside, terrainAt } from './grid';
 import type { Cell, Layer } from './types';
 
-export const fortMaxHp=300;
-// Missing size and HP denote a legacy 1×1 fort at full durability.
-export type Fortification = {source:string; side:Unit['side']; percent:number; size?:2; hp?:number};
+export const legacyFortMaxHp=300;
+export const fortConstructionHp=(baseAttack:number)=>baseAttack*7;
+// Earlier 1×1 and 2×2 forts do not store their maximum (both used 300 HP).
+export type Fortification = {source:string; side:Unit['side']; percent:number; size?:2; hp?:number; maxHp?:number};
+
+export function fortificationDurability(fort:Fortification){
+  const maxHp=fort.maxHp??legacyFortMaxHp;
+  return {hp:fort.hp??maxHp,maxHp};
+}
 
 export function fortificationCells([x,y]:Cell,size:1|2=2):Cell[]{
   return size===1?[[x,y]]:[[x,y],[x+1,y],[x,y+1],[x+1,y+1]];
