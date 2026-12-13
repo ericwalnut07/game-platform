@@ -110,8 +110,13 @@ test('all directional models have both axes of artwork',()=>{
     if(!usesBattleFacing({model,weapons:available}))continue;
     for(const d of dirs){
       const art=battleSprite(model,d,undefined,true);
-      const orientation=art?.key.split('-').at(-1);
-      if(orientation!==screenFacing(d)||!art?.sprite.src)missing.push([model,m.name,d,art?.key]);
+      const requested=screenFacing(d),source=art?.artDirection;
+      const west=(direction:string|undefined)=>direction==='NW'||direction==='SW';
+      const north=(direction:string|undefined)=>direction==='NE'||direction==='NW';
+      // Directional art can be native, pre-mirrored by its class, or mirrored by the battle renderer.
+      const renderedWest=west(source)!==(!!art?.sprite.mirrored!==!!art?.mirrored);
+      if(!art?.sprite.src||north(source)!==north(requested)||renderedWest!==west(requested))
+        missing.push([model,m.name,requested,art?.key]);
     }
   }
   expect(missing).toEqual([]);
