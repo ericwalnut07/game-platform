@@ -9,7 +9,7 @@ import './style.css';
 import { designatedEquipment, designationTargets, weaponFor, modelFor, equipmentFor } from '../../src/games/monster-wars/catalog';
 import { available, entryToAdd, removeRosterEntry, campaignMissionIds, changeFavorite, directCampaign, directMission, freshCampaign, incompatibleEquipment, levelUp, sortieError, validEntry, type DirectSortie } from '../../src/games/monster-wars/campaign';
 import { battleMission, controllableUnit, createBattle, deploy, layerName, name, playerUnits, type Battle, type Order, type Target, type Unit } from '../../src/games/monster-wars/battle-state';
-import { act, autoAction, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
+import { act, autoAction, canOrderGuardPoint, command, enemyAction, legalTargets, movement, paths, predictMove, type Action } from '../../src/games/monster-wars/battle';
 import { cellsOf, dirs, poseKey, same, type Step } from '../../src/games/monster-wars/grid';
 import { decode as decodeEnvelope, encode, upgradeSave, type Envelope, type Progress } from '../../src/games/monster-wars/save';
 import { settleBattle } from '../../src/games/monster-wars/battle-report';
@@ -73,7 +73,7 @@ let artPreview:ArtPreview|undefined;
 let vfxTrial:VfxTrial|undefined;
 let screen='title', message='', busy=false, corrupt=false, temporary=false, blocked=false, retrySave:(()=>void)|undefined;
 let selected='', weapon='', mode='', planned:Pose|undefined, target:Target|undefined, layer:Layer='ground', gear=-1;
-let orderPanel=false, orderIds=new Set<string>(), pickOrder:'focus'|'guard'|undefined;
+let orderPanel=false, orderIds=new Set<string>(), orderScope:'unit'|'all'='unit', pickOrder:'focus'|'guard'|undefined;
 let scheduled:Battle|undefined;
 let trainingFrom='base', trainingGroup='';
 const commandScroll=new Map<string,number>();
@@ -83,7 +83,7 @@ installPan(root,(pane,scale,from,to)=>{
   if(pane.closest('.battle-workspace'))camera.pinch(pane,scale,from,to);
 },element=>{
   const b=active(),id=element.closest<HTMLElement>('[data-hold-unit]')?.dataset.holdUnit;
-  if(!mapMode()||!b||!id||b.side!=='player'||b.result||b.rules===1||busy||blocked||effects.playing||b.automation)return;
+  if(!mapMode()||pickOrder||!b||!id||b.side!=='player'||b.result||b.rules===1||busy||blocked||effects.playing||b.automation)return;
   const unit=playerUnits(b).find(v=>v.id===id);
   if(unit)return ()=>{
     if(!mapMode()||active()!==b||busy||blocked||effects.playing||!element.isConnected)return false;
@@ -102,6 +102,9 @@ const activeUnit=(b:Battle)=>b.units.find(v=>v.id===selected&&v.hp>0);
 // Even when no target or path is available, a remaining action right permits Wait.
 const hasAction=(u:Unit)=>u.move||u.main;
 const canAutoAct=(b:Battle)=>playerUnits(b).some(u=>u.automatic&&hasAction(u));
+const orderUnits=(b:Battle,selectedUnit?:Unit)=>playerUnits(b).filter(v=>
+  orderScope==='all'?v.automatic:orderIds.size?orderIds.has(v.id):v.id===selectedUnit?.id);
+const orderHint=()=>pickOrder==='guard'?'護衛する自軍ユニット、または空きマスを選択':'集中攻撃する敵を選択';
 const error=(e:string)=>{message=e;render();};
 function clearChoice(){lastMapTap=undefined;pickOrder=undefined;mode='';weapon='';planned=undefined;target=undefined;}
 function selectUnit(u:Unit,view?:Layer){
@@ -142,7 +145,7 @@ function chooseAim(next:Target){
 const artworkFacing=new ArtworkFacingMemory();
 function resetBattleView(){
   artworkFacing.clear();damageNumbers.clear(root);
-  camera.start();listScroll.clear();logFollow=true;optionsOpen=false;conditionsOpen=false;mapInfo='';mapCommands=false;
+  camera.start();listScroll.clear();orderPanel=false;orderScope='unit';orderIds.clear();logFollow=true;optionsOpen=false;conditionsOpen=false;mapInfo='';mapCommands=false;
 }
 async function save(payload:Progress,replace=false,afterSave?:()=>void){
   if(busy)return false;
@@ -300,6 +303,7 @@ function renderBattle(b:Battle,setup:boolean){
   const board=renderBoard(b,layerView,camera.cell||16,u?.id,setup,{
     moves:new Set([...reachable.keys()].map(k=>k.split(':')[0]!)),targets:new Set(legal.map(a=>String(a.target.at))),
     route,area:selectedAttack?.plan.area??[],...(selectedAttack?{origin:selectedAttack.plan.origin}:{}),
+    ...(u?.order?.kind==='guardPoint'?{guardPoint:u.order.at}:{}),
   },undefined,artworkFacing.forBattle(b),mapOnly&&!mode&&!pickOrder, mapOnly?(planned?.at??target?.at):undefined,mapOnly);
   const allies=b.units.filter(v=>v.side==='player'&&v.hp>0),enemies=b.units.filter(v=>v.side==='enemy'&&v.hp>0);
   const unitMeta=u?'<p class="muted">'+(own?'移動 '+(u.move?'可':'済')+' ／ 主行動 '+(u.main?'可':'済')+' ／ '+('<span class="unit-control-mode '+controlModeClass(u.automatic)+'">'+controlModeLabel(u.automatic)+'</span>'):(u.side==='enemy'?'敵軍':'防衛対象'))+
@@ -347,23 +351,26 @@ function renderBattle(b:Battle,setup:boolean){
     mode==='watch'&&weapon?btn('迎撃を確定','confirmwatch','',false,'primary'):
     mode==='weapons'?'<p>武装を選択してください。Z／Xまたは1〜9でも選択できます。</p>':'';
   const canOrder=!setup&&b.rules!==1&&controllable;
-  const automate=canOrder&&canAutoAct(b);
-  const pickedIds=playerUnits(b).filter(v=>orderIds.has(v.id)).map(v=>v.id);
-  const picked=orderIds.size>0?pickedIds:own?[u!.id]:[];
+  const automate=canOrder&&!pickOrder&&canAutoAct(b);
+  const picked=orderUnits(b,u).map(v=>v.id);
+  const automaticCount=playerUnits(b).filter(v=>v.automatic).length;
   const orderText=(v:Unit)=>{
     const order=v.order;
     if(!order||order.kind==='free')return '自由行動';
+    if(order.kind==='guardPoint')return '護衛地点：'+order.at.map(n=>n+1).join(',');
     const objective=b.units.find(x=>x.id===order.target);
     return (order.kind==='focus'?'集中攻撃':'護衛')+'：'+(objective?name(objective):'対象消失');
   };
-  const optionsForOrder=pickOrder?b.units.filter(v=>v.hp>0&&v.side===(pickOrder==='focus'?'enemy':'player')&&!picked.includes(v.id)):[];
+  const optionsForOrder=pickOrder?b.units.filter(v=>v.hp>0&&v.side===(pickOrder==='focus'?'enemy':'player')&&(orderScope==='all'||!picked.includes(v.id))):[];
   const bulkControls=btn('全員オート','automode','all-on',!canOrder)+btn('全員マニュアル','automode','all-off',!canOrder);
-  const controls=canOrder?'<section class="panel"><div class="actions">'+
-    (mapOnly?'':bulkControls)+btn('作戦指示','orders','',false,orderPanel?'on':'')+
-    '</div>'+(own?'<p>'+esc(orderText(u!))+'</p>'+(mapOnly?'':btn(u!.automatic?'マニュアルへ切替':'オートへ切替','automode',u!.automatic?'unit-off':'unit-on')):'')+
-    (orderPanel?'<div class="unit-list">'+playerUnits(b).map(v=>btn(v.id+' '+name(v),'order-unit',v.id,false,orderIds.has(v.id)?'on':'')).join('')+'</div><div class="actions">'+
+  const controls=canOrder?'<section class="panel">'+
+    (mapOnly?'':'<div class="actions">'+bulkControls+btn('作戦指示','orders','',false,orderPanel?'on':'')+'</div>')+(own?'<p>'+esc(orderText(u!))+'</p>'+(mapOnly?'':btn(u!.automatic?'マニュアルへ切替':'オートへ切替','automode',u!.automatic?'unit-off':'unit-on')):'')+
+    (orderPanel?'<div class="actions">'+btn('個別指示','order-scope','unit',false,orderScope==='unit'?'on':'')+
+    btn('全体指示（オート'+automaticCount+'機）','order-scope','all',!automaticCount,orderScope==='all'?'on':'')+'</div>'+
+    (orderScope==='unit'?'<div class="unit-list">'+playerUnits(b).map(v=>btn(v.id+' '+name(v),'order-unit',v.id,false,picked.includes(v.id)?'on':'')).join('')+'</div>':
+      '<p class="muted">オートの全機に同じ指示を出します。マニュアル機は変更しません。</p>')+'<div class="actions">'+
     btn('自由行動','set-order','free',!picked.length)+btn('集中攻撃','set-order','focus',!picked.length)+btn('護衛','set-order','guard',!picked.length)+'</div>'+
-    (pickOrder?'<p>マップまたは一覧から対象を選択</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>':''):'')+'</section>':'';
+    (pickOrder?'<p role="status">'+orderHint()+'</p><div class="tactical-list">'+optionsForOrder.map(v=>btn(v.id+' '+name(v),'order-target',v.id)).join('')+'</div>'+btn('取り消す','cancel-choice'):''):'')+'</section>':'';
   const announcer=b.warning&&b.units.find(unit=>unit.id===b.warning?.source);
   const warningWeapon=announcer&&b.warning?weaponFor(announcer.model,b.warning.weapon):undefined;
   const m=battleMission(b),facility=b.units.find(v=>!controllableUnit(v));
@@ -403,6 +410,9 @@ function renderBattle(b:Battle,setup:boolean){
       '<div class="actions">'+layerButtons+btn('俯瞰','overview')+btn('−','zoom','-1')+btn('＋','zoom','1')+'</div>'+
       '<div class="actions">'+btn(b.automation?'オート行動中':b.side==='enemy'?'敵軍行動中':'ターン終了','end','',!controllable,'primary')+'</div>'+
       '<div class="actions">'+saveOptions+'</div></div></details>';
+    const orderBox=pickOrder?'<section class="map-unit-menu" aria-label="作戦指示の対象選択"><div class="map-command-scroll">'+
+      '<strong>'+(orderScope==='all'?'全体指示':'個別指示')+'</strong><span role="status">'+orderHint()+'</span></div>'+
+      btn('対象一覧','order-list')+btn('取り消す','cancel-choice')+'</section>':'';
     const commandBox=ready&&u&&mapCommands&&!u.automatic&&!pickOrder?
       '<section class="map-unit-menu" aria-label="'+esc(name(u))+'の行動" data-unit="'+esc(u.id)+'">'+
       '<strong class="map-model-name" title="'+esc(name(u))+'">'+esc(name(u))+'</strong>'+
@@ -422,7 +432,7 @@ function renderBattle(b:Battle,setup:boolean){
         }).join('')+'</div>':'')+
         (mode==='watch'?choice:''))+'</div>'+(mode?btn('取り消す','cancel-choice'):'')+'</section>':'';
     return '<main class="battle-shell battle-workspace map-full'+(!mode&&!pickOrder?' map-idle':'')+'"><section class="board-panel battle-field" tabindex="0" aria-label="戦闘マップ。Pキーでオプションへ">'+
-      board+notice+'<div class="map-round" aria-label="ラウンド数 / 最大ラウンド">'+b.round+' / '+m.limit+'</div>'+menu+'<div class="map-command-dock">'+commandBox+autoRoundControl+'</div></section></main>';
+      board+notice+'<div class="map-round" aria-label="ラウンド数 / 最大ラウンド">'+b.round+' / '+m.limit+'</div>'+menu+'<div class="map-command-dock">'+orderBox+commandBox+autoRoundControl+'</div></section></main>';
   }
   return '<main class="battle-shell battle-workspace'+(collapsed.left?' fold-left':'')+(collapsed.right?' fold-right':'')+
     '"><section class="battle-status" aria-label="ミッション情報"><div class="mission-strip"><strong>'+(direct?'内部試遊 ／ ':'')+esc(m.name)+'　'+
@@ -754,13 +764,15 @@ root.addEventListener('click',async ev=>{
   }
   if(blocked&&!['retry','reload','export','restore','import'].includes(a??''))return;
   if(screen==='battle'&&b?.automation&&!['retry','reload','export','view-layer','unit','inspect-unit','detail','map-info','go-home'].includes(a??''))return;
-  const orderRecipients=()=>b?playerUnits(b).filter(v=>orderIds.size?orderIds.has(v.id):v.id===u?.id).map(v=>v.id):[];
-  const setOrder=(order:Order)=>void battleAction({type:'configure',ids:orderRecipients(),order});
+  const orderRecipients=()=>b?orderUnits(b,u).map(v=>v.id):[];
+  const setOrder=(order:Order)=>void battleAction(orderScope==='all'?{type:'orderAuto',order}:{type:'configure',ids:orderRecipients(),order});
+  const isOrderTarget=(v:Unit)=>v.side===(pickOrder==='focus'?'enemy':'player')&&
+    (orderScope==='all'||!orderRecipients().includes(v.id));
   switch(a){
     case 'battle-layout':
       fullMap=value==='map';try{localStorage.setItem(mapPreference,fullMap?'map':'standard');}catch{/* Session-only preference. */}
       break;
-    case 'map-info':clearChoice();mapInfo=mapInfo===value?'':value;break;
+    case 'map-info':clearChoice();mapInfo=mapInfo===value?'':value;if(mapInfo==='orders')orderPanel=true;break;
     case 'go-home':
       if(direct)leaveDirect();
       clearChoice();resetBattleView();draft=undefined;draftGear=undefined;screen='title';
@@ -921,8 +933,7 @@ root.addEventListener('click',async ev=>{
       if(layerView!=='both'&&!cells.some(c=>c.layer===layerView))layerView='both';
       camera.focus(v,b.size);
       if(pickOrder){
-        const expected=pickOrder==='focus'?'enemy':'player';
-        if(v.side===expected&&!orderRecipients().includes(v.id))setOrder({kind:pickOrder,target:v.id});
+        if(isOrderTarget(v))setOrder({kind:pickOrder,target:v.id});
         else error('対象は作戦指示の条件を満たしていません');
         return;
       }
@@ -945,9 +956,10 @@ root.addEventListener('click',async ev=>{
       const all=b.units.filter(v=>v.hp>0&&cellsOf(v).some(c=>same(c.at,at)));
       const matches=all.filter(v=>cellsOf(v).some(c=>same(c.at,at)&&(layerView==='both'||c.layer===layerView)));
       if(pickOrder){
-        const side=pickOrder==='focus'?'enemy':'player', ids=orderRecipients();
-        const recipient=matches.find(v=>v.side===side&&!ids.includes(v.id));
-        if(recipient)setOrder({kind:pickOrder,target:recipient.id});else error('作戦指示に合う対象を選んでください');
+        const recipient=matches.find(isOrderTarget)??all.find(isOrderTarget);
+        if(recipient)setOrder({kind:pickOrder,target:recipient.id});
+        else if(pickOrder==='guard'&&canOrderGuardPoint(b,at))setOrder({kind:'guardPoint',at});
+        else error(pickOrder==='guard'?'自軍ユニットまたは空きマスを選んでください':'敵を選んでください');
         return;
       }
       if(screen==='setup'&&u&&u.side==='player'&&!all.some(v=>v.side==='player'&&cellsOf(v).some(c=>same(c.at,at)&&c.layer===modelFor(u.model).layer))){
@@ -985,16 +997,31 @@ root.addEventListener('click',async ev=>{
       if(b)void battleAction({type:'configure',ids:value.startsWith('all-')?playerUnits(b).map(v=>v.id):u?[u.id]:[],automatic:value.endsWith('-on')});
       return;
     case 'orders':orderPanel=!orderPanel;pickOrder=undefined;break;
+    case 'order-scope':
+      if(value==='unit'||value==='all'){clearChoice();orderScope=value;}
+      break;
+    case 'order-list':{
+      const menu=root.querySelector<HTMLDetailsElement>('.map-options');
+      if(menu)menu.open=true;
+      break;
+    }
     case 'order-unit':
+      clearChoice();
       if(orderIds.has(value))orderIds.delete(value);else orderIds.add(value);
       break;
     case 'set-order':
       clearChoice();
       if(value==='free'){setOrder({kind:'free'});return;}
-      if(value==='focus'||value==='guard')pickOrder=value;
+      if(value==='focus'||value==='guard'){
+        pickOrder=value;
+        if(mapMode()){
+          root.querySelector<HTMLDetailsElement>('.map-options')?.removeAttribute('open');
+          if(byKey){render();fieldElement()?.focus({preventScroll:true});drawCursor(true);return;}
+        }
+      }
       break;
     case 'order-target':
-      if(pickOrder)setOrder({kind:pickOrder,target:value});
+      if(pickOrder&&b?.units.some(v=>v.id===value&&v.hp>0&&isOrderTarget(v)))setOrder({kind:pickOrder,target:value});
       return;
     case 'auto-round':
       if(mapMode()&&b?.side==='player'&&b.rules!==1&&!b.result&&!b.automation&&canAutoAct(b)){

@@ -638,3 +638,6 @@ main{padding:12px;max-width:1400px;margin:auto}
 .info-tools .info-filter[hidden] {display:none}
 .info-filter select {max-width:min(25vw,11rem);min-width:0;color:var(--ink);background:#263b31;border:1px solid #557367;border-radius:5px;padding:4px}
 @media(max-width:530px){.info-tools {gap:5px}.info-tools label {gap:4px;font-size:.76rem}.info-filter select {font-size:.74rem}}
+
+/* A pinned guard objective is distinct from attack, selection, and warning outlines. */
+.board-outline.guard-point::after{content:'護衛';position:absolute;inset:0;display:grid;place-content:center;color:#10171a;background:#e9d59994;outline:2px dashed #ffde74;font-size:clamp(7px,.58em,12px);font-weight:800;pointer-events:none}

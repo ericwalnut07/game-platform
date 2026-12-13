@@ -16,6 +16,7 @@ export type Action =
   | { type:'guard'|'wait'; id:string }
   | { type:'watch'; id:string; weapon:string }
   | { type:'configure'; ids:string[]; automatic?:boolean; order?:Order }
+  | { type:'orderAuto'; order:Order }
   | { type:'auto'; finish:boolean }
   | { type:'end' } | { type:'retreat' };
 export type Command = { battleId:number; revision:number; action:Action };
@@ -24,8 +25,8 @@ const carrierImmobile=(u:Unit)=>u.model==='R19'&&u.parts.propulsionL===0&&u.part
 const boundAt=(u:Unit,round:number|undefined)=>!!u.bound&&(round===undefined||u.bound.through>=round);
 const omnicronLegsBroken=(u:Unit)=>u.model==='R20'&&u.parts.legL===0&&u.parts.legR===0;
 export const movement=(u:Unit,round?:number)=>omnicronLegsBroken(u)?0:trigenosImmobile(u)||apocalypseImmobile(u)||carrierImmobile(u)||fortressImmobile(u)?0:Math.max(u.model==='R20'?0:1,(u.flightLayer==='air'?(modelFor(u.model).airMove??modelFor(u.model).move):((u.model==='R20'?omnicronMove(u):genesionFormOf(u)?.move)??(u.model==='B02'&&u.chimeraMode?.biological?4:u.model==='R18'?(u.titanMode?.melee?4:2):modelFor(u.model).move)))+Number(u.equipment.includes('P17'))+Number(u.equipment.includes('P18'))+2*Number(u.equipment.includes('P21'))-(round===undefined?0:electronicMovePenalty(u,round))-Math.max(u.chill?(['K21','K22','K23','K26','R17','R18'].includes(u.model)?1:2):0,boundAt(u,round)&&largeBound(u)?2:0)-(modelFor(u.model).parts??[]).reduce((s,p)=>s+(u.parts[p.id]===0?(p.movement??0):0),0));
-export function paths(b:Battle,u:Unit){
-  return !u.move||!u.hp||omnicronLegsBroken(u)||u.model==='R20'&&movement(u,b.round)===0||trigenosImmobile(u)||apocalypseImmobile(u)||fortressImmobile(u)||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0||carrierImmobile(u)?new Map<string,Step[]>():movePaths(b,u,movement(u,b.round),u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'),u.model==='R18'&&u.parts.waist===0||u.model==='R17'&&u.parts.engine===0?1:0);
+export function paths(b:Battle,u:Unit,budget=movement(u,b.round)){
+  return !u.move||!u.hp||omnicronLegsBroken(u)||u.model==='R20'&&movement(u,b.round)===0||trigenosImmobile(u)||apocalypseImmobile(u)||fortressImmobile(u)||boundAt(u,b.round)&&!largeBound(u)||b.warning?.source===u.id||u.model==='B04'&&u.parts.legL===0&&u.parts.legR===0||carrierImmobile(u)?new Map<string,Step[]>():movePaths(b,u,budget,u.discount,[],!!modelFor(u.model).airMove&&!flightDisabled(u)&&!boundAt(u,b.round),(u.flightBlock?.through??0)>=b.round,u.equipment.includes('P19'),u.model==='R18'&&u.parts.waist===0||u.model==='R17'&&u.parts.engine===0?1:0);
 }
 function cancelWarning(b:Battle,v:Unit){
   if(b.warning?.source!==v.id)return;
@@ -315,15 +316,19 @@ export function act(state:Battle,command:Command):Battle|null{
   const b=structuredClone(state);
   b.events=[];
   if(a.type==='retreat'){b.result='retreat';b.reason='撤退';}
-  else if(a.type==='configure'){
-    if(b.side!=='player'||b.automation||b.rules===1||!a.ids.length)return null;
-    if(a.order&&!validOrder(b,a.order))return null;
-    const units=playerUnits(b).filter(u=>a.ids.includes(u.id));
-    if(units.length!==new Set(a.ids).size)return null;
+  else if(a.type==='configure'||a.type==='orderAuto'){
+    if(b.side!=='player'||b.automation||b.rules===1)return null;
+    const order=a.order;
+    if(order&&(!validOrder(b,order)||order.kind==='guardPoint'&&!canOrderGuardPoint(b,order.at)))return null;
+    const units=a.type==='orderAuto'?playerUnits(b).filter(u=>u.automatic):playerUnits(b).filter(u=>a.ids.includes(u.id));
+    if(!units.length||a.type==='configure'&&units.length!==new Set(a.ids).size)return null;
     for(const u of units){
-      if(a.order?.kind==='guard'&&a.order.target===u.id)return null;
-      if(a.automatic!==undefined)u.automatic=a.automatic;
-      if(a.order)u.order=a.order;
+      if(order?.kind==='guard'&&order.target===u.id){
+        if(a.type!=='orderAuto')return null;
+        // The escorted unit holds the position the other units are told to safeguard.
+        u.order={kind:'guardPoint',at:[...u.at]};
+      }else if(order)u.order=structuredClone(order);
+      if(a.type==='configure'&&a.automatic!==undefined)u.automatic=a.automatic;
       if(u.automatic&&!u.order)u.order={kind:'free'};
     }
   }
@@ -420,8 +425,17 @@ export function act(state:Battle,command:Command):Battle|null{
   b.revision++;
   return b;
 }
-function validOrder(b:Battle,order:Order){
+const validPoint=(b:Pick<Battle,'size'>,at:Cell)=>
+  Array.isArray(at)&&at.length===2&&at.every(Number.isInteger)&&inside(at,b.size);
+export const guardPointRadius=2;
+// Vacancy applies at issuance only. Occupying the location later must not clear the order.
+export function canOrderGuardPoint(b:Pick<Battle,'size'|'units'>,at:Cell){
+  return validPoint(b,at)&&!b.units.some(u=>u.hp>0&&cellsOf(u).some(c=>same(c.at,at)));
+}
+export function validOrder(b:Battle,order:Order){
   if(order.kind==='free')return true;
+  if(order.kind==='guardPoint')return validPoint(b,order.at);
+  if(order.kind!=='focus'&&order.kind!=='guard')return false;
   return b.units.some(u=>u.id===order.target&&u.hp>0&&u.side===(order.kind==='focus'?'enemy':'player'));
 }
 export const command=(b:Battle,action:Action):Command=>({battleId:b.id,revision:b.revision,action});
@@ -782,7 +796,8 @@ function normalAutoAction(b:Battle):Action{
   let result:Action={type:'wait',id:ready[0]!.id},best=0;
   const offer=(score:number,action:Action)=>{if(score>best){best=score;result=action;}};
   for(const u of ready){
-    const order=u.order, target=order&&order.kind!=='free'?b.units.find(v=>v.id===order.target&&v.hp>0):undefined;
+    const order=u.order, target=order&&(order.kind==='focus'||order.kind==='guard')?b.units.find(v=>v.id===order.target&&v.hp>0):undefined;
+    const guardPoint=order?.kind==='guardPoint'?order.at:undefined;
     const focus=order?.kind==='focus'?target:undefined,guard=order?.kind==='guard'?target:undefined;
     const protect=guard??((b.mission==='MVP02'||b.mission==='M02')?b.units.find(v=>v.model==='facility'&&v.hp>0):undefined);
     const offensive=u.weapons.filter(id=>!weaponFor(u.model,id).kind&&canArm(b,u,id));
@@ -797,7 +812,9 @@ function normalAutoAction(b:Battle):Action{
     const goals=guard?[guard]:primary.length?primary:allies;
     if(!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)goals.push(protect);
     const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):2;
+    const pointDistance=(pose:Pose)=>guardPoint?Math.max(0,Math.min(...cellsOf({...u,...pose}).map(c=>distance(c.at,guardPoint)))-guardPointRadius):0;
     const distanceScore=(v:Unit)=>{
+      if(guardPoint)return pointDistance(v);
       if(!goals.length)return 0;
       const d=Math.min(...goals.map(g=>gap(v,g)));
       return Math.max(0,d-desired)+(guard?0:d*0.25);
@@ -807,12 +824,14 @@ function normalAutoAction(b:Battle):Action{
     const ownGround=groundCells(u);
     const coverNow=fortCover(b,u);
     const relativeThreat=(next:number,after:Unit)=>Math.min(next,after.hp*1.8)-Math.min(oldThreat,u.hp*1.8);
+    const pointEnemies=new Set(guardPoint?enemies.filter(enemy=>cellsOf(enemy).some(c=>distance(c.at,guardPoint)<=guardPointRadius)).map(enemy=>enemy.id):[]);
     const attacks=(board:Battle,v:Unit,step?:Action,cost=0)=>{
       for(const id of v.weapons)for(const {target:aim,plan} of legalTargets(board,v,id)){
         const score=plan.construct&&fortContext
           ?constructionValue(board,v,plan,enemies,fortContext,fortThreats)
           :roleAttackValue(board,v,plan,focus,protect);
-        if(score>0)offer(22+score-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
+        const pointPriority=plan.hits.some(hit=>pointEnemies.has(hit.id))?1.25:1;
+        if(score>0)offer(22+score*pointPriority-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
       }
     };
     const stationary=u.main&&u.move&&!guard?offensive.filter(id=>weaponFor(u.model,id).stationary):[];
@@ -820,8 +839,21 @@ function normalAutoAction(b:Battle):Action{
     if(u.main)attacks(b,u);
     else offer(0.1,{type:'wait',id:u.id});
     if(u.main)offer(0.2,{type:'guard',id:u.id});
-    for(const path of paths(b,u).values()){
+    const options=paths(b,u),fromPoint=pointDistance(u);
+    let detourKey:string|undefined;
+    if(guardPoint&&fromPoint>0&&options.size&&!([...options.values()].some(path=>pointDistance(path.at(-1)!)<fromPoint))){
+      // A short look-ahead lets a point guard turn or skirt a nearby obstacle, even when its
+      // first legal move cannot reduce its straight-line distance to the post yet.
+      const budget=movement(u,b.round);
+      const extended=[...paths(b,u,budget+4).values()].filter(path=>pointDistance(path.at(-1)!)<fromPoint);
+      const route=extended.sort((a,z)=>pointDistance(a.at(-1)!)-pointDistance(z.at(-1)!)||a.at(-1)!.cost-z.at(-1)!.cost)[0];
+      const next=route?.filter(step=>step.cost<=budget&&options.has(poseKey(step))).at(-1);
+      if(next)detourKey=poseKey(next);
+    }
+    for(const [key,path] of options){
       const last=path.at(-1)!;
+      // Once holding the post, do not pursue enemies along a route leaving its patrol area.
+      if(guardPoint&&(fromPoint===0?path.some(step=>pointDistance(step)>0):pointDistance(last)>=fromPoint&&key!==detourKey))continue;
       const {board,moved}=projectedPosition(b,u,path);
       const danger=enemies.some(e=>e.overwatch)?u.hp-predictMove(b,u,path).hp:0;
       if(danger>=u.hp)continue;
@@ -837,12 +869,12 @@ function normalAutoAction(b:Battle):Action{
       const avoidingWarning=!(b.warning&&b.warning.due<=b.round&&cellsOf(moved).some(c=>b.warning?.cells.some(at=>same(at,c.at))));
       // Keep movement goals and attack choices in the same scoring system. Do not
       // lure units into a blast zone, lethal fire, or away from explicit guard orders.
-      const fortBonus=!guard&&avoidingWarning&&nextThreat<moved.hp&&
+      const fortBonus=!guard&&(!guardPoint||fromPoint===0)&&avoidingWarning&&nextThreat<moved.hp&&
         (entering||coverNext<coverNow)&&fortContext?.threatenedArea((entering?nextGround:ownGround).map(c=>c.at))
         ?(coverNext-coverNow)*.45:0;
       const cost=last.cost*0.6+risk+guardSpacing-cover-fortBonus;
       const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}} as const;
-      offer((u.main?position*5:0)-cost,step);
+      offer((u.main||guardPoint?(key===detourKey?Math.max(3,last.cost*.6+1):position*5):0)-cost,step);
       if(u.main)attacks(board,moved,step,cost+3+(guard?distanceScore(moved)*2:0));
       // Only use next-turn firing opportunities as a fallback above idle guard, not over useful actions.
       if(stationary.length&&!stationaryNow&&danger===0&&nextThreat<u.hp*.65){

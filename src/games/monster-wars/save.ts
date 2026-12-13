@@ -156,7 +156,8 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       (u.escortIndex===undefined||u.model==='transport'&&b.mission==='M20'&&integer(u.escortIndex,0,(battleMission(b).escort?.route.length??0)-1))&&
       (u.automatic===undefined||u.side==='player'&&u.model!=='facility'&&typeof u.automatic==='boolean')&&
       (!u.order||u.side==='player'&&u.model!=='facility'&&
-        (u.order.kind==='free'||['focus','guard'].includes(u.order.kind)&&typeof u.order.target==='string'))&&
+        (u.order.kind==='free'||(u.order.kind==='guardPoint'?cell(u.order.at):
+          (u.order.kind==='focus'||u.order.kind==='guard')&&typeof u.order.target==='string')))&&
       (u.genesionEvolution===undefined||u.model==='B04'&&genesionEvolutionGroups.includes(u.genesionEvolution))&&
       (u.genesionDamage===undefined||u.model==='B04'&&Array.isArray(u.genesionDamage)&&
         new Set(u.genesionDamage.map(entry=>entry.group)).size===u.genesionDamage.length&&

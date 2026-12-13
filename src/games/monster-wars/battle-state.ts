@@ -13,7 +13,7 @@ import { available, directMission, rosterEntryReady, sortieError } from './campa
 import { enemyScale, recommended, missionFor, missionTerrain } from './missions';
 import type { Attribute, Cell, Difficulty, GenesionForm, Layer, Metric, Mission, Placement, Pose, RosterEntry, RulesVersion, Side, Terrain } from './types';
 
-export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string};
+export type Order = {kind:'free'} | {kind:'focus'|'guard'; target:string} | {kind:'guardPoint';at:Cell};
 export type Unit = Pose & {
   magazine?:RosterEntry['magazine'];
   suppression?:{percent:10|15; through:number};

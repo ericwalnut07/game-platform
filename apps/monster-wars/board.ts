@@ -13,7 +13,7 @@ export type LayerView='both'|Layer;
 const terrainLabels:Record<DisplayTerrain,string>={plain:'平地',road:'道路',forest:'森林',rubble:'瓦礫',building:'建物',mountain:'山岳',water:'水域',defensive_position:'防御陣地'};
 const center=(values:number[])=>(Math.min(...values)+Math.max(...values)+1)/2;
 export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:string|undefined,setup:boolean,
-  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings,tapUnits=false,confirmation?:Cell,showModes=false){
+  ranges:{moves:Set<string>; targets:Set<string>; route:Cell[]; area:Cell[]; origin?:Cell; guardPoint?:Cell},displayTerrain?:readonly DisplayTerrain[],artwork?:ArtworkFacings,tapUnits=false,confirmation?:Cell,showModes=false){
   const anchor=(x:number,y:number)=>{const [left,top]=project(x,y,b.size);return '--x:'+left+';--y:'+top;};
   const marks=new Map<string,{unit:Unit;layer:Layer}[]>();
   const selectedUnit=b.units.find(u=>u.id===selected&&u.hp>0&&u.side==='player'&&u.model!=='facility');
@@ -114,7 +114,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const covered=groundCells.has(key);
     if(object)figures.push('<span class="battle-art terrain-object art-object-'+objectType+(covered?' occupied-object':'')+
       '" data-object="'+objectType+'" style="'+anchor(at[0]+.5,at[1]+.5)+';--depth:'+((at[0]+at[1]+1)*2-1)+'"></span>');
-    const css=['cell',t,placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',confirmation&&same(at,confirmation)?'tap-confirm':'',
+    const guardPoint=!!ranges.guardPoint&&same(ranges.guardPoint,at);
+    const css=['cell',t,guardPoint?'guard-point':'',placed.some(m=>m.unit.id===selected)?'selected':'',setup&&inRect(at,zone)?'zone':'',ranges.moves.has(key)?'move':'',confirmation&&same(at,confirmation)?'tap-confirm':'',
       escortRoute.has(key)?'escort-route':'',mission.escort&&inRect(at,mission.escort.exit)?'escort-exit':'',ranges.targets.has(key)?'target':'',ranges.route.some(c=>same(c,at))?'path':'',
       b.warning?.cells.some(c=>same(c,at))?'warning':'',ranges.area.some(c=>same(c,at))?'area':'',ranges.origin&&same(ranges.origin,at)?'ray':'',
       placed.some(m=>m.layer==='ground')?'occupied-ground':'',placed.some(m=>m.unit.side==='enemy')?'enemy-cell':'',placed.some(m=>m.layer==='air')?'occupied-air':''];
@@ -122,8 +123,8 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const holding=own.find(m=>m.unit.id===selected)??own[0];
     const modeClasses=own.map(m=>'mode-'+m.layer+'-'+(m.unit.automatic?'auto':'manual'));
     css.push(...modeClasses);
-    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort&&durability&&matches('ground')?' 構築陣地 '+fortSize+'×'+fortSize+' 軽減'+fort.percent+'% HP '+durability.hp+'/'+durability.maxHp:'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
-    const highlight=css.filter(c=>c.startsWith('mode-')||['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit','tap-confirm'].includes(c));
+    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort&&durability&&matches('ground')?' 構築陣地 '+fortSize+'×'+fortSize+' 軽減'+fort.percent+'% HP '+durability.hp+'/'+durability.maxHp:'')+(guardPoint?' 護衛地点':'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
+    const highlight=css.filter(c=>c.startsWith('mode-')||['guard-point','move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit','tap-confirm'].includes(c));
     if(selectionMode&&highlight.includes('selected')){
       css.push(selectionMode);
       highlight.push(selectionMode);
