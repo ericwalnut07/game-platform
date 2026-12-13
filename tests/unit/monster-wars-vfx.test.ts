@@ -7,8 +7,20 @@ import { weapons as catalogWeapons } from '../../src/games/monster-wars/catalog'
 import { weaponEffects } from '../../apps/monster-wars/vfx/weapons';
 import { act, command } from '../../src/games/monster-wars/battle';
 import { unit } from '../../src/games/monster-wars/battle-state';
-import { hitPoint } from '../../apps/monster-wars/vfx/anchors';
+import { hitPoint, spritePoint, unitCenter } from '../../apps/monster-wars/vfx/anchors';
 import { trial, trials } from '../../apps/monster-wars/vfx/trial';
+
+test.each(['K14','K15'])('%s retains finite sprite and effect coordinates in both flight states',(model)=>{
+  const ground=unit({id:'wing',model,at:[7,7],facing:0},'enemy',1,100);
+  const air={...ground,flightLayer:'air' as const};
+  expect(unitCenter(air,16)).toEqual(unitCenter(ground,16));
+  expect(unitCenter(air,16).every(Number.isFinite)).toBe(true);
+  const airArt=spritePoint(air,16,[.5,.55])!;
+  const groundArt=spritePoint(ground,16,[.5,.55])!;
+  expect(airArt.every(Number.isFinite)).toBe(true);
+  expect(groundArt[0]).toBeCloseTo(airArt[0]);
+  expect(groundArt[1]-airArt[1]).toBeGreaterThan(.75);
+});
 
 test('the nine registered sprite sheets match their hashes and RGBA dimensions',()=>{
   expect(manifest).toHaveLength(9);

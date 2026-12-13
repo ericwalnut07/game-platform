@@ -53,13 +53,30 @@ export class BattleCamera {
       (viewport.top+pane.clientTop+pane.clientHeight/2-map.top)/this.cell];
   }
 
+  private fit(pane:HTMLElement,width:number,height:number){
+    return Math.max(1,Math.floor(Math.min((pane.clientWidth-2)/(width+1.20),
+      (pane.clientHeight-2)/(height+2.73))));
+  }
+
+  pinch(pane:HTMLElement,scale:number,from:Point,to:Point){
+    const frame=pane.querySelector<HTMLElement>('.board-frame'),board=frame?.querySelector('.board');
+    if(!frame||!board||!this.cell||!Number.isFinite(scale)||scale<=0)return;
+    const before=board.getBoundingClientRect();
+    const fit=this.fit(pane,Number(frame.style.getPropertyValue('--board-width')),Number(frame.style.getPropertyValue('--board-height')));
+    const [x,y]=[(from[0]-before.left)/this.cell,(from[1]-before.top)/this.cell];
+    this.cell=Math.max(fit,Math.min(Math.max(fit,maxCell),this.cell*scale));
+    frame.style.setProperty('--cell',this.cell+'px');
+    const after=board.getBoundingClientRect();
+    pane.scrollLeft+=after.left+x*this.cell-to[0];
+    pane.scrollTop+=after.top+y*this.cell-to[1];
+  }
+
   restore(root:HTMLElement,size:number,previous:Point|undefined){
     const pane=root.querySelector<HTMLElement>('.battle-field .board-scroller');
     const frame=pane?.querySelector<HTMLElement>('.board-frame'),board=frame?.querySelector('.board');
     if(!pane||!frame||!board)return;
     // Include the artwork overhang reserved by the shared board frame.
-    const fit=Math.max(1,Math.floor(Math.min((pane.clientWidth-2)/(2*size*screenX+1.20),
-      (pane.clientHeight-2)/(2*size*screenY+2.73))));
+    const fit=this.fit(pane,2*size*screenX,2*size*screenY);
     if(this.nextFit||!this.cell)this.cell=this.nextScale===1?fit:Math.max(fit,Math.min(maxCell,fit*this.nextScale));
     else if(this.nextScale!==1)this.cell=Math.max(Math.min(this.cell,fit),Math.min(maxCell,this.cell*this.nextScale));
     frame.style.setProperty('--cell',this.cell+'px');

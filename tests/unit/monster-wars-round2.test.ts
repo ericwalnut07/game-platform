@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { planAttack } from '../../src/games/monster-wars/attack';
-import { act, autoAction, command, paths } from '../../src/games/monster-wars/battle';
+import { act, autoAction, command, legalTargets, paths } from '../../src/games/monster-wars/battle';
 import { createBattle, unit, type Battle } from '../../src/games/monster-wars/battle-state';
 import { award, freshCampaign } from '../../src/games/monster-wars/campaign';
 import { discover, unlockedModels } from '../../src/games/monster-wars/encyclopedia';
@@ -124,4 +124,21 @@ it('selects a boss air part without awarding an enemy registration for part loss
   const hit=act(b,command(b,{type:'attack',id:u.id,weapon:'W06',target:{at,layer:'air'}}))!;
   expect(hit.events).toContainEqual(expect.objectContaining({kind:'damage',target:boss.id,amount:1,part:'head',layer:'air',broken:true}));
   expect(discover(campaign,hit.events??[]).bestiary).toEqual([]);
+});
+
+it('lets a ground-only heavy tank attack Valneck on its shared square when the square is in arc',()=>{
+  const b=createBattle(freshCampaign(),'MVP01','normal');
+  const tank=unit({id:'P01',model:'heavy',at:[8,8],facing:0},'player',1,100);
+  const valneck=unit({id:'E01',model:'valneck',at:[6,10],facing:0},'enemy',1,100);
+  b.units=[tank,valneck];b.terrain.fill('plain');
+  expect(cellsOf(valneck).map(c=>c.layer)).toEqual(['ground','air']);
+  // Like the screenshot: the target is two cells west, two cells south of the front.
+  expect(legalTargets(b,tank,'heavy')).toEqual([]);
+  tank.facing=3;
+  const shot=legalTargets(b,tank,'heavy');
+  expect(shot.map(a=>a.target)).toEqual([{at:valneck.at,layer:'ground'}]);
+  expect(shot[0]?.plan.hits[0]?.id).toBe(valneck.id);
+  expect(planAttack(b,tank,'heavy',{at:valneck.at,layer:'air'})).toBeNull();
+  const fire=act(b,command(b,{type:'attack',id:tank.id,weapon:'heavy',target:shot[0]!.target}))!;
+  expect(fire.units[1]!.hp).toBeLessThan(valneck.hp);
 });

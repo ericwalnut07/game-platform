@@ -16,7 +16,7 @@ const difficulties:readonly Difficulty[]=['easy','normal'];
 const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':d==='hard'?'Hard':'Inferno';
 const head=(title:string,actions:string,extra='')=>'<div class="command-head"><div><h1>'+title+'</h1>'+extra+'</div><nav>'+actions+'</nav></div>';
 const commandOptions=()=>'<details class="command-options"><summary>オプション</summary>'+
-  '<div class="command-menu">'+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+'</div></details>';
+  '<div class="command-menu">'+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+btn('戻る','go-home')+'</div></details>';
 const panel=(title:string,content:string,extra='',footer='')=>
   '<section class="command-panel '+extra+'"><h2>'+title+'</h2><div class="command-scroll">'+content+'</div>'+footer+'</section>';
 function image(id:string,large=false){
@@ -201,7 +201,7 @@ export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edi
   const meter='<div class="formation-totals"><div class="cost-line">編成COST <strong data-cost="'+cost+'">'+cost+' / '+cap+'</strong> ／ 残り '+(cap-cost)+'</div>'+
     '<progress class="cost-gauge '+(cost>cap?'over':'')+'" aria-label="編成COST" value="'+Math.min(cost,cap)+'" max="'+cap+'"></progress>'+
     '<small class="cost-breakdown">基本 '+sum('base')+' ＋ 重複 '+sum('duplicate')+' ＋ 武装 '+sum('weapon')+' ＋ 装備 '+sum('gear')+'</small></div>';
-  const actions=btn('戻る','missions')+(direct?'':btn('兵種育成','training',entry?modelFor(entry.model).group:''))+
+  const actions=btn(direct?'試遊一覧へ':'作戦選択へ','missions')+(direct?'':btn('兵種育成','training',entry?modelFor(entry.model).group:''))+
     btn('お気に入り編成','favorites')+btn('配置へ','prepare','',!!gate,'primary')+commandOptions();
   return '<main class="command-screen compact-command-screen"><div class="command-head formation-head">'+
     '<div class="formation-heading"><h1>'+(direct?'内部試遊の出撃編成':'出撃編成')+'</h1><small>'+esc(m.name)+' ・ '+difficultyName(d)+(stage?' ・ 第'+stage+'段階のみ':'')+'</small></div>'+

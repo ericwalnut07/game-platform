@@ -86,5 +86,5 @@ export function resultView(b:Battle,c:Campaign,direct=false){
     panel('獲得功績',meritCards(r?.merits??[],c.edition==='official'),'result-merits')+panel('新規解禁',unlocks,'result-unlocks')+'</div>'+
     '<nav class="result-actions" aria-label="戦闘結果の操作">'+btn('兵種育成','training')+btn('図鑑','open-book')+
     btn('セーブを書き出す','export')+(available(c,b.mission,b.difficulty)?btn('再挑戦','replay-result'):'')+
-    btn('司令部に戻る','debrief','',false,'primary')+'</nav></main>';
+    btn('戻る','go-home')+btn('司令部に戻る','debrief','',false,'primary')+'</nav></main>';
 }

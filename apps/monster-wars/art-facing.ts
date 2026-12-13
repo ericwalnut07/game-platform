@@ -1,6 +1,6 @@
 import type { Battle, BattleEvent, Unit } from '../../src/games/monster-wars/battle-state';
-import { modelFor } from '../../src/games/monster-wars/catalog';
-import { cellsOf } from '../../src/games/monster-wars/grid';
+import { weaponFor } from '../../src/games/monster-wars/catalog';
+import { bodyCells } from './unit-art-pose';
 import type { Direction } from '../../src/games/monster-wars/types';
 
 type Point = readonly [number, number];
@@ -13,7 +13,18 @@ export function directionToward(from:Point,to:Point,preferred:Direction):Directi
   return Math.abs(dx)>Math.abs(dy)?x:Math.abs(dx)<Math.abs(dy)?y:preferred===y?y:x;
 }
 
-export function actionArtworkFacing(event:BattleEvent,current:Direction) {
+// Keep the drawing aligned with the pose that governs weapon legality and the escort route.
+export function usesBattleFacing(u:Pick<Unit,'model'|'weapons'>):boolean {
+  return u.model==='transport'||u.weapons.some(id=>{
+    const w=weaponFor(u.model,id);
+    return !!w.directed||w.shape==='cone'&&!w.aimCone&&w.status!=='burn';
+  });
+}
+
+export function actionArtworkFacing(event:BattleEvent,current:Direction,u?:Unit) {
+  if(u&&usesBattleFacing(u)){
+    return event.kind==='move'&&!event.forced?event.facing:undefined;
+  }
   if(event.kind==='attack')return directionToward(event.origin,event.aim,current);
   if(event.kind!=='move'||event.forced)return undefined;
   return event.from[0]===event.to[0]&&event.from[1]===event.to[1]
@@ -22,13 +33,14 @@ export function actionArtworkFacing(event:BattleEvent,current:Direction) {
 
 export function artworkFacings(units:readonly Unit[],recent?:ArtworkFacings):Map<string,Direction> {
   const positions=units.filter(u=>u.hp>0&&u.model!=='facility').map(u=>{
-    const cells=cellsOf(u).filter(c=>c.layer===modelFor(u.model).layer);
+    const cells=bodyCells(u);
     const n=cells.length;
-    const at:Point=n?[cells.reduce((sum,c)=>sum+c.at[0],0)/n,cells.reduce((sum,c)=>sum+c.at[1],0)/n]:u.at;
+    const at:Point=n?[cells.reduce((sum,c)=>sum+c[0],0)/n,cells.reduce((sum,c)=>sum+c[1],0)/n]:u.at;
     return {u,at};
   });
   const result=new Map<string,Direction>();
   for(const {u,at} of positions){
+    if(usesBattleFacing(u)){result.set(u.id,u.facing);continue;}
     const remembered=recent?.get(u.id);
     if(remembered!==undefined){result.set(u.id,remembered);continue;}
     let nearest:Point|undefined,distance=Infinity;
@@ -63,7 +75,7 @@ export class ArtworkFacingMemory {
     for(const event of after.events??[]){
       const id=event.kind==='attack'?event.source:event.kind==='move'?event.entity:undefined;
       const u=id===undefined?undefined:units.get(id);
-      if(!u)continue;
+      if(!u||usesBattleFacing(u))continue;
       const heading=actionArtworkFacing(event,this.recent.get(u.id)??initial.get(u.id)??afterFacings.get(u.id)??u.facing);
       if(heading!==undefined)this.recent.set(u.id,heading);
     }
