@@ -1,5 +1,5 @@
-import { artworkFacings, type ArtworkFacings } from '../art-facing';
-import { screenFacing } from '../projection';
+import { artworkFacings, usesBattleFacing, type ArtworkFacings } from '../art-facing';
+import { arrows, screenFacing } from '../projection';
 import type { Battle, Unit } from '../../../src/games/monster-wars/battle-state';
 import { modelFor } from '../../../src/games/monster-wars/catalog';
 import { bodyLayer, unitArtLift } from '../unit-art-pose';
@@ -162,6 +162,7 @@ function makeIncoming(figures:Element,u:Unit,size:number,facing?:Unit['facing'])
   const [x,y]=unitCenter(u,size);
   el.className='battle-art art-'+art.key;
   el.toggleAttribute('data-art-flip',art.mirrored);
+  el.dataset.facing=screenFacing(u.facing);
   if(facing!==undefined)el.dataset.artFacing=screenFacing(facing);
   el.style.setProperty('--x',String(x));
   el.style.setProperty('--y',String(y));
@@ -262,6 +263,14 @@ export class EffectsPlayer {
             for(const name of [...el.classList])if(name.startsWith('art-')&&name!=='art-ghost')el.classList.remove(name);
             el.classList.add('art-'+art.key);
             el.dataset.artFacing=screenFacing(facing);
+            if(usesBattleFacing(unit)){
+              el.dataset.facing=screenFacing(facing);
+              const marker=field.querySelector<HTMLElement>('.sprite[data-entity="'+CSS.escape(unit.id)+'"] .facing-marker');
+              if(marker){
+                marker.textContent=arrows[facing];
+                marker.setAttribute('aria-label','戦闘上の向き '+arrows[facing]);
+              }
+            }
             el.toggleAttribute('data-art-flip',art.mirrored);
             watchSprite(art.key,art.sprite);
           }

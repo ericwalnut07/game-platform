@@ -306,8 +306,17 @@ try {
       const transportArt=page.locator('.battle-art[data-model="transport"]');
       await expect(transportArt).toBeVisible();
       await expect(transportArt).toHaveAttribute('data-entity',transport.id);
+      const directions=['NE','SE','SW','NW'];
+      await expect(transportArt).toHaveAttribute('data-art-facing',directions[transport.facing]);
+      await expect(transportArt).toHaveClass(new RegExp('art-transport-'+directions[transport.facing]));
       await expect(transportArt).toHaveCSS('background-image',/^url\("data:image\/webp;base64,/);
       await expect(page.locator('html')).toHaveClass(/art-ready-transport-(?:SE|NE|SW|NW)/);
+      const advancedConvoy=await reachPlayerRound(page,'monster-wars-v2-direct-normal-M20',3);
+      const advancedTransport=advancedConvoy.units.find(unit=>unit.id===transport.id);
+      assert.ok(advancedTransport.escortIndex>transport.escortIndex);
+      assert.notEqual(advancedTransport.facing,transport.facing,'The transport has turned at the first corner');
+      await expect(transportArt).toHaveAttribute('data-art-facing',directions[advancedTransport.facing]);
+      await expect(transportArt).toHaveClass(new RegExp('art-transport-'+directions[advancedTransport.facing]));
       await page.reload();
       await click(page,'内部試遊・直接出撃');
       await page.locator('[data-value="M29:normal"]').click();

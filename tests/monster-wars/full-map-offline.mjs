@@ -352,6 +352,9 @@ try{
           await press(find('攻撃'));
           await press(aimBar.getByRole('button',{name:/重戦車砲/}));
         };
+        const tankArt=view.locator('.battle-art[data-model="heavy"]');
+        await expect(tankArt).toHaveAttribute('data-art-facing','NE');
+        await expect(tankArt).toHaveClass(/art-heavy-NE/);
         await press(piece);await takeAim();
         await expect(aimBar.locator('.aim-conditions')).toContainText('前方・側方（実際の向き ↗）');
         await expect(aimBar.getByRole('status')).toHaveText('射程・射線・向き・対象層を満たすマスがありません');
@@ -362,12 +365,15 @@ try{
         await press(find('↖'));
         await press(onMap([8,8]));
         await expect.poll(async()=>(await battleSave(view)).units[0].facing).toBe(3);
+        await expect(tankArt).toHaveAttribute('data-art-facing','NW');
+        await expect(tankArt).toHaveClass(/art-heavy-NW/);
         await press(piece);await takeAim();
         await expect(onMap([6,10])).toHaveClass(/target/);
         await press(onMap([6,10]));
         await expect(aimBar.locator('.map-aim-preview').last()).toContainText('地上 ヴァルネック');
         await press(onMap([6,10]));
         await expect.poll(async()=>(await battleSave(view)).units[3].hp).toBeLessThan(150);
+        await expect(tankArt).toHaveClass(/art-heavy-NW/);
         console.log('Heavy tank turning and hitting a shared-layer Valneck square:',name);
       }finally{await duel.close();}
 

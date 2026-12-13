@@ -383,7 +383,8 @@ try{
     const [dx,dy]=moveEvent.to.map((to,i)=>to-moveEvent.from[i]);
     const displayed=await movedArt.getAttribute('data-art-facing');
     const artX=dx>0?'SE':'NW',artY=dy>0?'SW':'NE';
-    if(dx||dy)assert.ok((Math.abs(dx)>Math.abs(dy)?[artX]:Math.abs(dy)>Math.abs(dx)?[artY]:[artX,artY]).includes(displayed));
+    if(await movedArt.getAttribute('data-model')==='tank')assert.equal(displayed,['NE','SE','SW','NW'][moveEvent.facing]);
+    else if(dx||dy)assert.ok((Math.abs(dx)>Math.abs(dy)?[artX]:Math.abs(dy)>Math.abs(dx)?[artY]:[artX,artY]).includes(displayed));
     assert.equal(await movedArt.getAttribute('data-facing'),['NE','SE','SW','NW'][moveEvent.facing]);
     if(await movedArt.getAttribute('data-model')==='infantry'){
       const scale=await movedArt.evaluate(el=>new DOMMatrix(getComputedStyle(el).transform).a);

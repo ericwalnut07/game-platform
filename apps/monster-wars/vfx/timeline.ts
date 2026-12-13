@@ -36,7 +36,7 @@ export function timeline(before:Battle,after:Battle,mode:Mode,artwork?:ArtworkFa
   const arrivals=artwork?artworkFacings(after.units):undefined;
   function face(event:BattleEvent,u:Unit,start:number){
     if(!artwork)return;
-    const current=headings.get(u.id)??u.facing,heading=actionArtworkFacing(event,current);
+    const current=headings.get(u.id)??u.facing,heading=actionArtworkFacing(event,current,u);
     if(heading===undefined||heading===current)return;
     headings.set(u.id,heading);
     artTurns.push({unit:u,facing:heading,start});

@@ -1,9 +1,14 @@
 import { expect, test } from 'vitest';
-import { actionArtworkFacing, artworkFacings, ArtworkFacingMemory } from '../../apps/monster-wars/art-facing';
+import { actionArtworkFacing, artworkFacings, ArtworkFacingMemory, usesBattleFacing } from '../../apps/monster-wars/art-facing';
+import { models, weapons, compatible } from '../../src/games/monster-wars/catalog';
+import { dirs } from '../../src/games/monster-wars/grid';
+import { screenFacing } from '../../apps/monster-wars/projection';
 import { battleSprite } from '../../apps/monster-wars/art';
 import { timeline } from '../../apps/monster-wars/vfx/timeline';
 import { trial, trials } from '../../apps/monster-wars/vfx/trial';
-import { unit, type BattleEvent } from '../../src/games/monster-wars/battle-state';
+import { act, command } from '../../src/games/monster-wars/battle';
+import { directCampaign } from '../../src/games/monster-wars/campaign';
+import { createBattle, unit, type BattleEvent } from '../../src/games/monster-wars/battle-state';
 
 const battle=()=>trial(trials[0]!).before;
 const move:BattleEvent={kind:'move',entity:'p',from:[4,4],to:[4,7],facing:0};
@@ -63,4 +68,51 @@ test('the attack animation turns an actor before the shot, without changing its 
   const clip=timeline(before,after,'normal',new Map([[source.id,1]]));
   expect(clip.artTurns?.[0]).toMatchObject({unit:{id:source.id},facing:3,start:0});
   expect(before).toEqual(snapshot);
+});
+
+test('direction-limited allies and enemies use their game pose before, during, and after actions',()=>{
+  const heavy=unit({id:'p',at:[4,4],model:'heavy',facing:0},'player',1,100);
+  const enemy=unit({id:'e',at:[7,8],model:'K06',facing:1},'enemy',1,100);
+  const before={...battle(),units:[heavy,enemy]};
+  const driving={...move,to:[4,5] as [number,number]}; // Reversing must not turn the gun around.
+  const pivot={...move,from:driving.to,to:driving.to,facing:3 as const};
+  const sideShot={...attack,weapon:'heavy',origin:driving.to,aim:[4,7] as [number,number]};
+  const after={...before,revision:before.revision+1,units:[{...heavy,at:driving.to,facing:3 as const},enemy],
+    events:[driving,pivot,sideShot]};
+  const memory=new ArtworkFacingMemory();
+  expect([...memory.forBattle(before)]).toEqual([['p',0],['e',1]]);
+  expect(timeline(before,after,'normal',memory.forBattle(before)).artTurns?.map(t=>t.facing)).toEqual([3]);
+  memory.advance(before,after);
+  expect([...memory.forBattle(after)]).toEqual([['p',3],['e',1]]);
+  expect(usesBattleFacing({model:'tank',weapons:['W39']})).toBe(true);
+});
+
+test('the M20 transport uses its actual escort pose at deployment and throughout an advance',()=>{
+  const campaign=directCampaign('M20','normal');
+  const before=createBattle(campaign,'M20','normal',true);
+  const start=before.units.find(u=>u.model==='transport')!;
+  const after=act(before,command(before,{type:'end'}))!;
+  const end=after.units.find(u=>u.id===start.id)!;
+  const steps=after.events?.filter(e=>e.kind==='move'&&e.entity===start.id)??[];
+  expect(steps.length).toBeGreaterThan(0);
+  const memory=new ArtworkFacingMemory();
+  expect(memory.forBattle(before).get(start.id)).toBe(start.facing);
+  for(const e of steps)if(e.kind==='move')expect(actionArtworkFacing(e,start.facing,start)).toBe(e.facing);
+  memory.advance(before,after);
+  expect(memory.forBattle(after).get(end.id)).toBe(end.facing);
+  expect(artworkFacings([{...start,facing:1},{...end,id:'enemy',side:'enemy'}]).get(start.id)).toBe(1);
+});
+
+test('all directional models have both axes of artwork',()=>{
+  const missing=[];
+  for(const [model,m] of Object.entries(models)){
+    const available=[...m.weapons,...(m.cost?Object.keys(weapons).filter(id=>compatible(model,id,'official')):[])];
+    if(!usesBattleFacing({model,weapons:available}))continue;
+    for(const d of dirs){
+      const art=battleSprite(model,d,undefined,true);
+      const orientation=art?.key.split('-').at(-1);
+      if(orientation!==screenFacing(d)||!art?.sprite.src)missing.push([model,m.name,d,art?.key]);
+    }
+  }
+  expect(missing).toEqual([]);
 });

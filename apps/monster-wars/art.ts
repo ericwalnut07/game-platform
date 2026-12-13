@@ -109,12 +109,13 @@ for(const [id,art] of Object.entries(chapterThreeArt)){
   const anchor:Sprite['anchor']=[.5,art.air ? .61 : .78];
   const facings:ModelArt['facings']={};
   for(const direction of ['SE','NE','SW','NW'] as const){
-    const view=direction==='NE'||direction==='NW'?'NE':'SE';
-    const dimensions=Object.hasOwn(art.facings,view)?art.facings[view as keyof typeof art.facings]:art.facings.SE;
-    const actualView=Object.hasOwn(art.facings,view)?view:'SE';
+    const east=direction==='NE'||direction==='NW'?'NE':'SE';
+    const dimensions=(Object.hasOwn(art.facings,east)?art.facings[east as keyof typeof art.facings]:art.facings.SE);
     if(!dimensions)continue;
-    const stem=file(key+'-'+direction)?key+'-'+direction:key+'-'+actualView;
-    facings[direction]=sprite(stem,dimensions[0]!/dimensions[1]!,art.width,anchor,elevation);
+    const direct=sprite(key+'-'+direction,dimensions[0]!/dimensions[1]!,art.width,anchor,elevation);
+    if(direct.src){facings[direction]=direct;continue;}
+    const opposite=direction==='NW'?'NE':direction==='SW'?'SE':undefined;
+    if(opposite&&facings[opposite]?.src)facings[direction]={...facings[opposite],mirrored:true};
   }
   units[key]={portrait:file(key+'-SE'),facings};
   modelArtKeys.set(art.name,key);
