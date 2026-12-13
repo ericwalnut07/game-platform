@@ -26,6 +26,22 @@ function battleSave(page,prepare=false){
         Object.assign(apc,{at:[9,8],main:true,move:true,automatic:false});
         enemy.at=[5,5];
         if(prepare==='silent')enemy.hp=1;
+        if(prepare==='fort'||prepare==='fort-auto'){
+          Object.assign(infantry,{model:'fortEngineer',atk:55,weapons:['fortGun','fortify'],capacity:{fortify:3},ammo:{fortify:3},at:[7,8]});
+          Object.assign(tank,{at:[4,8]});
+          Object.assign(apc,{at:[10,8]});
+          if(prepare==='fort-auto'){
+            Object.assign(infantry,{automatic:true,move:false,weapons:['fortify']});
+            Object.assign(tank,{at:[9,7],automatic:true,main:false});
+            Object.assign(apc,{at:[12,8]});
+            Object.assign(enemy,{model:'R02',weapons:['armSoldoGun'],at:[7,5],atk:55,facing:2});
+          }
+        }
+        if(prepare==='orders'){
+          Object.assign(tank,{automatic:true});
+          Object.assign(infantry,{automatic:true});
+          Object.assign(apc,{automatic:false,order:{kind:'focus',target:enemy.id}});
+        }
         if(prepare==='valneck'){
           Object.assign(tank,{model:'heavy',weapons:['heavy'],at:[8,8],facing:0,ammo:{},capacity:{}});
           Object.assign(infantry,{at:[5,6]});
@@ -376,6 +392,101 @@ try{
         await expect(tankArt).toHaveClass(/art-heavy-NW/);
         console.log('Heavy tank turning and hitting a shared-layer Valneck square:',name);
       }finally{await duel.close();}
+
+      const construction=await browser.newContext({...device,offline:true});
+      try{
+        const view=await construction.newPage();
+        const find=label=>button(label,view);
+        await view.goto(url);
+        await press(find('マップ全画面'));
+        await press(find('新規開始'));
+        for(const label of ['編成へ進む','配置へ','出撃'])await press(find(label));
+        const onMap=at=>view.locator('.cell[data-value="'+at+'"]');
+        const aimBar=view.locator('.map-unit-menu');
+        await battleSave(view,'fort');
+        await view.reload();await press(find('戦闘を再開'));
+        await press(view.locator('.sprite[data-entity="P05"] .marker'));await press(find('攻撃'));
+        await press(aimBar.getByRole('button',{name:/陣地構築/}));
+        await press(onMap([7,7]));
+        await expect(aimBar.locator('.map-aim-preview').last()).toContainText('陣地2×2 ／ HP 385');
+        await expect(view.locator('.board-outline.area')).toHaveCount(4);
+        await press(onMap([7,7]));
+        const perimeter=view.locator('.fort-perimeter[data-fort="7,7"]');
+        await expect(perimeter).toBeVisible();
+        await expect(perimeter).toHaveCSS('border-top-color','rgb(232, 173, 255)');
+        await expect(onMap([8,8])).toHaveAttribute('aria-label',/構築陣地 2×2.*HP 385\/385/);
+        await expect(view.locator('.fort-hp')).toHaveText('陣地 385/385');
+        await view.reload();await press(find('戦闘を再開'));
+        await expect(perimeter).toBeVisible();
+        await expect(onMap([8,8])).toHaveAttribute('aria-label',/HP 385\/385/);
+        console.log('Constructed and reloaded a single 2×2 fortification perimeter:',name);
+
+        const autoContext=await browser.newContext({...device,offline:true});
+        try{
+          const auto=await autoContext.newPage(), choose=label=>button(label,auto);
+          await auto.goto(url);
+          for(const label of ['マップ全画面','新規開始','編成へ進む','配置へ','出撃'])await press(choose(label));
+          await battleSave(auto,'fort-auto');
+          await auto.reload();await press(choose('戦闘を再開'));
+          await press(choose('オート行動実行'));
+          await expect.poll(async()=>{
+            const b=await battleSave(auto);
+            const tank=b.units.find(u=>u.model==='tank');
+            const fort=Object.entries(b.fortifications??{}).find(([,f])=>f.size===2&&f.side==='player');
+            if(!fort||!tank)return false;
+            const [x,y]=fort[0].split(',').map(Number);
+            const [tx,ty]=tank.at;
+            return tx>=x&&tx<=x+1&&ty>=y&&ty<=y+1&&!(tx===9&&ty===7);
+          }).toBe(true);
+          await expect(auto.locator('.fort-perimeter')).toHaveCount(1);
+          console.log('Auto constructed and moved nearby tank into protection:',name);
+        }finally{await autoContext.close();}
+      }finally{await construction.close();}
+
+      for(const full of [true,false]){
+        const tactics=await browser.newContext({...device,offline:true});
+        try{
+          const view=await tactics.newPage(), choose=label=>button(label,view);
+          const inOptions=()=>view.locator('.map-options');
+          const byAction=(key,val)=>view.locator('[data-a="'+key+'"][data-value="'+val+'"]');
+          const openOrders=async()=>{
+            if(full&&!await inOptions().getAttribute('open').then(x=>x!==null))await press(inOptions().locator('summary'));
+            await press(choose('作戦指示'));
+          };
+          const receipt=async()=>{const b=await battleSave(view);return b.units.filter(v=>v.side==='player').map(v=>v.order??null);};
+          await view.goto(url);
+          if(full)await press(choose('マップ全画面'));
+          for(const label of ['新規開始','編成へ進む','配置へ','出撃'])await press(choose(label));
+          const before=await battleSave(view,'orders'), enemy=before.units.find(v=>v.side==='enemy');
+          await view.reload();await press(choose('戦闘を再開'));
+          await openOrders();
+          await press(choose('全体指示（オート2機）'));
+          await press(choose('集中攻撃'));
+          if(full)await expect(inOptions()).not.toHaveAttribute('open','');
+          await press(byAction('map','5,5'));
+          const focus={kind:'focus',target:enemy.id};
+          await expect.poll(receipt).toEqual([focus,focus,focus]);
+          if(full)await press(inOptions().locator('summary'));
+          await press(choose('護衛'));
+          // The guardee, itself automatic, holds position while the other auto unit escorts it.
+          const lead=before.units.find(v=>v.model==='tank');
+          await press(byAction('map','5,8'));
+          await expect.poll(receipt).toEqual([{kind:'guardPoint',at:[5,8]},{kind:'guard',target:lead.id},focus]);
+          if(full)await press(inOptions().locator('summary'));
+          await press(choose('護衛'));
+          await press(byAction('map','6,8'));
+          const point={kind:'guardPoint',at:[6,8]};
+          await expect.poll(receipt).toEqual([point,point,focus]);
+          await view.reload();await press(choose('戦闘を再開'));
+          await expect(byAction('map','6,8')).toHaveAttribute('aria-label',/護衛地点/);
+          await openOrders();
+          await press(choose('個別指示'));
+          await press(byAction('order-unit',lead.id));
+          await press(choose('自由行動'));
+          await expect.poll(receipt).toEqual([{kind:'free'},point,focus]);
+          console.log('Applied group focus, escort or point; saved and reloaded point; kept manual orders:',name,full?'full map':'standard');
+        }finally{await tactics.close();}
+      }
 
     }finally{await context.close();}
   }

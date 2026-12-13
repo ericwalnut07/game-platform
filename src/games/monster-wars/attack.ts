@@ -3,14 +3,14 @@ import { adaptOmnicron, advanceOmnicron, omnicronBarrier, omnicronCommand, omnic
 import { extensionDesignation, weaponFor, modelFor, isInfantry } from './catalog';
 import { genesionEvolutionBonus, recordGenesionDamage, updateGenesionAdaptation, advanceGenesionForm, genesionFormOf, applyElectronicStop, clearIssuedTactic, disrupted, nexaComplement, reducedElectronicStop, usesFusionElectronics, effectiveAttack, electronicallyStopped, addLog, name, opposed, record, emit, recordDefeat, type Battle, type Target, type Unit } from './battle-state';
 import { add, blocked, cellsOf, distance, includes, inside, lineOfSight, rotate, same, terrainAt, tryForcedLanding, vector } from './grid';
-import { canConstructFortification, fortificationAt } from './fortifications';
+import { canConstructFortification, coveredFortification, fortificationAt, fortificationCells, fortificationDurability, fortConstructionHp } from './fortifications';
 import { bossStopIsCenterOnly, bossWeaponPower, fusionBodyDamageFactor } from './boss-balance';
 import { campaignEnemyStats } from './campaign-balance';
 import type { Attribute, Cell, Layer, Weapon } from './types';
 
 type SupportCredit = { command?:{source:string;target:string;bonus:number;damage:number}; analysis?:{source:string; bonus:number; damage:number}; barrier?:{source:string; reduction:number}; fort?:{source:string;reduction:number} };
-export type Hit = { blastCells?:number; credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
-export type Plan = { suppression?:10|15; weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; repairGroup?:{id:string;amount:number}[]; command?:{ids:string[];ready:number;power:number}; barrierGroup?:{ids:string[];reduction:number;power:number}; construct?:{at:Cell;percent:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
+export type Hit = { forts?:string[]; blastCells?:number; credit?:SupportCredit[]; id:string; damage:number; parts:Record<string,number>; layer:Layer; front:boolean; affinity:number;at:Cell };
+export type Plan = { suppression?:10|15; weapon:Weapon; origin:Cell; area:Cell[]; hits:Hit[]; aim:Target; sourceLayer:Layer; reaction:boolean; flightBlock?:{id:string; through:number}; support?:{id:string; amount:number; ammo?:string}; repairGroup?:{id:string;amount:number}[]; command?:{ids:string[];ready:number;power:number}; barrierGroup?:{ids:string[];reduction:number;power:number}; construct?:{at:Cell;percent:number;hp:number}; tactic?:{id:string; kind:'barrier'|'analysis'; bonus:number;part?:string} };
 const shapeOffsets:Cell[]=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const major=(u:Unit)=>{
   const size=modelFor(u.model).size;
@@ -381,9 +381,10 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
   if(!origin)return null;
   const visual={aim:target,sourceLayer:origin.layer,reaction:!!options.reaction};
   if(w.kind==='fortify'){
-    if(target.layer!=='ground'||options.reaction||!canConstructFortification(b,u,target.at))return null;
-    return {...visual,weapon:w,origin:origin.at,area:[target.at],hits:[],
-      construct:{at:target.at,percent:Math.min(40,w.power+2*(u.ranks[2]??0))}};
+    const hp=fortConstructionHp(u.atk);
+    if(target.layer!=='ground'||options.reaction||!Number.isSafeInteger(hp)||hp<1||!canConstructFortification(b,u,target.at))return null;
+    return {...visual,weapon:w,origin:origin.at,area:fortificationCells(target.at),hits:[],
+      construct:{at:target.at,percent:Math.min(40,w.power+2*(u.ranks[2]??0)),hp}};
   }
   if(w.kind==='flightBlock'){
     const victim=opposed(b,u).find(v=>modelFor(v.model).airMove&&
@@ -500,7 +501,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
         ['armSoldoGun','armSoldoRocket','B01Gun','B01Claw','demolisherCannon'].includes(id):w.facility;
       if(!allowed)continue;
     }
-    const fortSources=new Set<string>();
+    const fortSources=new Set<string>(),fortHits=new Set<string>();
     const groups=new Map<string|undefined,Map<string,ReturnType<typeof hitAmount>>>();
     const body=new Map<string,ReturnType<typeof hitAmount>>();
     groups.set(undefined,body);
@@ -514,8 +515,8 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     const bodyAnalysis=strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===undefined).map(([id,e])=>[id,e.bonus]));
     for(const m of cellsOf(v)){
       if((!w.both&&m.layer!==target.layer)||!includes(area,m.at))continue;
-      const fort=fortificationAt(b,v,m.at,m.layer);
-      if(fort)fortSources.add(fort.source);
+      const fort=coveredFortification(b,v,m.at,m.layer);
+      if(fort){fortSources.add(fort.fort.source);fortHits.add(fort.key);}
       const weapon=chestArea&&dot(sub(m.at,origin.at),vector[((u.facing+1)%4) as Unit['facing']])!==0?{...w,power:180}:w;
       const damage=hitAmount(b,u,v,id,weapon,origin.at,m.at,m.layer,!!options.reaction,undefined,magazine);
       const amount=damage(bodyAnalysis?.[1]??0,barrierPercent);
@@ -533,6 +534,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
     }
     if(!body.size)continue;
     const hit:Hit={at,id:v.id,damage:0,parts:{},layer,front,affinity:effectiveAffinity(b,v,w.attribute!),
+      ...(fortHits.size?{forts:[...fortHits]}:{}),
       ...(u.model==='superMissileCar'&&w.attribute==='blast'?{blastCells:body.size}:{})};
     for(const [part,values] of groups){
       const analysis=part===undefined?bodyAnalysis:strongestSupport(b,u.side,Object.entries(v.analysis??{}).filter(([,e])=>e.part===part).map(([id,e])=>[id,e.bonus]));
@@ -578,8 +580,8 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
   if(stationaryFire(u,w,plan.reaction)||!plan.reaction&&['longRangeAAMissile','W15','W39'].includes(id))u.move=false;
   emit(b,{kind:'attack',source:u.id,weapon:id,origin:plan.origin,area:plan.area,aim:plan.aim.at,layer:plan.aim.layer,sourceLayer:plan.sourceLayer,strikes:w.kind?1:w.hits??1,reaction:plan.reaction});
   if(plan.construct){
-    (b.fortifications??={})[String(plan.construct.at)]={source:u.id,side:u.side,percent:plan.construct.percent};
-    addLog(b,name(u)+' → '+plan.construct.at.map(n=>n+1).join(',')+' '+w.name);
+    (b.fortifications??={})[String(plan.construct.at)]={source:u.id,side:u.side,percent:plan.construct.percent,size:2,hp:plan.construct.hp,maxHp:plan.construct.hp};
+    addLog(b,name(u)+' → '+plan.construct.at.map(n=>n+1).join(',')+' '+w.name+' HP '+plan.construct.hp+'/'+plan.construct.hp);
   }
   const hitEvent=plan.support;
   const ammo=u.ammo[id];
@@ -638,6 +640,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     record(b,u,'effectiveMovement',u.scoutDistance);
     delete u.scoutDistance;
   }
+  const fortDamage=new Map<string,number>();
   for(const h of plan.hits){
     const usedFort=new Set<string>();
     for(const credit of h.credit??[]){
@@ -681,6 +684,7 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     }
     const v=b.units.find(v=>v.id===h.id)!,actual=Math.min(v.hp,h.damage);
     v.hp-=actual;
+    for(const key of h.forts??[])if(actual)fortDamage.set(key,(fortDamage.get(key)??0)+actual);
     emit(b,{kind:'damage',target:v.id,amount:actual,at:h.at,layer:h.layer});
     addLog(b,name(u)+' → '+name(v)+' '+w.name+' −'+actual+(v.hp?'':' 撃破'));
     record(b,u,'damage',actual);
@@ -815,5 +819,14 @@ export function resolveAttack(b:Battle,u:Unit,id:string,plan:Plan,consume=true){
     warned.cooldown[b.warning.weapon]=b.round+(weaponFor(warned.model,b.warning.weapon).cooldown??0);
     delete b.warning;
     addLog(b,'予告攻撃を中断');
+  }
+  for(const [key,damage] of fortDamage){
+    const fort=b.fortifications?.[key];
+    if(!fort)continue;
+    const durability=fortificationDurability(fort);
+    const hp=Math.max(0,durability.hp-damage);
+    const tile=key.split(',').map(n=>Number(n)+1).join(',');
+    if(hp){fort.hp=hp;addLog(b,'構築陣地 '+tile+' HP '+hp+'/'+durability.maxHp);}
+    else {delete b.fortifications![key];addLog(b,'構築陣地 '+tile+' 破壊');}
   }
 }

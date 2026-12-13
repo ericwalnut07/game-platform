@@ -53,7 +53,7 @@ try {
       await click(page,'図鑑');
       await click(page,'マガジン');
       await expect(page.getByRole('heading',{name:'高威力'})).toBeVisible();
-      assert.equal(await page.getByText('？？？ ／ 未取得',{exact:true}).count(),7);
+      assert.equal(await page.getByText('？？？ ／ 未取得',{exact:true}).count(),8);
       await click(page,'図鑑を閉じる');
       const fresh=await inspect(page,'monster-wars-official-v2');
       assert.equal(fresh.edition,'official');
@@ -98,6 +98,12 @@ try {
           const infantryIndex=await page.locator('.select-entry[aria-pressed="true"]').getAttribute('data-value');
           const cost=await page.locator('[data-cost]').getAttribute('data-cost');
           const slot=page.getByLabel('マガジン（COST 0）');
+          await slot.selectOption('MG09');
+          await expect(page.getByText(/対装甲.*適用武装 アサルトライフル/)).toBeVisible();
+          await click(page,'装備変更を適用');
+          await expect.poll(async()=> (await inspect(page,dbKey)).payload.campaign.roster[Number(infantryIndex)].magazine).toBe('MG09');
+          await expect(page.locator('[data-a="apply-gear"]')).toHaveCount(0);
+          assert.equal(await page.locator('[data-cost]').getAttribute('data-cost'),cost);
           await slot.selectOption('MG01');
           await click(page,'装備変更を適用');
           await expect.poll(async()=> (await inspect(page,dbKey)).payload.campaign.roster[Number(infantryIndex)].magazine).toBe('MG01');

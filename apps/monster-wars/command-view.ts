@@ -1,3 +1,4 @@
+import { informationButton } from './information-record';
 import { compatibleMagazines, magazineForWeapon, magazines } from '../../src/games/monster-wars/magazines';
 import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
@@ -16,7 +17,7 @@ const difficulties:readonly Difficulty[]=['easy','normal'];
 const difficultyName=(d:Difficulty)=>d==='easy'?'Easy':d==='normal'?'Normal':d==='hard'?'Hard':'Inferno';
 const head=(title:string,actions:string,extra='')=>'<div class="command-head"><div><h1>'+title+'</h1>'+extra+'</div><nav>'+actions+'</nav></div>';
 const commandOptions=()=>'<details class="command-options"><summary>オプション</summary>'+
-  '<div class="command-menu">'+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+btn('戻る','go-home')+'</div></details>';
+  '<div class="command-menu">'+informationButton()+btn('キーボード設定','keyboard-settings')+btn('書き出す','export')+btn('戻る','go-home')+'</div></details>';
 const panel=(title:string,content:string,extra='',footer='')=>
   '<section class="command-panel '+extra+'"><h2>'+title+'</h2><div class="command-scroll">'+content+'</div>'+footer+'</section>';
 function image(id:string,large=false){

@@ -106,7 +106,7 @@ export function weaponDescription(model:string,id:string,u?:Unit){
   if(w.kind==='analysis')effects.push(id==='W48'?'指定部位への味方ダメージを増加':'解析対象への味方ダメージを増加');
   if(w.kind==='barrier')effects.push('味方を防護し、間接・予告以外の攻撃によるダメージを軽減');
   if(w.kind==='command')effects.push('範囲内の味方の攻撃を強化');
-  if(w.kind==='fortify')effects.push('指定地形に陣地を作り、陣地にいる味方の被ダメージを軽減');
+  if(w.kind==='fortify')effects.push('指定マスを起点に2×2の陣地を作り、自軍地上ユニットの被ダメージを軽減。最大HPは構築時のATK×7（一時補正なし）で固定。被弾で陣地HPも減り、0で崩壊');
   if(w.maxTargets)conditions.push('最大'+w.maxTargets+'機');
   const mg=u&&magazineForWeapon(u,id,w);
   if(mg)effects.push(magazines[mg].name+'：'+magazines[mg].effect);
