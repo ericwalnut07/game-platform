@@ -26,10 +26,16 @@ function battleSave(page,prepare=false){
         Object.assign(apc,{at:[9,8],main:true,move:true,automatic:false});
         enemy.at=[5,5];
         if(prepare==='silent')enemy.hp=1;
-        if(prepare==='fort'){
+        if(prepare==='fort'||prepare==='fort-auto'){
           Object.assign(infantry,{model:'fortEngineer',atk:55,weapons:['fortGun','fortify'],capacity:{fortify:3},ammo:{fortify:3},at:[7,8]});
           Object.assign(tank,{at:[4,8]});
           Object.assign(apc,{at:[10,8]});
+          if(prepare==='fort-auto'){
+            Object.assign(infantry,{automatic:true,move:false,weapons:['fortify']});
+            Object.assign(tank,{at:[9,7],automatic:true,main:false});
+            Object.assign(apc,{at:[12,8]});
+            Object.assign(enemy,{model:'R02',weapons:['armSoldoGun'],at:[7,5],atk:55,facing:2});
+          }
         }
         if(prepare==='valneck'){
           Object.assign(tank,{model:'heavy',weapons:['heavy'],at:[8,8],facing:0,ammo:{},capacity:{}});
@@ -409,6 +415,27 @@ try{
         await expect(perimeter).toBeVisible();
         await expect(onMap([8,8])).toHaveAttribute('aria-label',/HP 385\/385/);
         console.log('Constructed and reloaded a single 2×2 fortification perimeter:',name);
+
+        const autoContext=await browser.newContext({...device,offline:true});
+        try{
+          const auto=await autoContext.newPage(), choose=label=>button(label,auto);
+          await auto.goto(url);
+          for(const label of ['マップ全画面','新規開始','編成へ進む','配置へ','出撃'])await press(choose(label));
+          await battleSave(auto,'fort-auto');
+          await auto.reload();await press(choose('戦闘を再開'));
+          await press(choose('オート行動実行'));
+          await expect.poll(async()=>{
+            const b=await battleSave(auto);
+            const tank=b.units.find(u=>u.model==='tank');
+            const fort=Object.entries(b.fortifications??{}).find(([,f])=>f.size===2&&f.side==='player');
+            if(!fort||!tank)return false;
+            const [x,y]=fort[0].split(',').map(Number);
+            const [tx,ty]=tank.at;
+            return tx>=x&&tx<=x+1&&ty>=y&&ty<=y+1&&!(tx===9&&ty===7);
+          }).toBe(true);
+          await expect(auto.locator('.fort-perimeter')).toHaveCount(1);
+          console.log('Auto constructed and moved nearby tank into protection:',name);
+        }finally{await autoContext.close();}
       }finally{await construction.close();}
 
     }finally{await context.close();}

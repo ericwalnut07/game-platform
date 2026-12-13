@@ -7,6 +7,7 @@ import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocal
 import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
+import { fortificationAt, fortificationCells, fortificationDurability } from './fortifications';
 import type { Cell, Pose, Side } from './types';
 
 export type Action =
@@ -627,10 +628,7 @@ function gap(a:Unit,b:Unit){
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
   if(plan.command)return scoreCommand(b,u,plan);
   if(plan.flightBlock)return 24;
-  if(plan.construct){
-    const ally=b.units.find(v=>v.side===u.side&&v.hp>0&&cellsOf(v).some(c=>c.layer==='ground'&&same(c.at,plan.construct!.at)));
-    return ally?localThreat(b,ally,opposed(b,ally))*plan.construct.percent/100:0;
-  }
+  if(plan.construct)return 0; // Scored as a four-cell support action by normalAutoAction.
   const support=plan.support;
   if(support){
     const target=b.units.find(v=>v.id===support.id)!;
@@ -684,6 +682,65 @@ function localThreat(b:Battle,u:Unit,enemies:Unit[]){
   return threat;
 }
 
+// Value a fort by the ground units it could protect, not only the unit at its anchor.
+const groundCells=(u:Unit)=>cellsOf(u).filter(c=>c.layer==='ground');
+const fortMoveRadius=2;
+function fortCover(b:Battle,u:Unit){
+  const cells=groundCells(u);
+  if(!cells.length||!b.fortifications)return 0;
+  return cells.reduce((sum,{at,layer})=>{
+    const fort=fortificationAt(b,u,at,layer);
+    if(!fort)return sum;
+    const {hp,maxHp}=fortificationDurability(fort);
+    return sum+fort.percent*Math.min(1,hp/Math.max(1,maxHp*.3));
+  },0)/cells.length;
+}
+
+function forecastFortifications(b:Battle,enemies:Unit[]){
+  // A nearby enemy that can threaten the ground next turn makes forward cover useful
+  // even before its current shot is legal. This also rules out wasting ammo on air-only fights.
+  const groundThreats=enemies.flatMap(enemy=>{
+    const ranges=enemy.weapons.filter(id=>{
+      const w=weaponFor(enemy.model,id);
+      return !w.kind&&w.layers.includes('ground')&&canArm(b,enemy,id);
+    }).map(id=>weaponFor(enemy.model,id).range[1]);
+    return ranges.length?[{cells:cellsOf(enemy),reach:Math.max(...ranges)+2}]:[];
+  });
+  const threatenedArea=(cells:Cell[])=>groundThreats.some(e=>cells.some(at=>e.cells.some(c=>distance(at,c.at)<=e.reach)));
+  const existing=Object.entries(b.fortifications??{}).flatMap(([key,fort])=>{
+    if(fort.side!=='player')return [];
+    const {hp,maxHp}=fortificationDurability(fort);
+    return hp>=maxHp*.3?[fortificationCells(key.split(',').map(Number) as Cell,fort.size??1)]:[];
+  });
+  const allies=playerUnits(b).filter(v=>groundCells(v).length>0);
+  return {threatenedArea,existing,allies};
+}
+
+function constructionValue(b:Battle,engineer:Unit,plan:Plan,enemies:Unit[],context:ReturnType<typeof forecastFortifications>,
+  threats:Map<Unit,number>){
+  const fort=plan.construct;
+  if(!fort||!context.threatenedArea(plan.area))return 0;
+  let value=0;
+  for(const v of context.allies){
+    const unit=v.id===engineer.id?engineer:v;
+    const marks=groundCells(unit);
+    const inside=marks.filter(c=>plan.area.some(at=>same(at,c.at))).length;
+    const near=marks.some(c=>plan.area.some(at=>distance(at,c.at)<=fortMoveRadius));
+    if(!near)continue;
+    const currentCover=fortCover(b,unit);
+    const existingNear=context.existing.some(area=>marks.some(c=>area.some(at=>distance(at,c.at)<=fortMoveRadius)));
+    if(inside){
+      let threat=threats.get(unit);
+      if(threat===undefined){threat=localThreat(b,unit,enemies);threats.set(unit,threat);}
+      value+=(threat>0?12+Math.min(threat,unit.hp)*.55:14)*inside/marks.length*(1-currentCover/40);
+    }else if(!existingNear&&unit.automatic&&unit.move){
+      value+=7;
+    }
+  }
+  // A pack of units benefits more than an empty square or a second fort serving the same unit.
+  return Math.max(0,Math.min(85,value*fort.percent/30)-8);
+}
+
 /** Select one legal action; forecast privately without modifying the battle or save. */
 export function autoAction(b:Battle):Action{
   if(!b.automation||b.side!=='player'||b.result||!b.warning||b.warning.due>b.round)return normalAutoAction(b);
@@ -719,6 +776,9 @@ function normalAutoAction(b:Battle):Action{
   const ready=playerUnits(b).filter(u=>u.automatic&&(u.main||u.move)).sort((a,z)=>a.id.localeCompare(z.id));
   if(!ready.length)return {type:'end'};
   const enemies=b.units.filter(u=>u.side==='enemy'&&u.hp>0);
+  const fortContext=(b.fortifications||ready.some(u=>u.main&&u.weapons.some(id=>weaponFor(u.model,id).kind==='fortify'&&canArm(b,u,id))))
+    ?forecastFortifications(b,enemies):undefined;
+  const fortThreats=new Map<Unit,number>();
   let result:Action={type:'wait',id:ready[0]!.id},best=0;
   const offer=(score:number,action:Action)=>{if(score>best){best=score;result=action;}};
   for(const u of ready){
@@ -743,10 +803,15 @@ function normalAutoAction(b:Battle):Action{
       return Math.max(0,d-desired)+(guard?0:d*0.25);
     };
     const oldThreat=localThreat(b,u,enemies);
+    fortThreats.set(u,oldThreat);
+    const ownGround=groundCells(u);
+    const coverNow=fortCover(b,u);
     const relativeThreat=(next:number,after:Unit)=>Math.min(next,after.hp*1.8)-Math.min(oldThreat,u.hp*1.8);
     const attacks=(board:Battle,v:Unit,step?:Action,cost=0)=>{
       for(const id of v.weapons)for(const {target:aim,plan} of legalTargets(board,v,id)){
-        const score=roleAttackValue(board,v,plan,focus,protect);
+        const score=plan.construct&&fortContext
+          ?constructionValue(board,v,plan,enemies,fortContext,fortThreats)
+          :roleAttackValue(board,v,plan,focus,protect);
         if(score>0)offer(22+score-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
       }
     };
@@ -765,7 +830,17 @@ function normalAutoAction(b:Battle):Action{
       const position=distanceScore(u)-distanceScore(moved);
       const guardSpacing=guard&&gap(moved,guard)<=1?5:0;
       const cover=['forest','rubble'].includes(board.terrain[last.at[1]*board.size+last.at[0]]??'')&&['infantry','sniper'].includes(u.model)?2:0;
-      const cost=last.cost*0.6+risk+guardSpacing-cover;
+      const nextGround=groundCells(moved);
+      const coverNext=fortCover(board,moved);
+      const entering=coverNext>coverNow&&ownGround.some(c=>nextGround.some(n=>distance(c.at,n.at)<=fortMoveRadius&&
+        !!fortificationAt(board,moved,n.at,n.layer)));
+      const avoidingWarning=!(b.warning&&b.warning.due<=b.round&&cellsOf(moved).some(c=>b.warning?.cells.some(at=>same(at,c.at))));
+      // Keep movement goals and attack choices in the same scoring system. Do not
+      // lure units into a blast zone, lethal fire, or away from explicit guard orders.
+      const fortBonus=!guard&&avoidingWarning&&nextThreat<moved.hp&&
+        (entering||coverNext<coverNow)&&fortContext?.threatenedArea((entering?nextGround:ownGround).map(c=>c.at))
+        ?(coverNext-coverNow)*.45:0;
+      const cost=last.cost*0.6+risk+guardSpacing-cover-fortBonus;
       const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}} as const;
       offer((u.main?position*5:0)-cost,step);
       if(u.main)attacks(board,moved,step,cost+3+(guard?distanceScore(moved)*2:0));

@@ -77,3 +77,57 @@ it('issues an effective command before the planned shot, but skips command that 
   a.main=false;
   expect(autoAction(b)).toEqual({type:'guard',id:car.id});
 });
+
+function fortFixture(){
+  const {b}=fixture();
+  const enemy=unit({id:'E01',model:'R02',at:[10,7],facing:2},'enemy',52,100);
+  enemy.weapons=['armSoldoGun'];enemy.atk=95;
+  const engineer=player('fortEngineer','P01',[10,10]);
+  const tank=player('tank','P02',[11,10]);
+  engineer.weapons=['fortify'];engineer.move=false;tank.automatic=false;
+  b.units=[enemy,engineer,tank];
+  return {b,enemy,engineer,tank};
+}
+
+it('automatically constructs where allies benefit, including a protected cell other than the anchor',()=>{
+  const {b,engineer,tank}=fortFixture();
+  const before=structuredClone(b);
+  const a=autoAction(b);
+  expect(a).toMatchObject({type:'attack',id:engineer.id,weapon:'fortify',target:{at:[10,9]}});
+  expect(b).toEqual(before);
+  const after=step(b,a);
+  expect(after.fortifications?.['10,9']).toMatchObject({size:2,maxHp:engineer.atk*7});
+  expect(after.units.find(v=>v.id===engineer.id)?.ammo.fortify).toBe(2);
+  const aim=cellsOf(tank)[0]!;
+  const damage=(board:Battle)=>planAttack(board,board.units[0]!,'armSoldoGun',aim)?.hits.find(h=>h.id===tank.id)?.damage??0;
+  expect(damage(after)).toBeLessThan(damage(b));
+});
+
+it('preserves construction charges when the only enemy cannot threaten the ground',()=>{
+  const {b,enemy}=fortFixture();
+  enemy.weapons=[];
+  expect(autoAction(b)).toEqual({type:'guard',id:'P01'});
+});
+
+it('moves nearby automatic ground units into non-anchor cover even after attacking, but not manual or air units',()=>{
+  const {b,engineer,tank}=fortFixture();
+  b.fortifications={'10,10':{source:engineer.id,side:'player',percent:30,size:2,hp:400,maxHp:400}};
+  engineer.main=false;tank.at=[12,10];tank.automatic=true;tank.main=false;
+  const move=autoAction(b);
+  expect(move).toMatchObject({type:'move',id:tank.id});
+  const after=step(b,move);
+  expect([[11,10],[11,11],[10,11]]).toContainEqual(after.units.find(v=>v.id===tank.id)?.at);
+  tank.automatic=false;
+  expect(autoAction(b)).toEqual({type:'end'});
+  b.units.push({...player('lightHeli','P03',[12,10]),main:false});
+  expect(autoAction(b)).toEqual({type:'wait',id:'P03'});
+});
+
+it('does not move into a near-broken or hostile fort solely for its cover',()=>{
+  const {b,engineer,tank}=fortFixture();
+  engineer.main=false;tank.at=[12,10];tank.automatic=true;tank.main=false;
+  for(const [side,hp] of [['player',1],['enemy',400]] as const){
+    b.fortifications={'10,10':{source:engineer.id,side,percent:30,size:2,hp,maxHp:400}};
+    expect(autoAction(b)).toEqual({type:'wait',id:tank.id});
+  }
+});
