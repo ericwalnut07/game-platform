@@ -339,7 +339,7 @@ function renderBattle(b:Battle,setup:boolean){
       const victim=b.units.find(v=>v.id===h.id)!;
       return '<p>'+esc(name(victim))+' −'+h.damage+' ／ HP '+victim.hp+' → '+Math.max(0,victim.hp-h.damage)+' ／ 相性 '+h.affinity+'%'+(Object.keys(h.parts).length?'／部位 '+Object.entries(h.parts).map(([id,n])=>esc(modelFor(victim.model).parts!.find(p=>p.id===id)!.label)+' '+victim.parts[id]+' → '+Math.max(0,(victim.parts[id]??0)-n)).join('、'):'')+'</p>';}).join('')+
     (selectedAttack.plan.tactic?'<p>'+esc(tacticLabel(selectedAttack.plan.tactic))+'</p>':'')+
-    (selectedAttack.plan.construct?'<p>構築陣地：味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
+    (selectedAttack.plan.construct?'<p>構築陣地 2×2 ／ HP '+selectedAttack.plan.construct.hp+' ／ 味方地上ユニットの被害を '+selectedAttack.plan.construct.percent+'% 軽減</p>':'')+
     (selectedAttack.plan.flightBlock?'<p>離陸阻害：対象の2ターン</p>':'')+
     (selectedAttack.plan.support?'<p>有効量 '+selectedAttack.plan.support.amount+(selectedAttack.plan.support.ammo?'／'+esc(weaponFor(b.units.find(v=>v.id===selectedAttack.plan.support!.id)!.model,selectedAttack.plan.support.ammo).name):'')+'</p>':'')+btn('実行を確定','confirmattack','',false,'primary'):'<p>'+ (listedAim.length?'オレンジのマスまたは候補を選択':noAim)+'</p>')+
     '<div class="tactical-list">'+targetList.map(a=>btn(layerName(a.target.layer)+' '+a.target.at.map(n=>n+1).join(',')+' '+(a.target.strip==='left'?'左幅 ':a.target.strip==='right'?'右幅 ':'')+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?' 補給 '+weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・')),'target',a.target.layer+','+a.target.at+','+(a.target.ammo??'')+','+(a.target.part??'')+','+(a.target.strip??''))).join('')+'</div>':
@@ -413,7 +413,7 @@ function renderBattle(b:Battle,setup:boolean){
       '<div class="map-aim" role="status">'+(mode==='move'?(planned?'同じマスをもう一度タップで移動':'移動できるマスをタップ'):(mode==='attack'?(target?'同じマスをもう一度タップで実行':legal.length?'オレンジの対象マスをタップ':noAim):'迎撃を設定'))+'</div>'+
         (mode==='move'&&planned?'<div class="actions">'+validPoses.map(d=>btn(arrows[d],'face',String(d),false,planned?.facing===d?'on':'')).join('')+'</div>':'')+
         (mode==='attack'&&selectedAttack?'<div class="map-aim-preview">'+layerName(selectedAttack.target.layer)+' '+(selectedAttack.target.strip==='left'?'左幅 ':selectedAttack.target.strip==='right'?'右幅 ':'')+
-          selectedAttack.plan.hits.map(h=>esc(name(b.units.find(v=>v.id===h.id)!))+' −'+h.damage).join('、')+'</div>':'')+
+          (selectedAttack.plan.construct?'陣地2×2 ／ HP '+selectedAttack.plan.construct.hp+' ／ 軽減'+selectedAttack.plan.construct.percent+'%':selectedAttack.plan.hits.map(h=>esc(name(b.units.find(v=>v.id===h.id)!))+' −'+h.damage).join('、'))+'</div>':'')+
         (mode==='attack'&&target&&targetList.length>1?'<div class="map-aim-choices">'+targetList.map(a=>{
            const l=a.target;
            const label=(l.strip==='left'?'左幅 ':l.strip==='right'?'右幅 ':'')+layerName(l.layer)+' '+(a.plan.tactic?tacticLabel(a.plan.tactic):a.plan.support?.ammo?weaponFor(b.units.find(v=>v.id===a.plan.support!.id)!.model,a.plan.support.ammo).name:a.plan.hits.map(h=>name(b.units.find(v=>v.id===h.id)!)).join('・'));

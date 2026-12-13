@@ -6,6 +6,7 @@ import { battleMission, genesionEvolutionGroups, stopResistance } from './battle
 import { designatedEquipment, designationTargets, equipment, models, unlocks, weapons } from './catalog';
 import { availableMagazines, available, directMission, campaignGroups, campaignMaxLevel, campaignMissionIds, favoriteLimit, favoriteNameLimit, freshCampaign, level, totalXp, validEntry, type Campaign, type DirectSortie } from './campaign';
 import type { Battle } from './battle-state';
+import { fortificationCells, fortMaxHp } from './fortifications';
 import { cellsOf, inside, occupied } from './grid';
 import { enemyModels } from './encyclopedia';
 import { meritId } from './official-ids';
@@ -115,6 +116,7 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
   if(b.bossBalance!==undefined&&(b.bossBalance!==1||c.edition!=='official'))return false;
   if(b.stage!==undefined&&(b.mission!=='M40'||![1,2].includes(b.stage)))return false;
   const cell=(at:Cell)=>Array.isArray(at)&&at.length===2&&at.every(n=>integer(n))&&inside(at,b.size);
+  const fortCells=new Set<string>();
   return (!b.automation||(rules>=2&&b.side==='player'&&!b.result&&['run','end'].includes(b.automation)))&&integer(b.id,1,c.nextBattle-1)&&integer(b.round,1,m.limit)&&integer(b.revision)&&
     b.size===m.size&&(c.edition==='official'?['normal','hard','inferno'].includes(b.difficulty):['easy','normal'].includes(b.difficulty))&&['player','enemy'].includes(b.side)&&
     (!b.result||['win','loss','retreat'].includes(b.result))&&Array.isArray(b.terrain)&&b.terrain.length===b.size*b.size&&
@@ -123,8 +125,14 @@ function validateBattle(b:Battle,c:Campaign,rules:RulesVersion){
       Object.entries(b.fortifications).every(([key,fort])=>{
         if(!/^\d+,\d+$/.test(key))return false;
         const at=key.split(',').map(Number) as Cell;
-        return cell(at)&&String(at)===key&&['plain','road'].includes(b.terrain[at[1]*b.size+at[0]]!)&&!!fort&&
-          integer(fort.percent,30,40)&&fort.percent%2===0&&b.units.some(u=>u.id===fort.source&&u.model==='fortEngineer'&&u.side===fort.side);
+        return cell(at)&&String(at)===key&&!!fort&&(fort.size===undefined||fort.size===2)&&
+          (fort.hp===undefined?fort.size===undefined:integer(fort.hp,1,fortMaxHp))&&
+          integer(fort.percent,30,40)&&fort.percent%2===0&&b.units.some(u=>u.id===fort.source&&u.model==='fortEngineer'&&u.side===fort.side)&&
+          fortificationCells(at,fort.size??1).every(p=>{
+            const k=String(p);
+            if(!cell(p)||fortCells.has(k)||!['plain','road'].includes(b.terrain[p[1]*b.size+p[0]]!))return false;
+            fortCells.add(k);return true;
+          });
       }))&&
     Array.isArray(b.spawned)&&b.spawned.every(id=>m.waves.some(w=>w.id===id))&&
     new Set(b.units.map(u=>u.id)).size===b.units.length&&b.units.every(u=>Object.hasOwn(models,u.model)&&

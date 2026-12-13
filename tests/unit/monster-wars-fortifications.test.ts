@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { planAttack } from '../../src/games/monster-wars/attack';
+import { canConstructFortification, fortificationEntryAt, fortMaxHp } from '../../src/games/monster-wars/fortifications';
+import { planAttack, resolveAttack } from '../../src/games/monster-wars/attack';
 import { act, command, legalTargets } from '../../src/games/monster-wars/battle';
 import { createBattle, unit } from '../../src/games/monster-wars/battle-state';
 import { freshCampaign, rosterEntryReady } from '../../src/games/monster-wars/campaign';
@@ -30,12 +31,16 @@ it('constructs an adjacent road overlay and consumes a main action and one finit
   expect(planAttack(b,engineer,'fortify',{...target,layer:'air'})).toBeNull();
   expect(planAttack(b,engineer,'fortify',{...target,at:[3,6]})).toBeNull();
   engineer.ranks=[0,0,5];
-  expect(planAttack(b,engineer,'fortify',target)?.construct?.percent).toBe(40);
+  expect(planAttack(b,engineer,'fortify',target)).toMatchObject({
+    construct:{percent:40,hp:fortMaxHp},area:[[5,5],[6,5],[5,6],[6,6]],
+  });
   const next=act(b,command(b,{type:'attack',id:engineer.id,weapon:'fortify',target}))!;
-  expect(next.fortifications).toEqual({'5,5':{source:engineer.id,side:'player',percent:40}});
+  expect(next.fortifications).toEqual({'5,5':{source:engineer.id,side:'player',percent:40,size:2,hp:fortMaxHp}});
   expect(next.terrain[site[1]*b.size+site[0]]).toBe('road');
   expect(next.units[0]).toMatchObject({main:false,move:true,ammo:{fortify:2}});
   expect(next.stats).toEqual({});
+  const saved=decode(encode({campaign:{...c,nextBattle:2},battle:next},'new-fort'),'official');
+  expect(saved.payload.battle?.fortifications).toEqual(next.fortifications);
   expect(timeline(b,next,'normal').effects.some(e=>e.id==='EF16')).toBe(true);
   expect(planAttack(next,{...next.units[0]!,main:true},'fortify',target)).toBeNull();
 });
@@ -65,4 +70,62 @@ it('persists after the engineer is defeated, credits actual mitigation once, and
   expect(saved.fortifications).toEqual(b.fortifications);
   const next=act(saved,command(saved,{type:'attack',id:foe.id,weapon:'armSoldoGun',target}))!;
   expect(next.stats.fortEngineer).toMatchObject({fortUses:1,fortReduction:Math.min(ally.hp,raw.hits[0]!.damage)-Math.min(ally.hp,covered.hits[0]!.damage)});
+});
+
+it('validates all four cells and prevents overlapping footprints',()=>{
+  const {b,engineer,foe}=fixture();
+  expect(canConstructFortification(b,engineer,[b.size-1,b.size-1])).toBe(false);
+  b.terrain[6*b.size+6]='forest';
+  expect(planAttack(b,engineer,'fortify',target)).toBeNull();
+  b.terrain[6*b.size+6]='plain';
+  foe.at=[6,6];
+  expect(planAttack(b,engineer,'fortify',target)).toBeNull();
+  foe.at=[5,3];
+  b.fortifications={'6,6':{source:engineer.id,side:'player',percent:30,size:2,hp:300}};
+  expect(planAttack(b,engineer,'fortify',target)).toBeNull();
+});
+
+it('reduces and wears shared HP once per affected ally, then removes the whole area',()=>{
+  const {b,c,engineer,ally}=fixture();
+  const other=unit({id:'other',model:'tank',at:[6,5],facing:0},'player',1,100);
+  const foe=unit({id:'foe',model:'R12',at:[5,1],facing:2},'enemy',1,100);
+  engineer.at=[1,8];
+  b.side='enemy';
+  b.units=[engineer,ally,other,foe];
+  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:fortMaxHp}};
+  const shot=()=>planAttack(b,foe,'demolisherRocket',target)!;
+  const raw=planAttack({...b,fortifications:undefined},foe,'demolisherRocket',target)!;
+  const protectedShot=shot();
+  expect(protectedShot.hits.map(h=>h.forts)).toEqual([['5,5'],['5,5']]);
+  expect(protectedShot.hits.map(h=>h.damage)).toEqual(raw.hits.map(h=>Math.floor(h.damage*.7)));
+  const received=protectedShot.hits.reduce((sum,h)=>sum+Math.min(h.damage,ally.hp),0);
+  const fort=b.fortifications['5,5']!;
+  fort.hp=received+1; // Exercise mutual protection when both units are caught in one blast.
+  resolveAttack(b,foe,'demolisherRocket',protectedShot);
+  expect(fort.hp).toBe(1);
+  expect(fortificationEntryAt(b,[6,6])?.fort.hp).toBe(1);
+  const saved=decode(encode({campaign:{...c,nextBattle:2},battle:b},'damaged-fort'),'official');
+  expect(saved.payload.battle?.fortifications?.['5,5']?.hp).toBe(1);
+  delete foe.cooldown.demolisherRocket;
+  other.hp=other.maxHp;
+  const second=shot();
+  resolveAttack(b,foe,'demolisherRocket',second);
+  expect(b.fortifications?.['5,5']).toBeUndefined();
+  for(const cell of [[5,5],[5,6],[6,5],[6,6]] as const)expect(fortificationEntryAt(b,[...cell])).toBeUndefined();
+  expect(b.log.some(line=>line.includes('構築陣地 6,6 破壊'))).toBe(true);
+});
+
+it('does not wear a fort when no protected ground unit is hit',()=>{
+  const {b,engineer,ally}=fixture();
+  const foe=unit({id:'foe',model:'R12',at:[5,1],facing:2},'enemy',1,100);
+  b.side='enemy';
+  b.units=[engineer,ally,foe];
+  engineer.at=[1,8];
+  ally.at=[4,5];
+  b.fortifications={'5,5':{source:engineer.id,side:'player',percent:30,size:2,hp:fortMaxHp}};
+  const blast=planAttack(b,foe,'demolisherRocket',target)!;
+  expect(blast.hits).toHaveLength(1);
+  expect(blast.hits[0]?.forts).toBeUndefined();
+  resolveAttack(b,foe,'demolisherRocket',blast);
+  expect(b.fortifications['5,5']?.hp).toBe(fortMaxHp);
 });

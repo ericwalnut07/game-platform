@@ -548,3 +548,25 @@ main{padding:12px;max-width:1400px;margin:auto}
 }
 .map-full [data-hold-unit]{-webkit-touch-callout:none;user-select:none}
 .map-full .battle-notice{left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 44px)}
+
+/* A single lavender perimeter, distinct from movement, fire, escort and unit-mode colors. */
+.board-outline.fort-perimeter {
+  box-sizing:border-box;
+  width:calc(var(--fort-size) * var(--cell));
+  height:calc(var(--fort-size) * var(--cell));
+  border:3px double #e8adff;
+  box-shadow:inset 0 0 0 1px #40214fc0,0 0 0 1px #40214fc0;
+  z-index:2;
+}
+.fort-hp {
+  transform:translate(-50%,-100%);
+  padding:1px 4px;
+  border-radius:4px;
+  color:#f9defe;
+  background:#3a2047ed;
+  border:1px solid #e8adff;
+  white-space:nowrap;
+  font-size:clamp(8px,calc(var(--cell) * .26),11px);
+  line-height:1.2;
+  z-index:9;
+}

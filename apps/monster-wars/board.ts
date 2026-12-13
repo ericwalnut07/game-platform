@@ -1,4 +1,5 @@
 import { battleMission, controllableUnit, layerName, name, type Battle, type Unit } from '../../src/games/monster-wars/battle-state';
+import { fortificationEntryAt, fortMaxHp } from '../../src/games/monster-wars/fortifications';
 import { modelFor } from '../../src/games/monster-wars/catalog';
 import { cellsOf, inRect, rotate, same, terrainAt } from '../../src/games/monster-wars/grid';
 import type { Cell, Layer } from '../../src/games/monster-wars/types';
@@ -101,8 +102,14 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
   const renderCell=(at:Cell)=>{
     const key=String(at),terrain=displayTerrain?.[at[1]*b.size+at[0]]??terrainAt(b,at),placed=marks.get(key)??[];
     const t=terrain==='fort'?'defensive_position':terrain;
-    const fort=b.fortifications?.[key];
-    const objectType=fort?'defensive_position':t;
+    const entry=fortificationEntryAt(b,at);
+    const fort=entry?.fort,fortAnchor=entry?.key===key;
+    const hp=fort?.hp??fortMaxHp, fortSize=fort?.size??1;
+    if(fort&&fortAnchor&&matches('ground')){
+      outlines.push('<span class="board-outline fort-perimeter" data-fort="'+key+'" style="'+anchor(...at)+';--fort-size:'+fortSize+'"></span>');
+      hud.push('<span class="board-anchor fort-hp" style="'+anchor(...at)+'" aria-hidden="true">陣地 '+hp+'/'+fortMaxHp+'</span>');
+    }
+    const objectType=fortAnchor?'defensive_position':t;
     const object=objectArt[objectType];
     const covered=groundCells.has(key);
     if(object)figures.push('<span class="battle-art terrain-object art-object-'+objectType+(covered?' occupied-object':'')+
@@ -115,7 +122,7 @@ export function renderBoard(b:Battle,view:LayerView,cellSize:number,selected:str
     const holding=own.find(m=>m.unit.id===selected)??own[0];
     const modeClasses=own.map(m=>'mode-'+m.layer+'-'+(m.unit.automatic?'auto':'manual'));
     css.push(...modeClasses);
-    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort?' 構築陣地 '+fort.percent+'%':'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
+    const label=(at[0]+1)+','+(at[1]+1)+' '+terrainLabels[t]+(fort&&matches('ground')?' 構築陣地 '+fortSize+'×'+fortSize+' 軽減'+fort.percent+'% HP '+hp+'/'+fortMaxHp:'')+' '+placed.map(m=>name(m.unit)+' '+layerName(m.layer)).join(' ');
     const highlight=css.filter(c=>c.startsWith('mode-')||['move','target','path','warning','area','ray','selected','occupied-ground','occupied-air','enemy-cell','escort-route','escort-exit','tap-confirm'].includes(c));
     if(selectionMode&&highlight.includes('selected')){
       css.push(selectionMode);

@@ -26,6 +26,11 @@ function battleSave(page,prepare=false){
         Object.assign(apc,{at:[9,8],main:true,move:true,automatic:false});
         enemy.at=[5,5];
         if(prepare==='silent')enemy.hp=1;
+        if(prepare==='fort'){
+          Object.assign(infantry,{model:'fortEngineer',weapons:['fortGun','fortify'],capacity:{fortify:3},ammo:{fortify:3},at:[7,8]});
+          Object.assign(tank,{at:[4,8]});
+          Object.assign(apc,{at:[10,8]});
+        }
         if(prepare==='valneck'){
           Object.assign(tank,{model:'heavy',weapons:['heavy'],at:[8,8],facing:0,ammo:{},capacity:{}});
           Object.assign(infantry,{at:[5,6]});
@@ -376,6 +381,35 @@ try{
         await expect(tankArt).toHaveClass(/art-heavy-NW/);
         console.log('Heavy tank turning and hitting a shared-layer Valneck square:',name);
       }finally{await duel.close();}
+
+      const construction=await browser.newContext({...device,offline:true});
+      try{
+        const view=await construction.newPage();
+        const find=label=>button(label,view);
+        await view.goto(url);
+        await press(find('マップ全画面'));
+        await press(find('新規開始'));
+        for(const label of ['編成へ進む','配置へ','出撃'])await press(find(label));
+        const onMap=at=>view.locator('.cell[data-value="'+at+'"]');
+        const aimBar=view.locator('.map-unit-menu');
+        await battleSave(view,'fort');
+        await view.reload();await press(find('戦闘を再開'));
+        await press(view.locator('.sprite[data-entity="P05"] .marker'));await press(find('攻撃'));
+        await press(aimBar.getByRole('button',{name:/陣地構築/}));
+        await press(onMap([7,7]));
+        await expect(aimBar.locator('.map-aim-preview').last()).toContainText('陣地2×2 ／ HP 300');
+        await expect(view.locator('.board-outline.area')).toHaveCount(4);
+        await press(onMap([7,7]));
+        const perimeter=view.locator('.fort-perimeter[data-fort="7,7"]');
+        await expect(perimeter).toBeVisible();
+        await expect(perimeter).toHaveCSS('border-top-color','rgb(232, 173, 255)');
+        await expect(onMap([8,8])).toHaveAttribute('aria-label',/構築陣地 2×2.*HP 300\/300/);
+        await expect(view.locator('.fort-hp')).toHaveText('陣地 300/300');
+        await view.reload();await press(find('戦闘を再開'));
+        await expect(perimeter).toBeVisible();
+        await expect(onMap([8,8])).toHaveAttribute('aria-label',/HP 300\/300/);
+        console.log('Constructed and reloaded a single 2×2 fortification perimeter:',name);
+      }finally{await construction.close();}
 
     }finally{await context.close();}
   }
