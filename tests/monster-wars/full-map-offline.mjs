@@ -41,8 +41,8 @@ function battleSave(page,prepare=false){
           Object.assign(tank,{automatic:true});
           Object.assign(infantry,{automatic:true});
           Object.assign(apc,{automatic:false,order:{kind:'focus',target:enemy.id}});
-          for(const [model,at] of [['facility',[4,7]],['transport',[8,7]]]){
-            const {order:_,...objective}=apc;
+          for(const [model,at] of [['facility',[3,6]],['transport',[9,6]]]){
+            const {order:_,automatic:_automatic,...objective}=apc;
             b.units.push({...objective,id:model,model,at,main:false,move:false,weapons:[],ammo:{},capacity:{}});
           }
         }
