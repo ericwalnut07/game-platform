@@ -94,7 +94,7 @@ it('requires a real weapon designation and bars duplicate or incompatible ammo e
   expect(designationTargets('P37','supportDrone',[])).toEqual(['droneSupply','droneRepair']);
 });
 
-it('adds only one air supply point with P36 even when each attack round costs two points',()=>{
+it('lets P36 reach the two-point ammo threshold without creating drone resources',()=>{
   const drone=unit({id:'supply',model:'supportDrone',at:[4,5],facing:0},'player',1,100);
   drone.equipment=['P36'];
   const plane=unit({id:'plane',model:'interceptor',at:[4,4],facing:0},'player',1,100);
@@ -103,9 +103,9 @@ it('adds only one air supply point with P36 even when each attack round costs tw
   const b=board(drone,plane);
   const one=planAttack(b,drone,'droneSupply',{at:plane.at,layer:'air',ammo:'W32'})!;
   const two=planAttack(b,drone,'droneSupply',{at:plane.at,layer:'air',ammo:'W14'})!;
-  expect([one.support?.amount,two.support?.amount]).toEqual([1,2]);
+  expect([one.support?.amount,two.support?.amount]).toEqual([2,3]);
   resolveAttack(b,drone,'droneSupply',one);
-  expect([drone.ammo.droneSupply,plane.ammo.W32]).toEqual([3,1]);
+  expect([drone.ammo.droneSupply,plane.ammo.W32]).toEqual([1,2]);
 });
 
 it('counts a live movement or electronic debuff for P33 once, not an expired effect or its immunity',()=>{

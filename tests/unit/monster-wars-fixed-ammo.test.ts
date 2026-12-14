@@ -23,7 +23,7 @@ it.each(capacities)('loads %s with the approved %s capacity of %i',(model,weapon
 it('preserves the bombing ammo bay and binding merit limits',()=>{
   const c=freshCampaign('official');
   const bomber={...c,roster:[{model:'precisionBomber',weapons:[],equipment:['P25']}]};
-  expect(unit(pose('precisionBomber'),'player',60,100,bomber,0).capacity.precisionBomberBomb).toBe(7);
+  expect(unit(pose('precisionBomber'),'player',60,100,bomber,0).capacity.precisionBomberBomb).toBe(8);
   const bind={...c,merits:{bindCar:{effectiveBind:10000}}};
   expect(unit(pose('bindCar'),'player',60,100,bind).capacity.bindingLauncher).toBe(10);
 });
