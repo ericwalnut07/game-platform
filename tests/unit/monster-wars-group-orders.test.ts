@@ -43,3 +43,21 @@ it('does not issue a whole-force order during automation, with no recipients, or
   automatic.automatic=false;other.automatic=false;
   expect(act(b,command(b,free))).toBeNull();
 });
+
+it.each(['facility','transport'])('accepts a living allied %s as a guard target, never as a recipient',model=>{
+  const {b,automatic,other,manual}=fixture();
+  const objective=unit({id:model,model,at:[7,7],facing:0},'player',1,100);
+  b.units.push(objective);
+  const order={kind:'guard',target:objective.id} as const;
+  const individual=act(b,command(b,{type:'configure',ids:[automatic.id],order}))!;
+  expect(individual.units.find(u=>u.id===automatic.id)?.order).toEqual(order);
+  expect(individual.units.find(u=>u.id===other.id)?.order).toBeUndefined();
+  const group=act(b,command(b,{type:'orderAuto',order}))!;
+  expect(group.units.filter(u=>[automatic.id,other.id].includes(u.id)).map(u=>u.order)).toEqual([order,order]);
+  expect(group.units.find(u=>u.id===manual.id)).toEqual(manual);
+  expect(group.units.find(u=>u.id===objective.id)).toEqual(objective);
+  expect(act(b,command(b,{type:'configure',ids:[objective.id],order:{kind:'free'}}))).toBeNull();
+  expect(act(b,command(b,{type:'orderAuto',order:{kind:'focus',target:objective.id}}))).toBeNull();
+  objective.hp=0;
+  expect(act(b,command(b,{type:'orderAuto',order}))).toBeNull();
+});

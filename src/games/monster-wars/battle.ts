@@ -949,8 +949,10 @@ function normalAutoAction(b:Battle):Action{
   const roleAware=roleAwareAuto(b);
   const alliesOnMap=playerUnits(b);
   const analysisCache=new Map<string,number>();
-  let result:Action={type:'wait',id:ready[0]!.id},best=0;
-  const offer=(score:number,action:Action)=>{if(score>best){best=score;result=action;}};
+  let result:Action={type:'wait',id:ready[0]!.id},best=0,orderedShot=false;
+  const offer=(score:number,action:Action,priority=false)=>{
+    if(score>best){best=score;result=action;orderedShot=priority;}
+  };
   for(const u of ready){
     const order=u.order, target=order&&(order.kind==='focus'||order.kind==='guard')?b.units.find(v=>v.id===order.target&&v.hp>0):undefined;
     const guardPoint=order?.kind==='guardPoint'?order.at:undefined;
@@ -960,7 +962,12 @@ function normalAutoAction(b:Battle):Action{
     const opponents=enemies.filter(v=>offensive.some(id=>cellsOf(v).some(c=>weaponFor(u.model,id).layers.includes(c.layer))));
     const primary=focus&&opponents.includes(focus)?[focus]:opponents;
     const supportWeapons=u.weapons.filter(id=>canArm(b,u,id)).map(id=>weaponFor(u.model,id)).filter(w=>w.kind);
-    const supportGoals=roleAware?supportPositions(b,u,protect?.model==='facility'?[...alliesOnMap,protect]:alliesOnMap,enemies,supportWeapons):[];
+    const supportGoals=roleAware?supportPositions(b,u,protect&&!controllableUnit(protect)?[...alliesOnMap,protect]:alliesOnMap,enemies,supportWeapons):[];
+    const guardObjective=guard&&!controllableUnit(guard);
+    const guardRoute=new Set(guard?.model==='transport'?(battleMission(b).escort?.route
+      .slice((guard.escortIndex??0)+1,(guard.escortIndex??0)+1+movement(guard,b.round))
+      .flatMap(pose=>groundCells({...guard,...pose}).map(c=>String(c.at)))??[]):[]);
+    const onGuardRoute=(v:Unit)=>groundCells(v).some(c=>guardRoute.has(String(c.at)));
     const supportKinds=supportWeapons.map(w=>w.kind);
     const legacyAllies=roleAware?[]:alliesOnMap.filter(v=>v.id!==u.id&&(
       v.hp<v.maxHp&&(supportKinds.includes('repair')&&!isInfantry(v.model)||supportKinds.includes('medic')&&isInfantry(v.model))||
@@ -1004,6 +1011,8 @@ function normalAutoAction(b:Battle):Action{
     const pointEnemies=new Set(guardPoint?enemies.filter(enemy=>cellsOf(enemy).some(c=>distance(c.at,guardPoint)<=guardPointRadius)).map(enemy=>enemy.id):[]);
     const attacks=(board:Battle,v:Unit,step?:Action,cost=0)=>{
       let hasAttack=false;
+      let alternative:{action:Action;value:number}|undefined;
+      let priority:{action:Action;score:number;rank:number}|undefined;
       for(const id of v.weapons)for(const {target:aim,plan} of legalTargets(board,v,id)){
         const score=plan.construct&&fortContext
           ?constructionValue(board,v,plan,enemies,fortContext,fortThreats)
@@ -1011,18 +1020,33 @@ function normalAutoAction(b:Battle):Action{
             ?analysisOpportunity(b,u,plan,alliesOnMap,!!step,analysisCache)
             :roleAttackValue(board,v,plan,focus,protect);
         const pointPriority=plan.hits.some(hit=>pointEnemies.has(hit.id))?1.25:1;
-        if(score>0){
+        const action=step??{type:'attack',id:u.id,weapon:id,target:aim} as const;
+        const value=22+score*pointPriority-cost;
+        // A legal shot from the current position is a priority, not just a damage bonus.
+        // Forecast-only damage is never a guaranteed elimination.
+        const rank=step?0:focus&&plan.hits.some(hit=>hit.id===focus.id)?(plan.weapon.telegraph?1:2):
+          (!order||order.kind==='free')&&!plan.weapon.telegraph&&plan.hits.some(hit=>{
+            const enemy=enemies.find(enemy=>enemy.id===hit.id);
+            return !!enemy&&hit.damage>=enemy.hp;
+          })?2:0;
+        if(rank&&(!priority||rank>priority.rank||rank===priority.rank&&value>priority.score))
+          priority={action,score:value,rank};
+        if(!rank&&score>0){
           hasAttack=true;
-          offer(22+score*pointPriority-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
+          if(step)offer(value,action);
+          else if(!alternative||value>alternative.value)alternative={action,value};
         }
       }
-      return hasAttack;
+      if(priority)offer(priority.score,priority.action,true);
+      else if(alternative)offer(alternative.value,alternative.action);
+      return {hasAttack,prioritized:!!priority};
     };
     const stationary=u.main&&u.move&&!guard?offensive.filter(id=>weaponFor(u.model,id).stationary):[];
     const stationaryNow=stationary.some(id=>legalTargets(b,u,id).some(({plan})=>plan.hits.length));
     if(u.main){
       const immediate=attacks(b,u);
-      if(roleAware&&!immediate&&(!guardPoint||pointDistance(u)===0)&&(!guard||gap(u,guard)<=3)){
+      if(immediate.prioritized)continue;
+      if(roleAware&&!immediate.hasAttack&&(!guardPoint||pointDistance(u)===0)&&(!guard||gap(u,guard)<=3)){
         for(const id of offensive){
           const value=watchValue(b,u,guardPoint?enemies.filter(v=>pointEnemies.has(v.id)):enemies,id);
           if(value>0)offer(1+value,{type:'watch',id:u.id,weapon:id});
@@ -1051,7 +1075,8 @@ function normalAutoAction(b:Battle):Action{
       const nextThreat=localThreat(board,moved,enemies);
       const risk=relativeThreat(nextThreat,moved)*(nextThreat>=u.hp?0.9:0.42)+danger*1.2;
       const position=distanceScore(u)-distanceScore(moved);
-      const guardSpacing=guard&&gap(moved,guard)<=1?5:0;
+      const guardSpacing=(guard&&gap(moved,guard)<=1?5:0)
+        +(onGuardRoute(moved)?14:0)-(onGuardRoute(u)?14:0);
       const cover=['forest','rubble'].includes(board.terrain[last.at[1]*board.size+last.at[0]]??'')&&['infantry','sniper'].includes(u.model)?2:0;
       const nextGround=groundCells(moved);
       const coverNext=fortCover(board,moved);
@@ -1065,7 +1090,7 @@ function normalAutoAction(b:Battle):Action{
         ?(coverNext-coverNow)*.45:0;
       const cost=last.cost*0.6+risk+guardSpacing-cover-fortBonus;
       const step={type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}} as const;
-      offer((u.main||guardPoint?(key===detourKey?Math.max(3,last.cost*.6+1):position*5):0)-cost,step);
+      offer((u.main||guardPoint||guardObjective?(key===detourKey?Math.max(3,last.cost*.6+1):position*5):0)-cost,step);
       if(u.main)attacks(board,moved,step,cost+3+(guard?distanceScore(moved)*2:0));
       // Only use next-turn firing opportunities as a fallback above idle guard, not over useful actions.
       if(stationary.length&&!stationaryNow&&danger===0&&nextThreat<u.hp*.65){
@@ -1076,7 +1101,7 @@ function normalAutoAction(b:Battle):Action{
       }
     }
   }
-  return preferUsefulPreparation(b,ready,result);
+  return orderedShot?result:preferUsefulPreparation(b,ready,result);
 }
 
 const seriousDamage=(u:Unit)=>Math.min(u.hp,Math.max(1,Math.ceil(u.maxHp*.3)));
