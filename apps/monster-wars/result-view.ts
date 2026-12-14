@@ -74,7 +74,11 @@ export function resultView(b:Battle,c:Campaign,direct=false){
     (clear?'<p>'+ (first?'初回クリア報酬':'再挑戦報酬')+'</p>':'')+
     '<dl><dt>確定前の未使用EXP</dt><dd>'+(r?.xpBefore??'—')+'</dd><dt>確定後の未使用EXP</dt><dd>'+(r?.xpAfter??'—')+'</dd></dl>'+
     (!r?'<small>このセーブには確定時の残高の記録がありません。</small>':'');
+  const finalNormal=c.edition==='official'&&b.mission==='M40'&&b.stage===2&&b.difficulty==='normal'&&r?.clear==='first'&&available(c,'M40','hard');
+  const infernoOpened=c.edition==='official'&&b.difficulty==='hard'&&r?.clear==='first'&&available(c,'M01','inferno');
   const unlocks=r?[
+    ...(finalNormal?[unlockCard('ミッション','Hard M40 最終作戦','<p>InfernoはHard全40作戦をクリアすると解禁されます。</p>')]:[]),
+    ...(infernoOpened?[unlockCard('難易度','Inferno','<p>Hard全40作戦クリア。Infernoに挑戦できます。</p>')]:[]),
     ...r.newGroups.map(group=>unlockCard('兵種',group,'<p>'+esc(r.newItems.filter(id=>models[id]?.group===group).map(id=>modelFor(id).name).join('・'))+'</p>')),
     ...r.newItems.map(id=>itemCard(id,c)),
     ...r.newMissions.map(id=>unlockCard('ミッション',missionFor(id).name,'<p>'+esc(missionFor(id).briefing)+'</p>')),

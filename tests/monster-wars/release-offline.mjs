@@ -19,6 +19,14 @@ try{
       await click(page,'新規開始');
       await expect(page.locator('.mission')).toHaveCount(40);
       await expect(page.locator('.mission[data-value="M02"]')).toBeDisabled();
+      const final=page.locator('.mission[data-value="M40"]');
+      for(const [difficulty,text] of [['hard','推奨Lv 40 ／ 未解禁 ／ 8280 EXP'],['inferno','推奨Lv 60 ／ 未解禁 ／ 23670 EXP']]){
+        const tab=page.locator('[data-a="difficulty"][data-value="'+difficulty+'"]');
+        if(profile.hasTouch)await tab.tap();else await tab.click();
+        await expect(final).toBeDisabled();await expect(final).toContainText(text);
+      }
+      await expect(page.locator('.mission-detail')).toContainText('Hardクリア数 0 / 40');
+      await page.locator('[data-a="difficulty"][data-value="normal"]').click();
       await click(page,'編成へ進む');
       await click(page,'配置へ');
       await click(page,'出撃');
@@ -42,5 +50,5 @@ try{
       assert.deepEqual(requests,[]);
     }finally{await context.close();}
   }
-  console.log('Standalone release PC and Android landscape: 40-stage menu, keyboard, sprite, offline save resume and no developer entry points passed');
+  console.log('Standalone release PC and Android landscape: 40-stage menu including M40 rewards and gate, keyboard, sprite, offline save resume and no developer entry points passed');
 }finally{await browser.close();}
