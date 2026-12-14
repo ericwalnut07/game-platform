@@ -25,7 +25,7 @@ try{
         if(profile.hasTouch)await tab.tap();else await tab.click();
         await expect(final).toBeDisabled();await expect(final).toContainText(text);
       }
-      await expect(page.locator('.mission-detail')).toContainText('Hardクリア数 0 / 40');
+      await expect(page.locator('.mission-detail')).toContainText('Normalクリア数 0 / 40');
       await page.locator('[data-a="difficulty"][data-value="normal"]').click();
       await click(page,'編成へ進む');
       await click(page,'配置へ');
@@ -46,6 +46,35 @@ try{
       await page.reload();
       await click(page,'戦闘を再開');
       await expect(page.locator('.battle-field')).toBeFocused();
+      // A save from the previous rules can already have all Normal wins and no Hard wins.
+      // Import that shape using the public UI and confirm no extra playthrough is required.
+      const progress=await page.evaluate(()=>new Promise((resolve,reject)=>{
+        const req=indexedDB.open('monster-wars-official-v2',1);
+        req.onerror=()=>reject(req.error);
+        req.onsuccess=()=>{
+          const db=req.result;
+          const data=db.transaction('local','readonly').objectStore('local').get('progress');
+          data.onsuccess=()=>{db.close();resolve(data.result);};
+          data.onerror=()=>{db.close();reject(data.error);};
+        };
+      }));
+      const {checksum:_,...existing}=progress;
+      const campaign={...existing.payload.campaign,wins:Object.fromEntries(Array.from({length:40},(_,i)=>[
+        'normal:M'+String(i+1).padStart(2,'0'),1,
+      ]))};
+      const olderSave={...existing,payload:{campaign}};
+      let checksum=2166136261;
+      for(const ch of JSON.stringify(olderSave).split(''))checksum=Math.imul(checksum^ch.charCodeAt(0),16777619);
+      await page.reload();
+      page.once('dialog',dialog=>dialog.accept());
+      await page.locator('#import').setInputFiles({name:'normal-cleared.json',mimeType:'application/json',
+        buffer:Buffer.from(JSON.stringify({...olderSave,checksum:(checksum>>>0).toString(16)}))});
+      await expect(page.getByRole('button',{name:'作戦司令部',exact:true})).toBeVisible();
+      await click(page,'作戦司令部');
+      const inferno=page.locator('[data-a="difficulty"][data-value="inferno"]');
+      if(profile.hasTouch)await inferno.tap();else await inferno.click();
+      await expect(page.locator('.mission:not(:disabled)')).toHaveCount(40);
+      await expect(final).toContainText('推奨Lv 60 ／ 初回 ／ 23670 EXP');
       assert.deepEqual(errors,[]);
       assert.deepEqual(requests,[]);
     }finally{await context.close();}

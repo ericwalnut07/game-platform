@@ -18,6 +18,7 @@ function stageRow(html:string){
 it.each([['normal',4050],['hard',8280]] as const)('records exactly one %s clear after actual final blow in phase two', (difficulty,reward)=>{
   const c=reconcileOfficialOwnership({...freshCampaign('official'),nextBattle:2, wins:{...winsBefore('normal',difficulty==='normal'?39:40),...winsBefore('hard',difficulty==='normal'?0:39)},
     roster:[{model:'infantry',weapons:[],equipment:[]}]});
+  expect(available(c,'M01','inferno')).toBe(difficulty==='hard');
   const stageOne=createBattle(c,mission,difficulty);
   stageOne.id=1;
   for(const enemy of stageOne.units.filter(u=>u.side==='enemy'))enemy.hp=0;
@@ -50,21 +51,25 @@ it.each([['normal',4050],['hard',8280]] as const)('records exactly one %s clear 
   const save=decode(encode(settled,'forty'),'official').payload;
   expect(save.campaign.wins[key(mission,difficulty)]).toBe(1);
   expect(available(save.campaign,mission,'hard')).toBe(true);
-  expect(available(save.campaign,'M01','inferno')).toBe(difficulty==='hard');
+  expect(available(save.campaign,'M01','inferno')).toBe(true);
+  expect(available(save.campaign,'M40','inferno')).toBe(true);
   const detail=missionsView(save.campaign,mission,difficulty);
   expect(stageRow(detail)).toContain('クリア済・再戦');
   const result=resultView(save.battle!,save.campaign);
-  expect(result).toContain(difficulty==='hard'?'Hard全40作戦クリア。Inferno':'Hard M40 最終作戦');
+  if(difficulty==='normal'){
+    expect(result).toContain('Hard M40 最終作戦');
+    expect(result).toContain('Normal全40作戦クリア。Inferno');
+  }else expect(result).not.toContain('Normal全40作戦クリア。Inferno');
   expect(result).toContain('＋'+reward);
 });
 
 it('shows M40 recommended level and experience for unplayed and locked difficulties',()=>{
   const c={...freshCampaign('official'),wins:{...winsBefore('normal',40),...winsBefore('hard',7)}};
-  const normal=missionsView(c,'M01','normal'),hard=missionsView(c,'M01','hard'),inferno=missionsView(c,'M01','inferno');
+  const normal=missionsView(c,'M01','normal'),hard=missionsView(c,'M01','hard'),inferno=missionsView({...c,wins:winsBefore('normal',39)},'M01','inferno');
   expect(stageRow(normal)).toContain('推奨Lv 21 ／ クリア済・再戦 ／ 1215 EXP');
   expect(stageRow(hard)).toContain('推奨Lv 40 ／ 初回 ／ 8280 EXP');
   expect(stageRow(inferno)).toContain('disabled');
   expect(stageRow(inferno)).toContain('推奨Lv 60 ／ 未解禁 ／ 23670 EXP');
-  expect(inferno).toContain('Hardクリア数 7 / 40');
+  expect(inferno).toContain('Normalクリア数 39 / 40');
   expect(directPickerView()).toContain('内部試遊の勝利は通常進行のクリア記録・解禁に反映されません。');
 });

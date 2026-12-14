@@ -17,15 +17,15 @@ describe('official campaign rules',()=>{
     expect(canSortieOfficial(wins,'normal','M02',new Set(['normal:M02']))).toBe(true);
   });
 
-  it('requires all forty Hard wins for any Inferno stage and tracks difficulty totals independently',()=>{
+  it('requires all forty Normal wins for any Inferno stage and tracks difficulty totals independently',()=>{
     const all=(difficulty:string)=>Object.fromEntries(campaignMissionIds.map(id=>[difficulty+':'+id,1]));
     const mixed=Object.fromEntries(campaignMissionIds.map((id,index)=>[(index%2?'normal':'hard')+':'+id,2]));
     expect(campaignProgress(mixed)).toEqual({story:20,total:40,byDifficulty:{normal:20,hard:20,inferno:0}});
     expect(officialStageUnlocked(all('normal'),'hard','M40')).toBe(true);
-    expect(officialStageUnlocked(all('normal'),'inferno','M01')).toBe(false);
-    const complete=all('hard');
+    expect(officialStageUnlocked(all('hard'),'inferno','M01')).toBe(false);
+    const complete=all('normal');
     expect(campaignMissionIds.every(id=>officialStageUnlocked(complete,'inferno',id))).toBe(true);
-    delete complete['hard:M20'];
+    delete complete['normal:M20'];
     expect(campaignMissionIds.some(id=>officialStageUnlocked(complete,'inferno',id))).toBe(false);
   });
 

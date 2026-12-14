@@ -75,7 +75,7 @@ it('awards new EXP once per battle, retains immediate Hard access, and grants no
   expect(award(hard,'M01','hard',2,{})).toBe(hard);
   expect(award(hard,'M01','hard',3,{}).xp-hard.xp).toBe(1440);
 
-  const wins=Object.fromEntries(Array.from({length:40},(_,i)=>['hard:M'+String(i+1).padStart(2,'0'),1]));
+  const wins=Object.fromEntries(Array.from({length:40},(_,i)=>['normal:M'+String(i+1).padStart(2,'0'),1]));
   const inferno={...hard,wins};
   expect(award(inferno,'M40','inferno',4,{},1)).toBe(inferno);
   const first=award(inferno,'M40','inferno',4,{},2);
