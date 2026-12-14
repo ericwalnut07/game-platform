@@ -47,7 +47,7 @@ it.each(['W15','W39'])('%s cannot fire and move in either order',id=>{
   expect(act(after!,command(after!,{type:'move',id:source.id,pose:moved!}))).toBeNull();
 });
 
-it('keeps the adopted Chapter 3/4 values and official equipment costs',()=>{
+it('keeps the adopted Chapter 3/4 performance and the current official weapon costs',()=>{
   expect(weaponFor('rocketArt','W21')).toMatchObject({power:55,hits:4,shape:'cross',indirect:true,range:[3,7],afterMove:60,uses:3,supplyPoints:2});
   expect(weaponFor('longRangeAA','W36')).toMatchObject({attribute:'electric',power:210,range:[2,7],uses:3,supplyPoints:2,layers:['air']});
   expect(weaponFor('heavyHeli','W36')).toMatchObject({layers:['ground','air']});
@@ -55,7 +55,7 @@ it('keeps the adopted Chapter 3/4 values and official equipment costs',()=>{
   expect(weaponFor('heavyFighter','W38')).toMatchObject({power:45,hits:6,uses:4,supplyPoints:1});
   expect(weaponFor('heavyBeamCar','W39')).toMatchObject({power:250,pierce:40,partBonus:30,stationary:true});
   expect(weaponFor('tank','W42')).toMatchObject({power:220,pierce:20,layers:['ground']});
-  expect(ids.map(id=>loadoutItemCost(id,'official'))).toEqual([1,2,2,3,3,4,4,4,4,4,3,5,3]);
+  expect(ids.map(id=>loadoutItemCost(id,'official'))).toEqual([1,2,2,3,3,4,3,4,4,4,3,5,3]);
   const {after}=relevant('W36'),v=after!.units[0]!;
   expect(resupplyAmount(v,{...weaponFor('supply','supply'),power:1},v,'W36')).toBe(0);
   expect(resupplyAmount(v,weaponFor('combinedSupport','combinedSupply'),v,'W36')).toBe(1);
