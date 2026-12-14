@@ -2,6 +2,7 @@ import { informationButton } from './information-record';
 import { compatibleMagazines, magazineForWeapon, magazines } from '../../src/games/monster-wars/magazines';
 import { modelGroups } from './model-groups';
 import { threeDifficulties, isThreeDifficulty, officialExp } from '../../src/games/monster-wars/three-difficulty';
+import { campaignProgress } from '../../src/games/monster-wars/official-campaign';
 import { missionIdsOfficial } from '../../src/games/monster-wars/official-ids';
 import { missionFortyStage } from '../../src/games/monster-wars/mission-forty';
 import { entryToAdd, availableMagazines, directMission, directPendingEnemies, meritThreshold, missionFortySortieError, campaignMissionIds, campaignGroups, campaignMaxLevel, favoriteError, favoriteLimit, favoriteNameLimit, level, levelUpCost, incompatibleEquipment, meritRanks, rosterCost, rosterCosts, sortieError, available, key, validEntry, type Campaign } from '../../src/games/monster-wars/campaign';
@@ -52,18 +53,19 @@ export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const second=final?missionFortyStage(d,2):undefined;
   const ids=campaignMissionIds(c);
   const list=ids.map(candidate=>{
-    if(candidate==='M40'){
-      return '<button type="button" class="mission '+(final?'on':'')+'" data-a="mission" data-value="M40"'+(!available(c,candidate,d)?' disabled':'')+'>'+
-        'M40 最終作戦<small>'+esc(missionFortySortieError(c,d))+'</small></button>';
-    }
     const v=missionFor(candidate,undefined,d),wins=c.wins[key(candidate,d)]??0,open=available(c,candidate,d);
+    const label=candidate==='M40'?'M40 最終作戦':v.name;
+    const reward=(first:boolean)=>v.formal&&isThreeDifficulty(d)?officialExp(v.number,d,first):debrief(d,first);
+    const status=wins?'クリア済・再戦':!open?'未解禁':'初回';
     return '<button type="button" class="mission '+(id===candidate?'on':'')+'" data-a="mission" data-value="'+esc(candidate)+'"'+(!open?' disabled':'')+'>'+
-      esc(v.name)+'<small>推奨Lv '+recommended(v,d)+' ／ '+(!open?'未解禁':wins?'クリア済・再戦':'初回')+' ／ '+(v.formal&&isThreeDifficulty(d)?officialExp(v.number,d,!wins):debrief(d,!wins))+' EXP</small></button>';
+      esc(label)+'<small>推奨Lv '+recommended(v,d)+' ／ '+status+' ／ '+reward(!wins)+' EXP</small></button>';
   }).join('');
   const choices=c.edition==='official'?threeDifficulties:difficulties;
   const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const [first,replay]=m.formal&&isThreeDifficulty(d)?[officialExp(m.number,d,true),officialExp(m.number,d,false)]:[debrief(d,true),debrief(d,false)];
-  const limits='<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
+  const unlockNote=c.edition==='official'&&d==='inferno'&&!available(c,'M01','inferno')
+    ?'<p>InfernoはHard全40作戦のクリアで解禁。Hardクリア数 '+campaignProgress(c.wins).byDifficulty.hard+' / 40</p>':'';
+  const limits=unlockNote+'<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
     '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,d,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
     '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>'+
     (m.formal&&d==='hard'?'<p>Hardは対応するNormalの勝利後に挑戦できます。育成はNormalを先に進めるのが基本です。</p>':'');
@@ -147,7 +149,7 @@ export function directPickerView(){
   }).join('');
   return '<main class="command-screen">'+head('内部試遊・直接出撃',btn('通常進行に戻る','direct-back'),
     '<p>難易度を選ぶと専用の編成を開きます。戦闘中の作戦は同じボタンから再開できます。</p>'+
-    '<p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p><p>M40の難易度名のみのボタンは通し試遊です。第2段階のみは全員がHP・弾薬満タンで開始します。</p>')+list+'</main>';
+    '<p>内部試遊の勝利は通常進行のクリア記録・解禁に反映されません。</p><p>推奨兵種Lv、功績Lv0。所有装備は想定進行と正式解禁表から算出します。</p><p>M40の難易度名のみのボタンは通し試遊です。第2段階のみは全員がHP・弾薬満タンで開始します。</p>')+list+'</main>';
 }
 export function formationView(c:Campaign,id:string,d:Difficulty,index:number,edit:RosterEntry|undefined,direct=false,stage?:1|2){
   const m=(direct?directMission(id,d,stage):undefined)??missionFor(id,undefined,d),cap=ceiling(m,d),cost=rosterCost(c.roster,c.edition),gate=sortieError(c,id,d,direct,stage),costs=rosterCosts(c.roster,c.edition);
