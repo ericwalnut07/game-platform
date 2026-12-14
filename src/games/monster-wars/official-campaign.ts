@@ -22,7 +22,7 @@ export function officialStageUnlocked(wins:Wins,difficulty:CampaignDifficulty,id
   if(index<0)return false;
   if(difficulty==='normal')return index===0||won(wins,'normal',campaignMissionIds[index-1]!);
   if(difficulty==='hard')return won(wins,'normal',id);
-  if(difficulty==='inferno')return campaignMissionIds.every(stage=>won(wins,'hard',stage));
+  if(difficulty==='inferno')return campaignMissionIds.every(stage=>won(wins,'normal',stage));
   return false;
 }
 

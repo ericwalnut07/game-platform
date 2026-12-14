@@ -50,12 +50,12 @@ it('validates the 123 stock battlefields and their original coordinate and count
 });
 
 it('uses the new progression, growth and 150 uniquely resolved rewards',()=>{
-  const wins=Object.fromEntries(campaignMissionIds.map(id=>['hard:'+id,1]));
+  const wins=Object.fromEntries(campaignMissionIds.map(id=>['normal:'+id,1]));
   expect(officialStageUnlocked({},'normal','M01')).toBe(true);
   expect(officialStageUnlocked({},'hard','M01')).toBe(false);
   expect(officialStageUnlocked({'normal:M12':1},'hard','M12')).toBe(true);
   expect(officialStageUnlocked(wins,'inferno','M01')).toBe(true);
-  delete wins['hard:M40'];
+  delete wins['normal:M40'];
   expect(officialStageUnlocked(wins,'inferno','M40')).toBe(false);
   const rewards=officialUnlocks.map(([id,kind])=>resolveOfficialReward(id,kind));
   expect(rewards).not.toContain(undefined);

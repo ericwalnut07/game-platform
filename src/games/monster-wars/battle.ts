@@ -3,8 +3,8 @@ import { launchCarrierUnits } from './carrier-generation';
 import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, forecastBarrierReduction, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
-import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
+import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, canSuppressRecovery, planAttack, resolveAttack, resupplyAmount, forecastBarrierReduction, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
+import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, usesFusionElectronics, stopResistance, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
 import { fortificationAt, fortificationCells, fortificationDurability } from './fortifications';
@@ -213,10 +213,7 @@ function startSide(b:Battle,side:Side){
           addLog(b,name(u)+(biological?' 生体モード':' 機械モード'));
         }
       }
-      const emp=reducedElectronicStop(u,b.round);
-      const rate=u.model==='B02'?(u.chimeraMode?.biological&&u.parts.regenOrgan?5:0):u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?4:2):0):
-        u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
-        (u.model==='B01'||u.model==='bioJaguar')&&emp?(modelFor(u.model).regeneration??0)/2:modelFor(u.model).regeneration??0;
+      const rate=regenerationRate(b,u);
       const amount=Math.min(u.maxHp-u.hp,Math.floor(u.maxHp*rate*(u.burn?.remaining ? .5 : 1)*(u.regenerationSuppressed ? .25 : 1)/100));
       if(amount>0){
         u.hp+=amount;
@@ -639,9 +636,61 @@ function gap(a:Unit,b:Unit){
   return Math.min(...cellsOf(a).flatMap(x=>cellsOf(b).map(y=>distance(x.at,y.at))));
 }
 
+function regenerationRate(b:Battle,u:Unit){
+  return u.model==='B02'?(u.chimeraMode?.biological&&u.parts.regenOrgan?5:0):
+    u.model==='B03'?(u.parts.regeneration?(nexaComplement(b,u)?4:2):0):
+    u.model==='B04'?(u.parts.regenOrgan?(genesionFormOf(u)?.regeneration??0)+genesionEvolutionBonus(u,'regeneration',2,3):0):
+    (modelFor(u.model).regeneration??0)*((u.model==='B01'||u.model==='bioJaguar')&&reducedElectronicStop(u,b.round) ? .5 : 1);
+}
+
+// Score only effects that can apply to a surviving enemy. Preventing a dangerous enemy
+// turn or regeneration can matter more than chip damage, but immunity or a redundant
+// application must never get the same bonus.
+function controlValue(b:Battle,plan:Plan,v:Unit,damage:number,guard:Unit|undefined,focus:Unit|undefined){
+  if(damage<=0||damage>=v.hp)return 0;
+  const w=plan.weapon,m=modelFor(v.model),move=movement(v,b.round);
+  let value=0;
+  const machine=usesFusionElectronics(v)||m.group==='ロボット';
+  const stop=machine&&w.electronicEffect==='stop'&&(v.electronicStop?.immuneThrough??0)<b.round;
+  const disruption=machine&&w.electronicEffect==='disruption'&&(v.disruptionThrough??0)<b.round;
+  const freeze=(w.status==='bound'||w.freeze)&&(v.bound?.immuneThrough??0)<b.round;
+  const chill=w.status==='chill'&&(v.chill?.through??0)<b.round&&!(v.bound?.frozen&&v.bound.through>=b.round);
+  if(stop||disruption||freeze||chill){
+    const living=guard?[guard,...playerUnits(b)]:playerUnits(b);
+    const threats=v.weapons.filter(id=>canArm(b,v,id)).map(id=>weaponFor(v.model,id)).filter(w=>!w.kind&&!w.telegraph);
+    const coverage=threats.some(w=>living.some(ally=>cellsOf(ally).some(c=>w.layers.includes(c.layer))&&gap(v,ally)<=w.range[1]+move));
+    const firing=threats.some(w=>living.some(ally=>cellsOf(ally).some(c=>w.layers.includes(c.layer))&&gap(v,ally)<=w.range[1]));
+    const pressure=coverage?1:.22;
+    if(stop)value+=Math.min(210,v.atk)*(stopResistance(v)==='standard' ? .82 : .31)*pressure;
+    if(disruption)value+=Math.min(180,v.atk)*.23*pressure;
+    if(freeze||chill)value+=Math.min(move,freeze?7:2)*(firing?3:7)*pressure*(freeze&&largeBound(v)?.65:1);
+    if(guard&&(freeze||chill)&&gap(v,guard)<=move+3)value+=freeze?20:8;
+  }
+  if(w.suppressionRounds&&canSuppressRecovery(v)&&!v.regenerationSuppressed){
+    const healing=Math.min(v.maxHp-v.hp+damage,Math.floor(v.maxHp*regenerationRate(b,v)/100));
+    value+=Math.min(135,healing*.75*(v.burn?.remaining ? .5 : 1)*Math.min(2,w.suppressionRounds));
+  }
+  if(w.status==='armorBreak'&&!v.armorBreak&&!v.shellBreak&&m.group!=='怪獣'&&v.model!=='facility')
+    value+=Math.min(35,m.def*.5)*(focus===v?1.25:1);
+  if(w.status==='shellBreak'&&!v.shellBreak&&m.def>0&&!['R20','R17','B01','bioJaguar','shieldron','R19','airMedulla','bioPillar','cyberWyvern'].includes(v.model))value+=m.def*.65;
+  return value;
+}
+
+function flightBlockValue(b:Battle,plan:Plan){
+  const target=b.units.find(v=>v.id===plan.flightBlock?.id);
+  if(!target||(target.flightLayer??modelFor(target.model).layer)==='air')return 0; // Blocking does not force a landing.
+  const disadvantages=playerUnits(b).filter(ally=>gap(ally,target)<=movement(ally,b.round)+5&&
+    ally.weapons.some(id=>!weaponFor(ally.model,id).kind&&weaponFor(ally.model,id).layers.includes('ground')&&canArm(b,ally,id))&&
+    !ally.weapons.some(id=>!weaponFor(ally.model,id).kind&&weaponFor(ally.model,id).layers.includes('air')&&canArm(b,ally,id)));
+  return Math.min(64,disadvantages.length*16);
+}
+
+// Preserve the separately distributed three-stage prototype's recorded balance.
+const roleAwareAuto=(b:Battle)=>/^M[0-9]{2}$/.test(b.mission);
+
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
   if(plan.command)return scoreCommand(b,u,plan);
-  if(plan.flightBlock)return 24;
+  if(plan.flightBlock)return roleAwareAuto(b)?flightBlockValue(b,plan):24;
   if(plan.barrierGroup)return plan.barrierGroup.reduction;
   if(plan.tactic?.kind==='barrier'){
     const ally=b.units.find(v=>v.id===plan.tactic!.id);
@@ -653,7 +702,15 @@ function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Un
     const target=b.units.find(v=>v.id===support.id)!;
     const helpsFocus=focus&&target.weapons.some(id=>!weaponFor(target.model,id).kind&&
       cellsOf(focus).some(c=>weaponFor(target.model,id).layers.includes(c.layer)&&gap(target,focus)<=weaponFor(target.model,id).range[1]+movement(target,b.round)));
-    return support.amount*(support.ammo?32:1.2)*(helpsFocus||guard===target?1.4:1);
+    if(!roleAwareAuto(b))return support.amount*(support.ammo?32:1.2)*(helpsFocus||guard===target?1.4:1);
+    if(support.ammo){
+      const restored=weaponFor(target.model,support.ammo);
+      const usable=opposed(b,u).some(foe=>cellsOf(foe).some(c=>restored.layers.includes(c.layer))&&
+        gap(target,foe)<=restored.range[1]+movement(target,b.round)+2);
+      const empty=(target.ammo[support.ammo]??0)===0;
+      return support.amount*(usable?(empty?50:28):8)*(helpsFocus||guard===target?1.4:1);
+    }
+    return support.amount*(target.hp<=target.maxHp*.4?1.4:1.05)*(guard===target?1.35:1);
   }
   let total=0;
   for(const hit of plan.hits){
@@ -661,9 +718,13 @@ function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Un
     const model=modelFor(target.model),w=plan.weapon;
     let score=Math.min(target.hp,hit.damage)+(hit.damage>=target.hp?38:0);
     if(plan.suppression&&hit.damage<target.hp)score+=Math.max(0,plan.suppression-(target.suppression?.percent??0))*model.atk/100;
-    if(w.status==='shellBreak'&&!target.shellBreak)score+=model.def;
+    if(roleAwareAuto(b))score+=controlValue(b,plan,target,hit.damage,guard,focus);
+    else{
+      if(w.status==='shellBreak'&&!target.shellBreak)score+=model.def;
+      if(w.status==='chill'&&!target.chill&&target.hp>hit.damage)score+=model.move*3;
+    }
     if(w.status==='burn'&&target.hp>hit.damage)score+=Math.min(target.hp-hit.damage,Math.floor(target.maxHp*(model.size===1?5:model.size==='long'?4:model.size===2?3:2)/100)*Math.max(0,3-(target.burn?.remaining??0)));
-    if(w.status==='chill'&&!target.chill&&target.hp>hit.damage)score+=model.move*3;
+
     for(const [id,amount] of Object.entries(hit.parts)){
       const left=target.parts[id]??0;
       score+=Math.min(left,amount)*(u.model==='sniper'?0.65:0.3)+(amount>=left&&left>0?38:0);
@@ -790,6 +851,93 @@ export function autoAction(b:Battle):Action{
   return candidates.sort((a,z)=>z.score-a.score)[0]!.action;
 }
 
+// Keep dedicated support in range of allies who can contribute, without chasing a boss
+// alone. This goal matters when there is no legal support action at the current tile yet.
+function supportPositions(b:Battle,u:Unit,allies:Unit[],enemies:Unit[],gear:ReturnType<typeof weaponFor>[]){
+  const needs:{unit:Unit;range:number;priority:number}[]=[];
+  if(!gear.length)return needs;
+  for(const ally of allies){
+    if(ally.id===u.id)continue;
+    const layers=cellsOf(ally).map(c=>c.layer);
+    const reaches=gear.filter(w=>w.layers.some(l=>layers.includes(l)));
+    const canFight=enemies.some(foe=>gap(ally,foe)<=8&&ally.weapons.some(key=>{
+      const shot=weaponFor(ally.model,key);
+      return !shot.kind&&canArm(b,ally,key)&&cellsOf(foe).some(cell=>shot.layers.includes(cell.layer));
+    }));
+    for(const w of reaches){
+      const urgent=ally.hp<ally.maxHp*.45;
+      const repair=(w.kind==='repair'&&!isInfantry(ally.model)&&(ally.model!=='facility'||w.facility)||
+        w.kind==='medic'&&isInfantry(ally.model))&&ally.hp<ally.maxHp;
+      const needsAmmo=w.kind==='supply'&&Object.keys(ally.capacity).some(id=>resupplyAmount(u,w,ally,id)>0);
+      const supportCombat=canFight&&(['command','barrier','analysis','repair','medic','supply'].includes(w.kind??''))&&
+        !['facility','transport'].includes(ally.model);
+      if(repair||needsAmmo||supportCombat)needs.push({unit:ally,range:w.kind==='analysis'?3:w.range[1],
+        priority:repair&&urgent?4:repair||needsAmmo?2:0});
+    }
+  }
+  return needs;
+}
+
+function analysisOpportunity(b:Battle,u:Unit,plan:Plan,allies:Unit[],allowAuto:boolean,cache:Map<string,number>){
+  const effect=plan.tactic;
+  if(effect?.kind!=='analysis')return 0;
+  const victim=b.units.find(v=>v.id===effect.id);
+  if(!victim)return 0;
+  const established=Math.max(0,...Object.entries(victim.analysis??{}).filter(([id,a])=>
+    a.part===effect.part&&allies.some(v=>v.id===id&&v.hp>0)).map(([,a])=>a.bonus));
+  if(established>=effect.bonus)return 0;
+  const key=[u.id,victim.id,effect.part??'',allowAuto].join(':');
+  let impact=cache.get(key);
+  if(impact===undefined){
+    const cells=cellsOf(victim);
+    const partners=allies.filter(v=>v.id!==u.id&&v.main&&(allowAuto||!v.automatic))
+      .sort((a,z)=>gap(a,victim)-gap(z,victim)||a.id.localeCompare(z.id)).slice(0,4);
+    impact=0;
+    for(const actor of partners)for(const id of actor.weapons){
+      const w=weaponFor(actor.model,id);
+      if(w.kind||w.telegraph||!canArm(b,actor,id))continue;
+      for(const cell of cells)if(w.layers.includes(cell.layer)){
+        const hit=planAttack(b,actor,id,cell)?.hits.find(h=>h.id===victim.id);
+        if(hit&&hit.damage<victim.hp)
+          impact=Math.max(impact,effect.part?Math.min(victim.parts[effect.part]??0,hit.parts[effect.part]??0):hit.damage);
+      }
+    }
+    cache.set(key,impact);
+  }
+  return Math.min(22,impact*(effect.bonus-established)/120);
+}
+
+function watchValue(b:Battle,u:Unit,enemies:Unit[],id:string){
+  const w=weaponFor(u.model,id);
+  if(!w.overwatch||!canArm(b,u,id))return 0;
+  const candidates=enemies.filter(v=>gap(u,v)<=w.range[1]+3&&
+    !electronicallyStopped(b,v)&&cellsOf(v).some(c=>w.layers.includes(c.layer)))
+    .sort((a,z)=>gap(u,a)-gap(u,z)||a.id.localeCompare(z.id)).slice(0,3);
+  let best=0;
+  for(const foe of candidates){
+    const attacker={...foe,move:true,main:true,moved:0,usedMovement:false};
+    if(movement(attacker,b.round)<=0||attacker.bound&&attacker.bound.through>=b.round&&!largeBound(attacker))continue;
+    const now=gap(u,foe);
+    // No assumptions about incoming fire from an idle enemy already in engagement range.
+    const alreadyHasShot=attacker.weapons.some(key=>{
+      const shot=weaponFor(foe.model,key);
+      return !shot.kind&&!shot.telegraph&&cellsOf(u).some(c=>planAttack(b,attacker,key,c)?.hits.some(h=>h.id===u.id));
+    });
+    if(alreadyHasShot)continue;
+    const short=[...paths(b,attacker,Math.min(3,movement(attacker,b.round))).values()]
+      .filter(path=>gap(u,{...attacker,...path.at(-1)!})<now)
+      .sort((a,z)=>gap(u,{...attacker,...a.at(-1)!})-gap(u,{...attacker,...z.at(-1)!})).slice(0,5);
+    for(const path of short){
+      const {board,moved}=projectedPosition(b,attacker,path);
+      // The projected attacker is a copy; install it under the same id for reaction forecasting.
+      board.units=board.units.map(v=>v.id===moved.id?moved:v);
+      const shot=Math.max(0,...cellsOf(moved).map(c=>planAttack(board,u,id,c,{reaction:true})?.hits.find(h=>h.id===foe.id)?.damage??0));
+      best=Math.max(best,Math.min(36,Math.min(foe.hp,shot)*.16)+(shot>=foe.hp?8:0));
+    }
+  }
+  return best;
+}
+
 function normalAutoAction(b:Battle):Action{
   if(!b.automation||b.side!=='player'||b.result)return {type:'end'};
   const ready=playerUnits(b).filter(u=>u.automatic&&(u.main||u.move)).sort((a,z)=>a.id.localeCompare(z.id));
@@ -798,6 +946,9 @@ function normalAutoAction(b:Battle):Action{
   const fortContext=(b.fortifications||ready.some(u=>u.main&&u.weapons.some(id=>weaponFor(u.model,id).kind==='fortify'&&canArm(b,u,id))))
     ?forecastFortifications(b,enemies):undefined;
   const fortThreats=new Map<Unit,number>();
+  const roleAware=roleAwareAuto(b);
+  const alliesOnMap=playerUnits(b);
+  const analysisCache=new Map<string,number>();
   let result:Action={type:'wait',id:ready[0]!.id},best=0;
   const offer=(score:number,action:Action)=>{if(score>best){best=score;result=action;}};
   for(const u of ready){
@@ -808,23 +959,42 @@ function normalAutoAction(b:Battle):Action{
     const offensive=u.weapons.filter(id=>!weaponFor(u.model,id).kind&&canArm(b,u,id));
     const opponents=enemies.filter(v=>offensive.some(id=>cellsOf(v).some(c=>weaponFor(u.model,id).layers.includes(c.layer))));
     const primary=focus&&opponents.includes(focus)?[focus]:opponents;
-    const supportWeapons=u.weapons.filter(id=>canArm(b,u,id)).map(id=>weaponFor(u.model,id));
+    const supportWeapons=u.weapons.filter(id=>canArm(b,u,id)).map(id=>weaponFor(u.model,id)).filter(w=>w.kind);
+    const supportGoals=roleAware?supportPositions(b,u,protect?.model==='facility'?[...alliesOnMap,protect]:alliesOnMap,enemies,supportWeapons):[];
     const supportKinds=supportWeapons.map(w=>w.kind);
-    const allies=playerUnits(b).filter(v=>v.id!==u.id&&(
+    const legacyAllies=roleAware?[]:alliesOnMap.filter(v=>v.id!==u.id&&(
       v.hp<v.maxHp&&(supportKinds.includes('repair')&&!isInfantry(v.model)||supportKinds.includes('medic')&&isInfantry(v.model))||
       supportWeapons.some(w=>w.kind==='supply'&&Object.keys(v.capacity).some(id=>resupplyAmount(u,w,v,id)>0))
     ));
-    const analysisGoals=supportKinds.includes('analysis')?enemies.filter(v=>Object.values(v.parts).some(hp=>hp>0)):[];
-    const goals=guard?[guard]:primary.length?primary:allies.length?allies:analysisGoals;
-    if(!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)goals.push(protect);
-    const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):
-      analysisGoals.length&&!allies.length?Math.max(...supportWeapons.filter(w=>w.kind==='analysis').map(w=>w.range[1])):2;
+    const legacyAnalysis=!roleAware&&supportKinds.includes('analysis')?enemies.filter(v=>Object.values(v.parts).some(hp=>hp>0)):[];
+    const legacyGoals=guard?[guard]:primary.length?primary:legacyAllies.length?legacyAllies:legacyAnalysis;
+    if(!roleAware&&!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)legacyGoals.push(protect);
+    const legacyDesired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):
+      legacyAnalysis.length&&!legacyAllies.length?Math.max(...supportWeapons.filter(w=>w.kind==='analysis').map(w=>w.range[1])):2;
+    const highestNeed=Math.max(0,...supportGoals.map(g=>g.priority));
+    const usefulAllies=supportGoals.filter(g=>g.priority===highestNeed);
+    const ranges=new Map(primary.map(target=>{
+      const occupiedLayers=new Set(cellsOf(target).map(c=>c.layer));
+      const compatible=offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)))
+        .filter(w=>w.layers.some(l=>occupiedLayers.has(l)));
+      return [target,{min:Math.min(...compatible.map(w=>w.range[0])),max:Math.max(...compatible.map(w=>w.range[1]))}];
+    }));
     const pointDistance=(pose:Pose)=>guardPoint?Math.max(0,Math.min(...cellsOf({...u,...pose}).map(c=>distance(c.at,guardPoint)))-guardPointRadius):0;
     const distanceScore=(v:Unit)=>{
       if(guardPoint)return pointDistance(v);
-      if(!goals.length)return 0;
-      const d=Math.min(...goals.map(g=>gap(v,g)));
-      return Math.max(0,d-desired)+(guard?0:d*0.25);
+      if(!roleAware){
+        if(!legacyGoals.length)return 0;
+        const d=Math.min(...legacyGoals.map(g=>gap(v,g)));
+        return Math.max(0,d-legacyDesired)+(guard?0:d*.25);
+      }
+      if(guard)return Math.max(0,gap(v,guard)-3);
+      if(usefulAllies.length&&(!primary.length||highestNeed>=4))
+        return Math.min(...usefulAllies.map(g=>Math.max(0,gap(v,g.unit)-g.range)));
+      if(!primary.length)return 0;
+      return Math.min(...primary.map(g=>{
+        const d=gap(v,g),range=ranges.get(g)!;
+        return Math.max(0,d-range.max)+Math.max(0,range.min-d)*1.3+d*.25;
+      }));
     };
     const oldThreat=localThreat(b,u,enemies);
     fortThreats.set(u,oldThreat);
@@ -833,18 +1003,32 @@ function normalAutoAction(b:Battle):Action{
     const relativeThreat=(next:number,after:Unit)=>Math.min(next,after.hp*1.8)-Math.min(oldThreat,u.hp*1.8);
     const pointEnemies=new Set(guardPoint?enemies.filter(enemy=>cellsOf(enemy).some(c=>distance(c.at,guardPoint)<=guardPointRadius)).map(enemy=>enemy.id):[]);
     const attacks=(board:Battle,v:Unit,step?:Action,cost=0)=>{
+      let hasAttack=false;
       for(const id of v.weapons)for(const {target:aim,plan} of legalTargets(board,v,id)){
         const score=plan.construct&&fortContext
           ?constructionValue(board,v,plan,enemies,fortContext,fortThreats)
-          :roleAttackValue(board,v,plan,focus,protect);
+          :roleAware&&plan.tactic?.kind==='analysis'
+            ?analysisOpportunity(b,u,plan,alliesOnMap,!!step,analysisCache)
+            :roleAttackValue(board,v,plan,focus,protect);
         const pointPriority=plan.hits.some(hit=>pointEnemies.has(hit.id))?1.25:1;
-        if(score>0)offer(22+score*pointPriority-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
+        if(score>0){
+          hasAttack=true;
+          offer(22+score*pointPriority-cost,step??{type:'attack',id:u.id,weapon:id,target:aim});
+        }
       }
+      return hasAttack;
     };
     const stationary=u.main&&u.move&&!guard?offensive.filter(id=>weaponFor(u.model,id).stationary):[];
     const stationaryNow=stationary.some(id=>legalTargets(b,u,id).some(({plan})=>plan.hits.length));
-    if(u.main)attacks(b,u);
-    else offer(0.1,{type:'wait',id:u.id});
+    if(u.main){
+      const immediate=attacks(b,u);
+      if(roleAware&&!immediate&&(!guardPoint||pointDistance(u)===0)&&(!guard||gap(u,guard)<=3)){
+        for(const id of offensive){
+          const value=watchValue(b,u,guardPoint?enemies.filter(v=>pointEnemies.has(v.id)):enemies,id);
+          if(value>0)offer(1+value,{type:'watch',id:u.id,weapon:id});
+        }
+      }
+    }else offer(0.1,{type:'wait',id:u.id});
     if(u.main)offer(0.2,{type:'guard',id:u.id});
     const options=paths(b,u),fromPoint=pointDistance(u);
     let detourKey:string|undefined;
@@ -964,23 +1148,55 @@ function preferUsefulPreparation(b:Battle,ready:Unit[],action:Action):Action{
   let best:Action=action,gain=10;
   for(const u of ready){
     if(!u.main||u.id===shooter.id)continue;
-    for(const id of u.weapons.filter(id=>['command','analysis'].includes(weaponFor(u.model,id).kind??''))){
-      for(const {target,plan} of legalTargets(b,u,id)){
+    const prep=u.weapons.filter(id=>['command','analysis'].includes(weaponFor(u.model,id).kind??'')&&canArm(b,u,id));
+    if(!prep.length)continue;
+    const ownAttack=Math.max(0,...u.weapons.filter(key=>!weaponFor(u.model,key).kind)
+      .flatMap(key=>legalTargets(b,u,key).map(({plan})=>outcome(plan))));
+    const evaluate=(board:Battle,source:Unit,step?:Action,cost=0)=>{
+      for(const id of prep)for(const {target,plan} of legalTargets(board,source,id)){
         if(plan.tactic?.kind==='analysis'){
           const effect=plan.tactic;
           if(!baseline.hits.some(h=>h.id===effect.id&&(effect.part===undefined||!!h.parts[effect.part])))continue;
-        }else if(!plan.command?.ids.includes(shooter.id)||!scoreCommand(b,u,plan))continue;
+        }else if(!plan.command?.ids.includes(shooter.id)||!scoreCommand(board,source,plan))continue;
         const cmd:Action={type:'attack',id:u.id,weapon:id,target};
-        const after=act(b,command(b,cmd));
+        const after=act(board,command(board,cmd));
         const moved=after?.units.find(v=>v.id===shooter.id);
         const shot=after&&moved?planAttack(after,moved,action.weapon,action.target,{prepare:true}):null;
-        const diff=shot?outcome(shot)-base:0;
-        // Don't spend a part scan instead of a more useful attack of the support unit itself.
-        if(diff<=gain)continue;
-        const ownAttack=plan.tactic?Math.max(0,...u.weapons.filter(key=>!weaponFor(u.model,key).kind)
-          .flatMap(key=>legalTargets(b,u,key).map(({plan})=>outcome(plan)))):0;
-        if(diff>ownAttack){gain=diff;best=cmd;}
+        const diff=(shot?outcome(shot)-base:0)-cost;
+        if(diff>Math.max(gain,plan.tactic||roleAwareAuto(b)?ownAttack:0)){gain=diff;best=step??cmd;}
       }
+    };
+    evaluate(b,u);
+    if(!roleAwareAuto(b)||!u.move||best!==action||ownAttack>base*.20)continue;
+    const marks=prep.flatMap(id=>{
+      const w=weaponFor(u.model,id);
+      const picks=w.kind==='command'?[shooter]:baseline.hits.flatMap(hit=>{
+        const foe=b.units.find(v=>v.id===hit.id&&v.hp>hit.damage);
+        return foe?[foe]:[];
+      });
+      return picks.flatMap(v=>cellsOf(v).filter(c=>w.layers.includes(c.layer)).map(c=>({at:c.at,reaches:w.range})));
+    });
+    if(!marks.length)continue;
+    const post=u.order?.kind==='guardPoint'?u.order.at:undefined;
+    const toPost=(pose:Pose)=>post?Math.min(...cellsOf({...u,...pose}).map(c=>distance(c.at,post))):0;
+    const route=(pose:Pose)=>!post||toPost(pose)<=Math.max(guardPointRadius,toPost(u));
+    const fit=(pose:Pose)=>marks.some(({at,reaches})=>cellsOf({...u,...pose}).some(c=>distance(c.at,at)>=reaches[0]&&distance(c.at,at)<=reaches[1]));
+    const enemies=opposed(b,u);
+    const oldThreat=localThreat(b,u,enemies);
+    const options=[...paths(b,u).values()]
+      .filter(path=>path.every(route)&&fit(path.at(-1)!))
+      .sort((a,z)=>a.at(-1)!.cost-z.at(-1)!.cost).slice(0,6);
+    for(const path of options){
+      const last=path.at(-1)!;
+      const {board,moved}=projectedPosition(b,u,path);
+      const guardId=u.order?.kind==='guard'?u.order.target:undefined;
+      const guard=b.units.find(v=>v.id===guardId&&v.hp>0);
+      if(guard&&gap(moved,guard)>Math.max(3,gap(u,guard)))continue;
+      if(enemies.some(v=>v.overwatch)&&predictMove(b,u,path).hp<u.hp)continue;
+      const threat=localThreat(board,moved,enemies);
+      if(threat>=moved.hp*.75)continue;
+      evaluate(board,moved,{type:'move',id:u.id,pose:{at:last.at,facing:last.facing,flightLayer:last.flightLayer}},
+        last.cost*.6+Math.max(0,threat-oldThreat)*.25+3);
     }
   }
   return best;

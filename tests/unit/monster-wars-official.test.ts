@@ -128,7 +128,6 @@ it.each([
 ] as const)('settles only the final M40 victory once on %s',(difficulty,first,repeat)=>{
   const c=freshCampaign('official');
   for(let i=1;i<=(difficulty==='normal'?39:40);i++)c.wins['normal:M'+String(i).padStart(2,'0')]=1;
-  if(difficulty==='inferno')for(let i=1;i<=40;i++)c.wins['hard:M'+String(i).padStart(2,'0')]=1;
   const m=missionFortyStage(difficulty,2);
   const final:Battle={id:1,mission:'M40',stage:2,difficulty,rules:3,size:m.size,
     terrain:Array(m.size*m.size).fill('plain'),units:[],round:1,side:'player',revision:5,

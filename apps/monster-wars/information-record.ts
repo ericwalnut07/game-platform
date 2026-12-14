@@ -153,6 +153,7 @@ function growthRecords():RecordRow[]{
     Array.from({length:officialMaxLevel},(_,i)=>'<tr><th scope="row">Lv'+(i+1)+'</th><td>'+number(i?totalXp(i+1)-totalXp(i):0)+'</td><td>'+number(totalXp(i+1))+'</td></tr>').join('')+'</tbody></table>'};
   return [growth,...threeDifficulties.map<RecordRow>(d=>({
     id:d,title:difficultyNames[d],tag:'難易度',fields:[
+      ['解禁条件',d==='normal'?'M01は最初から、M02以降は直前のNormal作戦をクリア':d==='hard'?'同じ番号のNormal作戦をクリア':'Normal全40作戦をクリアすると全40作戦が解禁'],
       ['推奨レベル',officialRecommended(1,d)+'〜'+officialRecommended(40,d)],
       ['編成上限','100＋推奨レベル×3（'+officialCost(1,d)+'〜'+officialCost(40,d)+'）'],
       ['敵の基準','Lv'+officialEnemyLevel(1,d)+'〜'+officialEnemyLevel(40,d)+' ／ HP・ATKの基準係数 '+officialEnemyScale(d)+'%（ボス・ミッション・章の個別補正前）'],

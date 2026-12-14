@@ -64,7 +64,7 @@ export function missionsView(c:Campaign,id:string,d:Difficulty,internal=false){
   const actions=choices.map(value=>btn(difficultyName(value),'difficulty',value,false,d===value?'on':'')).join('')+(internal?btn('内部試遊・直接出撃','direct-picker'):'')+btn('兵種育成','training')+btn('図鑑','open-book')+commandOptions();
   const [first,replay]=m.formal&&isThreeDifficulty(d)?[officialExp(m.number,d,true),officialExp(m.number,d,false)]:[debrief(d,true),debrief(d,false)];
   const unlockNote=c.edition==='official'&&d==='inferno'&&!available(c,'M01','inferno')
-    ?'<p>InfernoはHard全40作戦のクリアで解禁。Hardクリア数 '+campaignProgress(c.wins).byDifficulty.hard+' / 40</p>':'';
+    ?'<p>InfernoはNormal全40作戦のクリアで解禁。Normalクリア数 '+campaignProgress(c.wins).story+' / 40</p>':'';
   const limits=unlockNote+'<p>推奨Lv '+recommended(m,d)+' ／ 編成上限 '+ceiling(m,d)+' ／ 最大 '+m.limit+'R</p>'+
     '<p>勝利条件　'+esc(m.briefing)+'</p>'+tacticalNote(id,d,m.formal)+(second?'<p>第2段階　'+esc(second.briefing)+' ／ 最大 '+second.limit+'R</p><p>'+esc(missionFortySortieError(c,d))+'</p>':'')+'<p>敗北条件　自軍全滅'+(m.goal==='defend'?'・施設破壊':'・制限ラウンド超過')+'</p>'+
     '<p>初回 '+first+' EXP ／ 再挑戦 '+replay+' EXP</p>'+

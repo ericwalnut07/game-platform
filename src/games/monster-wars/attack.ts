@@ -330,7 +330,7 @@ function strongestSupport(b:Battle,side:Unit['side'],effects:[string,number][]):
 }
 // Core 05/06: suppression reduces both passive regeneration and external healing.
 const suppressionImmune=new Set(['K23','K26','R11','R12','R16','R17','R19','R20','shieldron','resistStriker','bioPillar','cyberWyvern']);
-const canSuppressRecovery=(u:Unit)=>!suppressionImmune.has(u.model)&&
+export const canSuppressRecovery=(u:Unit)=>!suppressionImmune.has(u.model)&&
   (u.side==='player'||modelFor(u.model).group==='ロボット'||(modelFor(u.model).regeneration??0)>0||['B02','B03','B04'].includes(u.model));
 const externalRecoveryFactor=(u:Unit)=>u.regenerationSuppressed?(modelFor(u.model).parts?.length?0.5:0.25):1;
 
