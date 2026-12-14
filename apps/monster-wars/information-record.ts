@@ -107,7 +107,7 @@ function weaponRecord(id:string,w:Weapon):RecordRow{
   if(w.groundSight)fields.push(['地上への射線','地形・遮蔽物の判定あり']);
   if(fixed.length)fields.push(['固定武装を持つモデル',list(fixed.map(m=>models[m]!.name))]);
   if(optional.length){
-    fields.push(['編成COST・解禁',(w.cost??0)+' ／ '+(unlockGates.get(id)??'―')],['追加できるモデル',list(optional.map(m=>models[m]!.name))]);
+    fields.push(['編成COST・解禁',loadoutItemCost(id,'official')+' ／ '+(unlockGates.get(id)??'―')],['追加できるモデル',list(optional.map(m=>models[m]!.name))]);
   }
   const variants=new Map<string,string[]>();
   for(const m of new Set([...fixed,...optional])){

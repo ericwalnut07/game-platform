@@ -216,10 +216,10 @@ export function unit(p:Placement,side:Side,l:number,scale:number,c?:Campaign,ind
   for(const id of weaponIds){
     const w=weaponFor(p.model,id);
     if(w.uses===undefined)continue;
-    const selectedBonus=e?.weapons.includes(id)&&!w.kind&&equipment.includes('P23')?1:0;
+    const selectedBonus=e?.weapons.includes(id)&&!w.kind&&equipment.includes('P23')?2:0;
     const ammoBayBonus=!w.kind&&equipment.includes('P24')&&e?.equipmentTargets?.P24===id?2:0;
     const specialAmmoBonus=!w.kind&&equipment.includes('P26')&&e?.weapons.includes(id)&&e.equipmentTargets?.P26===id?3:0;
-    const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?1:0;
+    const bombingBonus=m.group==='爆撃機'&&isBombingWeapon(id)&&equipment.includes('P25')?2:0;
     const supportBonus=w.kind&&equipment.includes('P27')?2:0;
     const bindAmmo=p.model==='bindCar'&&id==='bindingLauncher'?Math.min(10-w.uses,ranks[2]??0):0;
     capacity[id]=w.uses+bindAmmo+Math.max(selectedBonus,bombingBonus,ammoBayBonus,specialAmmoBonus)+supportBonus

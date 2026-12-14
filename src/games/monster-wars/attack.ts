@@ -263,7 +263,7 @@ function hitAmount(b:Battle,u:Unit,v:Unit,id:string,w:Weapon,origin:Cell,at:Cell
   const intrinsicCommand=omnicronCommand(b,u);
   const communication=b.units.some(ally=>ally.id!==u.id&&ally.side===u.side&&ally.hp>0&&
     !electronicallyStopped(b,ally)&&ally.equipment.includes('P38')&&
-    cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=2)))?5:0;
+    cellsOf(ally).some(a=>cellsOf(u).some(cell=>distance(a.at,cell.at)<=3)))?5:0;
   let bonus=0;
   if(affinity>=125&&gear.includes('P07'))bonus+=20;
   if(w.uses!==undefined&&gear.includes('P08'))bonus+=25;
@@ -334,11 +334,37 @@ const canSuppressRecovery=(u:Unit)=>!suppressionImmune.has(u.model)&&
   (u.side==='player'||modelFor(u.model).group==='ロボット'||(modelFor(u.model).regeneration??0)>0||['B02','B03','B04'].includes(u.model));
 const externalRecoveryFactor=(u:Unit)=>u.regenerationSuppressed?(modelFor(u.model).parts?.length?0.5:0.25):1;
 
+// Estimate only the preventable part of a legal direct attack, not overkill or
+// indirect attacks that bypass a barrier. Use next-turn movement/action flags.
+export function forecastBarrierReduction(b:Battle,u:Unit,ally:Unit,power:number):number {
+  const existing=strongestSupport(b,u.side,Object.entries(ally.barriers??{}))?.[1]??0;
+  if(existing>=power)return 0;
+  const protectedBoard={...b,units:b.units.map(unit=>unit===ally?{...ally,barriers:{...ally.barriers,[u.id]:power}}:unit)};
+  const hit=(board:Battle,foe:Unit,id:string,cell:Target)=>
+    planAttack(board,foe,id,cell)?.hits.find(hit=>hit.id===ally.id)?.damage??0;
+  let prevented=0;
+  for(const foe of opposed(b,u)){
+    const source={...foe,main:u.side==='player'||foe.main,moved:0,usedMovement:false};
+    let highest=0,gain=0;
+    for(const key of source.weapons){
+      const attack=weaponFor(source.model,key);
+      if(attack.kind||attack.indirect||attack.telegraph)continue;
+      for(const cell of cellsOf(ally)){
+        const damage=hit(b,source,key,cell);
+        if(damage<=highest)continue;
+        highest=damage;
+        gain=Math.min(ally.hp,damage)-Math.min(ally.hp,hit(protectedBoard,source,key,cell));
+      }
+    }
+    prevented+=gain;
+  }
+  return prevented;
+}
 export function resupplyAmount(source:Unit, supply:Weapon, target:Unit, id:string):number {
   const weapon=weaponFor(target.model,id);
   if(supply.kind!=='supply'||weapon.kind||weapon.uses===undefined)return 0;
   const missing=(target.capacity[id]??0)-(target.ammo[id]??0);
-  const extra=Number(source.equipment.includes('P36')), cost=weapon.supplyPoints??1;
+  const extra=2*Number(source.equipment.includes('P36')), cost=weapon.supplyPoints??1;
   if(source.model==='supportDrone'&&supply.layers.includes('air')){
     if((target.flightLayer??modelFor(target.model).layer)!=='air')return 0;
     return Math.max(0,Math.min(missing,supply.power+Math.floor(extra/cost),Math.floor((source.ammo.droneSupply??0)/cost)));
@@ -417,31 +443,7 @@ export function planAttack(b:Battle,u:Unit,id:string,target:Target, options:{ re
         repairGroup:chosen.map(x=>({id:x.unit.id,amount:x.amount}))};
     }
     if(barrier){
-      const reduction=(ally:Unit)=>{
-        const existing=strongestSupport(b,u.side,Object.entries(ally.barriers??{}))?.[1]??0;
-        if(existing>=power)return 0;
-        const protectedBoard={...b,units:b.units.map(unit=>unit===ally?{...ally,barriers:{...ally.barriers,[u.id]:power}}:unit)};
-        const hit=(board:Battle,foe:Unit,id:string,cell:Target)=>
-          planAttack(board,foe,id,cell)?.hits.find(hit=>hit.id===ally.id)?.damage??0;
-        let prevented=0;
-        for(const foe of opposed(b,u)){
-          const source={...foe,moved:0,usedMovement:false};
-          let highest=0,gain=0;
-          for(const key of source.weapons){
-            const attack=weaponFor(source.model,key);
-            if(attack.kind||attack.indirect||attack.telegraph)continue;
-            for(const cell of cellsOf(ally)){
-              const damage=hit(b,source,key,cell);
-              if(damage<=highest)continue;
-              highest=damage;
-              gain=Math.min(ally.hp,damage)-Math.min(ally.hp,hit(protectedBoard,source,key,cell));
-            }
-          }
-          prevented+=gain;
-        }
-        return prevented;
-      };
-      const chosen=receivers.map(unit=>({unit,reduction:reduction(unit)})).sort((a,b)=>
+      const chosen=receivers.map(unit=>({unit,reduction:forecastBarrierReduction(b,u,unit,power)})).sort((a,b)=>
         Number(b.unit===selected)-Number(a.unit===selected)||b.reduction-a.reduction||a.unit.id.localeCompare(b.unit.id)).slice(0,w.maxTargets??1);
       return {...visual,weapon:w,origin:origin.at,area:chosen.map(({unit})=>unit.at),hits:[],
         barrierGroup:{ids:chosen.map(({unit})=>unit.id),power,reduction:chosen.reduce((sum,ally)=>sum+ally.reduction,0)}};

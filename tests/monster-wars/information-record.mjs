@@ -30,6 +30,12 @@ try{
       await press(button('敵',dialog));await search.fill('ジェネシオン');await expect(dialog.locator('[data-record="B04"]')).toBeVisible();
       await press(button('武装',dialog));await dialog.getByRole('combobox',{name:'情報録の分類'}).selectOption('砲撃');await search.fill('重戦車砲');
       await expect(dialog.locator('[data-record="heavy"]')).toBeVisible();
+      await dialog.getByRole('combobox',{name:'情報録の分類'}).selectOption('爆撃');await search.fill('W20');
+      const cluster=dialog.locator('[data-record="W20"]');
+      await press(cluster.locator('summary'));await expect(cluster.locator('dd').filter({hasText:/^2 ／ Hard M20/})).toBeVisible();
+      await press(button('追加装備',dialog));await search.fill('P23');
+      const ammo=dialog.locator('[data-record="P23"]');
+      await press(ammo.locator('summary'));await expect(ammo).toContainText('弾薬+2');await expect(ammo).toContainText('編成COST 0');
       await press(button('功績',dialog));await search.fill('築城工兵');
       const merit=dialog.locator('[data-record="fortEngineer"]');await press(merit.locator('summary'));await expect(merit).toContainText('5 → 15 → 29 → 48 → 72');
       for(const name of ['攻撃種別','付随効果','追加装備','マガジン','育成・難易度']){

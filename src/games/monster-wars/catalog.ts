@@ -86,7 +86,7 @@ export const weapons: Record<string, Weapon> = {
   heavyAutocannon: gun('大口径機関砲','gun',40,5,1,5,ground,{afterMove:80,overwatch:true}),
   mobileTankGun: gun('機動戦車砲','shell',175,1,2,5,ground,{...front}),
   emPulseGun: gun('電磁パルス砲','electric',150,1,2,5,ground,{...front,afterMove:80,electronicEffect:'disruption',effectRounds:2}),
-  multiRocket: gun('多連装ロケット砲','blast',40,4,3,7,ground,{...front,shape:'cross',indirect:true,afterMove:60}),
+  multiRocket: gun('多連装ロケット砲','blast',40,4,3,7,ground,{...front,shape:'cross',indirect:true,afterMove:70}),
   longRangeAAMissile: gun('長距離対空ミサイル','shell',190,1,4,10,air,{stationary:true}),
   heavyHeliGun: gun('重機首機関砲','gun',45,6,1,4,both),
   interceptorMissile: gun('迎撃ミサイル','shell',170,1,2,6,air,{...front,overwatch:true}),
@@ -619,7 +619,7 @@ export const equipment: Record<string,Equipment> = Object.fromEntries(([
   ['P06','部位破壊照準装置',4,'部位耐久ダメージ+25%'],['P09','強化外装',4,'最大HP+15%'],
   ['P16','防御姿勢安定装置',4,'標準防御を45%軽減に変更'],['P20','旋回補助装置',3,'90度分の旋回費を毎R1回免除'],
   ['P17','軽量機動装備',3,'歩兵MOV+1'],
-  ['P23','拡張弾薬庫',3,'選択攻撃武装の弾薬+1'],['P36','補給効率化装置',4,'補給量+1点'],
+  ['P23','拡張弾薬庫',3,'全ての有限選択攻撃武装の弾薬+2（固定・支援は対象外）、P23～26排他'],['P36','補給効率化装置',4,'補給量+2点（ドローンの補給資材総量は増えない）'],
 ] as const).map(([id,name,cost,description])=>[id,{name,cost,description}]));
 for(const [id,name,cost,description] of [
   ['P04','連射制御装置',2,'2ヒット以上の攻撃+15%'],
@@ -633,7 +633,7 @@ for(const [id,name,cost,description] of [
   ['P21','高出力航空推進装置',4,'航空MOV+2'],
   ['P22','姿勢安定装置',3,'移動後の威力低下を半減、移動射撃排他は解除しない'],
   ['P24','高密度弾薬庫',2,'指定の有限攻撃武装1つの弾薬+2、P23～26排他'],
-  ['P25','大容量爆弾倉',3,'爆撃機の全有限爆撃武装に弾薬+1、P23～26排他'],
+  ['P25','大容量爆弾倉',3,'爆撃機の全有限爆撃武装に弾薬+2、P23～26排他'],
   ['P28','長距離照準装置',3,'指定攻撃武装の最大射程+1'],
   ['P29','自動迎撃装置',2,'迎撃ダメージ+20%'],
   ['P31','機動攻撃制御装置',3,'3マス以上移動後の攻撃+15%、P32と同一攻撃で併用不可'],
@@ -649,7 +649,7 @@ for(const [id,name,cost,description] of [
   ["P30", "特殊弾頭制御装置", 4, "指定の燃焼・冷却・外殻破壊・装甲破壊・再生抑制の持続+1R"],
   ["P33", "連携攻撃管制装置", 4, "攻撃開始時に弱体状態の敵へのダメージ+15%、状態数にかかわらず一回"],
   ["P37", "広域支援通信装置", 2, "指定支援武装の最大射程+1"],
-  ["P38", "戦術通信装置", 3, "距離2以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
+  ["P38", "戦術通信装置", 3, "距離3以内の両層の他味方の攻撃+5%、非重複、発生元撃破で消失"],
   ["P39", "防護障壁増幅装置", 4, "障壁+10pt"],
 ] as const)equipment[id]={name,cost,description,...(['P04','P10','P11','P12','P13','P14','P15','P35','P18','P19','P21','P22','P29','P31','P34','P07','P08','P32','P33','P25','P27','P24','P28','P26','P37','P30','P38','P39','P40'].includes(id)?{}:{corePending:true})};
 export const affinities: Record<string,string[]> = {
@@ -799,9 +799,9 @@ export function equipmentFor(id:string):Equipment{
 
 export const isInfantry = (id:string) => ['一般歩兵','狙撃兵','重火器兵','工兵'].includes(modelFor(id).group);
 
-// 正式版では選択武装の価格を維持し、追加装備だけ無償にする。旧試遊版は変更しない。
+// 正式版では選択武装にCOSTを設定し、追加装備は無償。試作版の価格表とは独立。
 const officialWeaponCosts:Readonly<Record<string,number>> = Object.fromEntries(
-  [1,1,2,3,2,3,3,3,2,4,3,3,3,3,4,4,3,1,2,3,4,3,4,5,5,2,3,4,4,2,3,4,2,3,4,4,4,3,5,4,5,3,4,3,2,2,2,3,3,4].map((cost,index)=>['W'+String(index+1).padStart(2,'0'),cost] as const),
+  [1,1,2,3,2,3,3,3,2,4,3,3,3,3,3,4,3,1,2,2,4,3,4,4,5,2,3,4,4,2,3,4,2,3,4,4,4,3,5,4,5,3,4,3,2,2,1,3,3,2].map((cost,index)=>['W'+String(index+1).padStart(2,'0'),cost] as const),
 );
 export function loadoutItemCost(id:string,edition?:'official'):number {
   const cost=weapons[id]?.cost??equipment[id]?.cost??0;

@@ -3,7 +3,7 @@ import { launchCarrierUnits } from './carrier-generation';
 import { advanceOmnicron, omnicronActions, omnicronMove, omnicronPhase, omnicronWarning } from './omnicron';
 import { resolveThreeEnemy } from './three-difficulty-maps';
 import { weaponFor, modelFor, isInfantry } from './catalog';
-import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
+import { genesionOrgan, trigenosOrgan, trigenosImmobile, apocalypseOrgan, apocalypseImmobile, fortressImmobile, fortressOrgans, canArm, planAttack, resolveAttack, resupplyAmount, forecastBarrierReduction, wideBlastOffsets, bombStripOffsets, type Plan } from './attack';
 import { advanceMissionForty, campaignEnemy, battleEnemyGrowth, battleMission, clearIssuedSupport, controllableUnit, genesionActions, beginGenesionEvolution, genesionEvolutionBonus, genesionFormOf, nexaComplement, reducedElectronicStop, electronicallyStopped, electronicMovePenalty, addLog, name, opposed, playerUnits, record, emit, recordDefeat, type Battle, type Order, type Target, type Unit } from './battle-state';
 import { add, cellsOf, distance, flightDisabled, inside, inRect, movePaths, occupied, placement, poseKey, same, tryForcedLanding, vector, type Step } from './grid';
 import { enemyScale, recommended } from './missions';
@@ -642,6 +642,11 @@ function gap(a:Unit,b:Unit){
 function roleAttackValue(b:Battle,u:Unit,plan:Plan,focus:Unit|undefined,guard:Unit|undefined){
   if(plan.command)return scoreCommand(b,u,plan);
   if(plan.flightBlock)return 24;
+  if(plan.barrierGroup)return plan.barrierGroup.reduction;
+  if(plan.tactic?.kind==='barrier'){
+    const ally=b.units.find(v=>v.id===plan.tactic!.id);
+    return ally?forecastBarrierReduction(b,u,ally,plan.tactic.bonus):0;
+  }
   if(plan.construct)return 0; // Scored as a four-cell support action by normalAutoAction.
   const support=plan.support;
   if(support){
@@ -809,9 +814,11 @@ function normalAutoAction(b:Battle):Action{
       v.hp<v.maxHp&&(supportKinds.includes('repair')&&!isInfantry(v.model)||supportKinds.includes('medic')&&isInfantry(v.model))||
       supportWeapons.some(w=>w.kind==='supply'&&Object.keys(v.capacity).some(id=>resupplyAmount(u,w,v,id)>0))
     ));
-    const goals=guard?[guard]:primary.length?primary:allies;
+    const analysisGoals=supportKinds.includes('analysis')?enemies.filter(v=>Object.values(v.parts).some(hp=>hp>0)):[];
+    const goals=guard?[guard]:primary.length?primary:allies.length?allies:analysisGoals;
     if(!guard&&!primary.length&&supportKinds.includes('repair')&&protect&&protect.hp<protect.maxHp)goals.push(protect);
-    const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):2;
+    const desired=guard?3:offensive.length?Math.max(...offensive.map(id=>magazineWeapon(u,id,weaponFor(u.model,id)).range[1])):
+      analysisGoals.length&&!allies.length?Math.max(...supportWeapons.filter(w=>w.kind==='analysis').map(w=>w.range[1])):2;
     const pointDistance=(pose:Pose)=>guardPoint?Math.max(0,Math.min(...cellsOf({...u,...pose}).map(c=>distance(c.at,guardPoint)))-guardPointRadius):0;
     const distanceScore=(v:Unit)=>{
       if(guardPoint)return pointDistance(v);
@@ -885,7 +892,7 @@ function normalAutoAction(b:Battle):Action{
       }
     }
   }
-  return preferUsefulCommand(b,ready,result);
+  return preferUsefulPreparation(b,ready,result);
 }
 
 const seriousDamage=(u:Unit)=>Math.min(u.hp,Math.max(1,Math.ceil(u.maxHp*.3)));
@@ -939,7 +946,7 @@ function scoreCommand(b:Battle,u:Unit,p:Plan){
   });
   return eligible.reduce((a,n)=>a+n*.6,0);
 }
-function preferUsefulCommand(b:Battle,ready:Unit[],action:Action):Action{
+function preferUsefulPreparation(b:Battle,ready:Unit[],action:Action):Action{
   if(action.type!=='attack')return action;
   const shooter=ready.find(v=>v.id===action.id);
   if(!shooter||weaponFor(shooter.model,action.weapon).kind)return action;
@@ -948,21 +955,31 @@ function preferUsefulCommand(b:Battle,ready:Unit[],action:Action):Action{
   const outcome=(plan:Plan)=>plan.hits.reduce((total,h)=>{
     const u=b.units.find(v=>v.id===h.id)!;
     return total+Math.min(u.hp,h.damage)+Number(h.damage>=u.hp)*38+
-      Object.entries(h.parts).reduce((part,[id,n])=>part+.3*Math.min(u.parts[id]??0,n),0);
+      Object.entries(h.parts).reduce((total,[id,n])=>{
+        const hp=u.parts[id]??0;
+        return total+.3*Math.min(hp,n)+Number(hp>0&&n>=hp&&h.damage<u.hp)*38;
+      },0);
   },0);
   const base=outcome(baseline);
   let best:Action=action,gain=10;
   for(const u of ready){
     if(!u.main||u.id===shooter.id)continue;
-    for(const id of u.weapons.filter(id=>weaponFor(u.model,id).kind==='command')){
+    for(const id of u.weapons.filter(id=>['command','analysis'].includes(weaponFor(u.model,id).kind??''))){
       for(const {target,plan} of legalTargets(b,u,id)){
-        if(!plan.command?.ids.includes(shooter.id)||!scoreCommand(b,u,plan))continue;
+        if(plan.tactic?.kind==='analysis'){
+          const effect=plan.tactic;
+          if(!baseline.hits.some(h=>h.id===effect.id&&(effect.part===undefined||!!h.parts[effect.part])))continue;
+        }else if(!plan.command?.ids.includes(shooter.id)||!scoreCommand(b,u,plan))continue;
         const cmd:Action={type:'attack',id:u.id,weapon:id,target};
         const after=act(b,command(b,cmd));
         const moved=after?.units.find(v=>v.id===shooter.id);
         const shot=after&&moved?planAttack(after,moved,action.weapon,action.target,{prepare:true}):null;
         const diff=shot?outcome(shot)-base:0;
-        if(diff>gain){gain=diff;best=cmd;}
+        // Don't spend a part scan instead of a more useful attack of the support unit itself.
+        if(diff<=gain)continue;
+        const ownAttack=plan.tactic?Math.max(0,...u.weapons.filter(key=>!weaponFor(u.model,key).kind)
+          .flatMap(key=>legalTargets(b,u,key).map(({plan})=>outcome(plan)))):0;
+        if(diff>ownAttack){gain=diff;best=cmd;}
       }
     }
   }
