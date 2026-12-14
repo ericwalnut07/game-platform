@@ -41,6 +41,10 @@ function battleSave(page,prepare=false){
           Object.assign(tank,{automatic:true});
           Object.assign(infantry,{automatic:true});
           Object.assign(apc,{automatic:false,order:{kind:'focus',target:enemy.id}});
+          for(const [model,at] of [['facility',[3,6]],['transport',[9,6]]]){
+            const {order:_,automatic:_automatic,...objective}=apc;
+            b.units.push({...objective,id:model,model,at,main:false,move:false,weapons:[],ammo:{},capacity:{}});
+          }
         }
         if(prepare==='valneck'){
           Object.assign(tank,{model:'heavy',weapons:['heavy'],at:[8,8],facing:0,ammo:{},capacity:{}});
@@ -453,7 +457,7 @@ try{
             if(full&&!await inOptions().getAttribute('open').then(x=>x!==null))await press(inOptions().locator('summary'));
             await press(choose('作戦指示'));
           };
-          const receipt=async()=>{const b=await battleSave(view);return b.units.filter(v=>v.side==='player').map(v=>v.order??null);};
+          const receipt=async()=>{const b=await battleSave(view);return b.units.filter(v=>v.side==='player'&&!['facility','transport'].includes(v.model)).map(v=>v.order??null);};
           await view.goto(url);
           if(full)await press(choose('マップ全画面'));
           for(const label of ['新規開始','編成へ進む','配置へ','出撃'])await press(choose(label));
@@ -476,6 +480,20 @@ try{
           await press(choose('護衛'));
           await press(byAction('map','6,8'));
           const point={kind:'guardPoint',at:[6,8]};
+          await expect.poll(receipt).toEqual([point,point,focus]);
+          if(full)await press(inOptions().locator('summary'));
+          await press(choose('護衛'));
+          await press(byAction('map','4,7'));
+          const facility={kind:'guard',target:'facility'};
+          await expect.poll(receipt).toEqual([facility,facility,focus]);
+          if(full)await press(inOptions().locator('summary'));
+          await press(choose('護衛'));
+          await press(byAction('order-target','transport').filter({visible:true}));
+          const transport={kind:'guard',target:'transport'};
+          await expect.poll(receipt).toEqual([transport,transport,focus]);
+          if(full)await press(inOptions().locator('summary'));
+          await press(choose('護衛'));
+          await press(byAction('map','6,8'));
           await expect.poll(receipt).toEqual([point,point,focus]);
           await view.reload();await press(choose('戦闘を再開'));
           await expect(byAction('map','6,8')).toHaveAttribute('aria-label',/護衛地点/);

@@ -8,3 +8,18 @@
 - **射撃と迎撃**：対応層と最小・最大射程から射撃位置を選ぶ。正面などの条件は従来の合法判定を利用。今は撃てないが接近経路に合法な迎撃機会が見込める場合、迎撃を候補にする。直撃への備えや守るべき地点から離れないことを優先できる。
 
 スポット試験は編成と戦場を固定し、合法行動・効果・副作用を比較。全120戦の推奨編成や勝率を再計測するものではない。
+
+### Attack and escort orders
+
+- Free action takes an immediate, legal elimination over a higher raw-damage shot
+  or a move to set up a different shot. Predicted damage from an unresolved
+  telegraph or a later status tick does not count as a certain elimination.
+- Focus fire takes a legal attack that actually includes the designated enemy
+  before shooting another enemy. Direct shots at that enemy take priority over
+  telegraphs. If no legal shot includes it, the existing movement and fallback
+  scoring still apply. The outer policy for escaping serious telegraphs is unchanged.
+- Guard can select a living friendly defense facility or transport, by object
+  button or by map tile, in both individual and whole-auto orders. These objects
+  are not order recipients. Guards can use their remaining movement after
+  attacking to stay close, and prefer leaving the transport's upcoming route
+  cells open rather than stopping on them.
